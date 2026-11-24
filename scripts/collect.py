@@ -6,7 +6,7 @@ usage: python3 scripts/collect.py bills --congress 119 [--archive data/archive]
 import argparse, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sbm_data import db
+from sbm_data import db, events
 from sbm_data.loaders import govinfo_bills, roll_calls
 
 ap = argparse.ArgumentParser()
@@ -21,8 +21,10 @@ if a.source == "bills":
     result = govinfo_bills.load(con, Path(a.archive), a.congress)
 else:
     result = roll_calls.load(con, Path(a.archive), a.congress, a.session)
+new_events = events.detect(con)
 con.commit()
 print(result)
+print("new events:", new_events)
 print("changed rows:", sum(db.changed.values()))
 for table, n in sorted(db.changed.items()):
     print(f"  {table:22s} {n:>8,}")

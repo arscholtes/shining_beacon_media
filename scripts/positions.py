@@ -11,7 +11,7 @@ usage: positions.py propose --person bioguide:S000148 --bill us-119-hr-1 --posit
 import argparse, json, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sbm_data import db, editorial
+from sbm_data import db, editorial, events
 
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="command", required=True)
@@ -52,6 +52,8 @@ if a.command == "propose":
     print("queued as review item", editorial.propose_position(con, Path(a.archive), proposed, a.source_url, editor))
 elif a.command == "approve":
     print("stated position", editorial.approve(con, a.id, editor))
+    print("new events:", events.detect(con))
+    con.commit()
 elif a.command == "reject":
     editorial.reject(con, a.id, editor, a.note)
 else:

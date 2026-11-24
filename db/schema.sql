@@ -153,10 +153,10 @@ CREATE TABLE IF NOT EXISTS public_record.bill (
   body_id TEXT REFERENCES public_record.body(id), session TEXT, identifier TEXT NOT NULL,
   title TEXT, short_title TEXT, summary TEXT, plain_summary TEXT,
   introduced TEXT, sponsor_id TEXT REFERENCES public_record.person(id),
-  status_step INTEGER,            -- step index on the status tracker
   status_text TEXT, law_number TEXT, url TEXT,
   source_id TEXT REFERENCES public_record.source(id)
 );
+ALTER TABLE public_record.bill DROP COLUMN IF EXISTS status_step;
 CREATE TABLE IF NOT EXISTS public_record.bill_cosponsor (bill_id TEXT REFERENCES public_record.bill(id), person_id TEXT REFERENCES public_record.person(id), date TEXT, withdrawn TEXT);
 ALTER TABLE public_record.bill_cosponsor ADD COLUMN IF NOT EXISTS original BOOLEAN;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_cosponsor ON public_record.bill_cosponsor(bill_id, person_id);
@@ -217,6 +217,47 @@ CREATE TABLE IF NOT EXISTS public_record.finance_summary (
   raised NUMERIC, spent NUMERIC, cash_on_hand NUMERIC, small_donor_share NUMERIC,
   source_id TEXT REFERENCES public_record.source(id)
 );
+
+-- How far a bill has got, worked out from the Library of Congress action codes in its history:
+-- 8000 passed House, 17000 passed Senate, 28000 presented to the President, 36000 and 41000 became law.
+CREATE OR REPLACE VIEW public_record.bill_status AS
+SELECT bill_id, step, (ARRAY['Introduced', 'Passed one chamber', 'Passed both chambers', 'Sent to the President', 'Became law'])[step] AS step_name
+FROM (
+  SELECT b.id AS bill_id,
+         CASE WHEN bool_or(a.action_code IN ('36000', '41000')) THEN 5
+              WHEN bool_or(a.action_code = '28000') THEN 4
+              WHEN bool_or(a.action_code = '8000') AND bool_or(a.action_code = '17000') THEN 3
+              WHEN bool_or(a.action_code IN ('8000', '17000')) THEN 2
+              ELSE 1 END AS step
+  FROM public_record.bill b
+  LEFT JOIN public_record.bill_action a ON a.bill_id = b.id AND a.source_system = 'Library of Congress'
+  GROUP BY b.id
+) steps;
+
+-- How often a member's yea or nay matched the side most of their party took. A vote counts only
+-- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats
+-- only: an independent has no party side to compare with.
+CREATE OR REPLACE VIEW public_record.votes_with_party AS
+WITH cast_vote AS (
+  SELECT ve.id AS vote_event_id, ve.congress, vp.person_id, t.party,
+         CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
+  FROM public_record.vote_event ve
+  JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+  JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
+                           AND t.start_date <= ve.date AND ve.date < t.end_date
+  WHERE t.party IN ('Republican', 'Democrat')
+), party_side AS (
+  SELECT vote_event_id, party,
+         CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
+              WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
+  FROM cast_vote GROUP BY vote_event_id, party
+)
+SELECT c.person_id, c.congress, count(*)::int AS votes_counted,
+       (count(*) FILTER (WHERE c.side = p.side))::int AS with_party,
+       round(100.0 * count(*) FILTER (WHERE c.side = p.side) / count(*), 1)::float AS percent
+FROM cast_vote c JOIN party_side p USING (vote_event_id, party)
+WHERE c.side IS NOT NULL AND p.side IS NOT NULL
+GROUP BY c.person_id, c.congress;
 
 -- ── editorial ───────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS editorial.stated_position (     -- the "said" half of said ≠ voted
@@ -329,6 +370,17 @@ INSERT INTO editorial.event_type VALUES
  ('election_reminder','An election or registration deadline is coming'),
  ('weekly_digest','Weekly digest')
 ON CONFLICT (id) DO NOTHING;
+
+-- The site's feed of things that happened. key is fixed per real-world event, so finding the same
+-- event again changes nothing. occurred_at is the source's date; detected_at is when we first saw it.
+CREATE TABLE IF NOT EXISTS editorial.event (
+  key TEXT PRIMARY KEY,           -- e.g. 'vote_result:us-119-1-h-31'
+  event_type TEXT NOT NULL REFERENCES editorial.event_type(id),
+  entity_type TEXT NOT NULL, entity_id TEXT NOT NULL,
+  occurred_at TEXT,
+  detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_event_entity ON editorial.event(entity_type, entity_id);
 
 -- ── reader ──────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS reader.app_user (id TEXT PRIMARY KEY, email TEXT UNIQUE, display_name TEXT, created TEXT, reading_level TEXT DEFAULT 'plain');
