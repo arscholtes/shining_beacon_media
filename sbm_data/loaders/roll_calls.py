@@ -1,17 +1,15 @@
 """Roll-call votes of the House and Senate, one XML file per vote (public domain).
 House: https://clerk.house.gov/Votes  ·  Senate: https://www.senate.gov/legislative/votes_new.htm"""
-import re
 import time
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime
 
-from ..db import add_source, person_for, upsert
+from ..db import add_source, bill_for, person_for, upsert
 from ..fetch import fetch
 
 HOUSE, SENATE = "house-clerk-votes", "senate-votes"
 HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
-BILL_KINDS = {"hr", "s", "hjres", "sjres", "hconres", "sconres", "hres", "sres"}
 TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay", "Not Guilty": "nay",
          "Present": "present", "Present, Giving Live Pair": "present", "Not Voting": "not_voting"}
 
@@ -25,15 +23,6 @@ def _number(node, path):
     return int(_text(node, path) or 0)
 
 
-def _bill_id(con, congress, kind, number):
-    """Returns the id of the bill a vote names, or None when the vote is on something else."""
-    kind = re.sub(r"[^a-z]", "", (kind or "").lower())
-    if kind not in BILL_KINDS or not number:
-        return None
-    row = con.execute("SELECT id FROM bill WHERE id = %s", (f"us-{congress}-{kind}-{number}",)).fetchone()
-    return row and row[0]
-
-
 def _house_vote(con, congress, session, url, root):
     m = root.find("vote-metadata")
     roll = _number(m, "rollcall-num")
@@ -42,7 +31,7 @@ def _house_vote(con, congress, session, url, root):
     by_candidate = {_text(c, "candidate"): _number(c, "candidate-total") for c in m.findall("vote-totals/totals-by-candidate")}
     event = {
         "id": f"us-{congress}-{session}-h-{roll}", "body_id": "us-house", "congress": congress, "session": session,
-        "bill_id": _bill_id(con, congress, legis[0], legis[1]) if len(legis) == 2 else None, "roll_number": roll,
+        "bill_id": bill_for(con, congress, legis[0], legis[1]) if len(legis) == 2 else None, "roll_number": roll,
         "date": datetime.strptime(_text(m, "action-date"), "%d-%b-%Y").date().isoformat(),
         "time": m.find("action-time").get("time-etz"), "question": _text(m, "vote-question"), "motion": _text(m, "vote-desc"),
         "vote_type": _text(m, "vote-type"), "result": _text(m, "vote-result"), "url": url, "source_id": HOUSE}
@@ -63,7 +52,7 @@ def _senate_vote(con, congress, session, url, root):
                 "present": _number(root, "count/present"), "not_voting": _number(root, "count/absent")}
     event = {
         "id": f"us-{congress}-{session}-s-{roll}", "body_id": "us-senate", "congress": congress, "session": session,
-        "bill_id": _bill_id(con, _text(root, "document/document_congress"), _text(root, "document/document_type"),
+        "bill_id": bill_for(con, _text(root, "document/document_congress"), _text(root, "document/document_type"),
                             _text(root, "document/document_number")),
         "roll_number": roll, "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
         "question": _text(root, "question"), "motion": _text(root, "vote_title"),

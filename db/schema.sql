@@ -5,6 +5,11 @@ CREATE SCHEMA IF NOT EXISTS public_record;
 CREATE SCHEMA IF NOT EXISTS editorial;
 CREATE SCHEMA IF NOT EXISTS reader;
 
+CREATE TABLE IF NOT EXISTS public_record.schema_applied (   -- one row: the checksum of this file as last applied
+  only_row BOOLEAN PRIMARY KEY DEFAULT true CHECK (only_row),
+  sha256 TEXT NOT NULL
+);
+
 -- ── public_record ───────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public_record.source (
   id TEXT PRIMARY KEY,            -- e.g. 'congress-legislators'
@@ -217,6 +222,36 @@ CREATE TABLE IF NOT EXISTS public_record.finance_summary (
   raised NUMERIC, spent NUMERIC, cash_on_hand NUMERIC, small_donor_share NUMERIC,
   source_id TEXT REFERENCES public_record.source(id)
 );
+
+-- Times in the three floor tables are Eastern, as the chambers publish them.
+CREATE TABLE IF NOT EXISTS public_record.floor_day (        -- one sitting of a chamber
+  body_id TEXT NOT NULL REFERENCES public_record.body(id),
+  convened_at TEXT NOT NULL, legislative_day TEXT,
+  adjourned_at TEXT,              -- empty while the chamber is sitting
+  next_convene_at TEXT, next_is_pro_forma BOOLEAN,
+  source_id TEXT REFERENCES public_record.source(id),
+  PRIMARY KEY (body_id, convened_at)
+);
+CREATE TABLE IF NOT EXISTS public_record.floor_action (     -- what happened on the House floor, as the Clerk logs it
+  body_id TEXT NOT NULL REFERENCES public_record.body(id),
+  source_action_id TEXT NOT NULL,
+  acted_at TEXT, action_code TEXT, legis_num TEXT, bill_id TEXT REFERENCES public_record.bill(id),
+  description TEXT, url TEXT,
+  source_id TEXT REFERENCES public_record.source(id),
+  PRIMARY KEY (body_id, source_action_id)
+);
+CREATE TABLE IF NOT EXISTS public_record.schedule_item (    -- a measure the House leadership listed for a week
+  body_id TEXT NOT NULL REFERENCES public_record.body(id),
+  source_item_id TEXT NOT NULL,
+  week TEXT NOT NULL, category TEXT, legis_num TEXT, bill_id TEXT REFERENCES public_record.bill(id), title TEXT,
+  added_at TEXT, removed_at TEXT,
+  gone_from_file BOOLEAN NOT NULL DEFAULT false,   -- removed_at is when we noticed it missing, not a date the House gave
+  source_id TEXT REFERENCES public_record.source(id),
+  PRIMARY KEY (body_id, source_item_id)
+);
+CREATE OR REPLACE VIEW public_record.chamber_status AS
+SELECT DISTINCT ON (body_id) body_id, adjourned_at IS NULL AS in_session, convened_at, adjourned_at, next_convene_at, next_is_pro_forma
+FROM public_record.floor_day ORDER BY body_id, convened_at DESC;
 
 -- How far a bill has got, worked out from the Library of Congress action codes in its history:
 -- 8000 passed House, 17000 passed Senate, 28000 presented to the President, 36000 and 41000 became law.

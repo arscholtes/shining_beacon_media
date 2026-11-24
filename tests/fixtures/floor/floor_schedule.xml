@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><CongressSessionDayConvenings Congress="119" FileType="SessionDays" SessionNumber="2">
+  <LegislativeDay LegislativeDayDate="2026-11-19T00:00:00-05:00"><SessionDay>
+      <ConveneDate>2026-11-19T10:00:00-05:00</ConveneDate><AdjournDate>2026-11-19T18:01:00-05:00</AdjournDate><AdjournType>Adjourn</AdjournType>
+      <NextConveneDate>2026-11-20T10:00:00-05:00</NextConveneDate><LastUpdateDate>2026-11-19T18:05:00-05:00</LastUpdateDate></SessionDay></LegislativeDay>
+  <LegislativeDay LegislativeDayDate="2026-11-20T00:00:00-05:00"><SessionDay>
+      <ConveneDate>2026-11-20T10:00:00-05:00</ConveneDate><AdjournDate>2026-11-20T17:17:00-05:00</AdjournDate><AdjournType>Adjourn</AdjournType>
+      <NextConveneDate>2026-11-24T15:00:00-05:00</NextConveneDate><IsNextConveneProforma>Y</IsNextConveneProforma>
+      <LastUpdateDate>2026-11-20T17:23:38-05:00</LastUpdateDate></SessionDay></LegislativeDay>
+</CongressSessionDayConvenings>

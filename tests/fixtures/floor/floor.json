@@ -1,0 +1,6 @@
+{"_id":"20261120","id":"http://clerkapi.house.gov/FloorProceedings/20261120","type":"Event","name":"LEGISLATIVE DAY OF NOVEMBER 20, 2026",
+ "superEvent":{"type":"Event","name":"119 Congress, 2 Session","congressNum":"119","sessionNum":"2"},
+ "startDate":"2026-11-20T10:30:00.000","endDate":"2026-11-20T10:32:50.000","prevEndDate":"2026-11-19T09:00:00.000","nextStartDate":"2026-11-24T12:00:00.000",
+ "subEvent":[
+  {"type":"Event","uniqueId":"47075","updateDateTime":"2026-11-20T10:40:00.000","actionId":"H61000","actionTime":"2026-11-20T10:32:50.000","legisNum":"","description":"The Speaker announced that the House do now adjourn.","url":"http://clerk.house.gov/floorsummary/floor.aspx?day=20261120#47075"},
+  {"type":"Event","uniqueId":"47070","updateDateTime":"2026-11-20T10:31:00.000","actionId":"H20100","actionTime":"2026-11-20T10:30:00.000","legisNum":"H.R. 1","description":"The House convened.","url":"http://clerk.house.gov/floorsummary/floor.aspx?day=20261120#47070"}]}

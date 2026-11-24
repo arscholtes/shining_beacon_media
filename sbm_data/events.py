@@ -5,6 +5,8 @@ DETECTORS = {
     "became_law": """SELECT 'became_law:' || b.id, 'became_law', 'bill', b.id,
                             (SELECT min(a.date) FROM bill_action a WHERE a.bill_id = b.id AND a.action_code IN ('36000', '41000'))
                      FROM bill b WHERE b.law_number IS NOT NULL""",
+    "vote_scheduled": """SELECT 'vote_scheduled:' || body_id || ':' || source_item_id, 'vote_scheduled', 'bill', bill_id, week
+                         FROM schedule_item WHERE bill_id IS NOT NULL AND removed_at IS NULL""",
     "vote_result": """SELECT 'vote_result:' || id, 'vote_result', 'vote_event', id, date FROM vote_event""",
     "said_not_voted": """SELECT 'said_not_voted:' || f.vote_event_id || ':' || f.person_id, 'said_not_voted', 'person', f.person_id, ve.date
                          FROM said_not_voted f JOIN vote_event ve ON ve.id = f.vote_event_id""",
