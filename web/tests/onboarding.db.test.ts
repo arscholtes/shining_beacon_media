@@ -77,6 +77,14 @@ describe("the people who represent a set of districts", () => {
     expect(elect).toEqual([expect.objectContaining({ id: "p-elect", name: "Erin Elect", startDate: "2027-01-03" })]);
   }));
 
+  test("list a re-elected member once, as seated", () => inRolledBackTransaction(async (tx) => {
+    await seedIndiana(tx);
+    await tx`insert into public_record.term (person_id, body_id, office, jurisdiction_id, district, party, start_date, end_date)
+             values ('p-sen1', 'us-senate', 'Senator', ${STATEHOUSE[0]!}, null, 'R', '2029-01-03', '2035-01-03')`;
+    const senior = (await peopleFor(STATEHOUSE, "2026-11-24", tx)).filter((p) => p.id === "p-sen1");
+    expect(senior).toEqual([expect.objectContaining({ seated: true, startDate: "2023-01-03" })]);
+  }));
+
   test("leave out former members, other districts and statewide executives", () => inRolledBackTransaction(async (tx) => {
     await seedIndiana(tx);
     const ids = (await peopleFor(STATEHOUSE, "2026-11-24", tx)).map((p) => p.id);
