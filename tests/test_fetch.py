@@ -1,0 +1,90 @@
+import hashlib
+import os
+import time
+import urllib.error
+
+import pytest
+
+
+@pytest.fixture
+def source(con):
+    from sbm_data.db import add_source
+
+    add_source(con, "example", "Example source", None)
+    con.commit()
+    return "example"
+
+
+def log(con):
+    return con.execute("SELECT url, status, bytes, sha256, archive_path, error FROM fetch_log ORDER BY id").fetchall()
+
+
+def test_a_fetch_saves_the_file_and_records_it(con, source, web, tmp_path):
+    from sbm_data.fetch import fetch
+
+    served, base = web
+    (served / "list.xml").write_bytes(b"<votes/>")
+
+    got = fetch(con, source, f"{base}/list.xml", tmp_path / "archive")
+
+    assert got.changed and got.path.read_bytes() == b"<votes/>"
+    assert tmp_path / "archive" in got.path.parents
+    assert log(con) == [(f"{base}/list.xml", 200, 8, hashlib.sha256(b"<votes/>").hexdigest(), str(got.path), None)]
+
+
+def test_an_unchanged_file_is_not_downloaded_again(con, source, web, tmp_path):
+    from sbm_data.fetch import fetch
+
+    served, base = web
+    (served / "list.xml").write_bytes(b"<votes/>")
+    first = fetch(con, source, f"{base}/list.xml", tmp_path / "archive")
+
+    second = fetch(con, source, f"{base}/list.xml", tmp_path / "archive")
+
+    assert not second.changed and second.path == first.path and second.path.read_bytes() == b"<votes/>"
+    assert [row[1:3] for row in log(con)] == [(200, 8), (304, None)]
+
+
+def test_a_changed_file_is_downloaded_again(con, source, web, tmp_path):
+    from sbm_data.fetch import fetch
+
+    served, base = web
+    (served / "list.xml").write_bytes(b"<votes/>")
+    fetch(con, source, f"{base}/list.xml", tmp_path / "archive")
+    (served / "list.xml").write_bytes(b"<votes><vote/></votes>")
+    later = time.time() + 5
+    os.utime(served / "list.xml", (later, later))
+
+    got = fetch(con, source, f"{base}/list.xml", tmp_path / "archive")
+
+    assert got.changed and got.path.read_bytes() == b"<votes><vote/></votes>"
+
+
+def test_a_failed_fetch_is_an_error_and_stays_on_record(con, source, web, tmp_path, database_url):
+    import psycopg
+
+    from sbm_data.fetch import fetch
+
+    _, base = web
+    with pytest.raises(urllib.error.HTTPError):
+        fetch(con, source, f"{base}/missing.xml", tmp_path / "archive")
+    con.rollback()
+
+    with psycopg.connect(database_url) as other:
+        rows = other.execute("SELECT status, error FROM public_record.fetch_log").fetchall()
+    assert len(rows) == 1 and rows[0][0] == 404 and "Not Found" in rows[0][1]
+
+
+def test_a_key_in_the_address_never_reaches_the_log_or_the_disk(con, source, web, tmp_path):
+    from sbm_data.fetch import fetch
+
+    served, base = web
+    (served / "list.xml").write_bytes(b"<votes/>")
+
+    got = fetch(con, source, f"{base}/list.xml?api_key=hunter2&page=1", tmp_path / "archive")
+    with pytest.raises(urllib.error.HTTPError):
+        fetch(con, source, f"{base}/missing.xml?api_key=hunter2", tmp_path / "archive")
+
+    assert "hunter2" not in str(got.path)
+    assert "hunter2" not in repr(log(con))
+    assert log(con)[0][0] == f"{base}/list.xml?api_key=REDACTED&page=1"

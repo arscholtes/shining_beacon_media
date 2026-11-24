@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<billStatus>
+  <version>3.0.0</version>
+  <bill>
+    <number>1</number>
+    <updateDate>2026-03-02T10:00:00Z</updateDate>
+    <originChamber>House</originChamber>
+    <originChamberCode>H</originChamberCode>
+    <type>HR</type>
+    <introducedDate>2025-01-09</introducedDate>
+    <congress>119</congress>
+    <legislationUrl>https://www.congress.gov/bill/119th-congress/house-bill/1</legislationUrl>
+    <title>Example Roads Act of 2025</title>
+    <actions>
+      <item>
+        <actionDate>2025-02-11</actionDate>
+        <actionTime>18:24:50</actionTime>
+        <text>On passage Passed by the Yeas and Nays: 220 - 210 (Roll no. 31).</text>
+        <type>Floor</type>
+        <actionCode>H37100</actionCode>
+        <sourceSystem><code>2</code><name>House floor actions</name></sourceSystem>
+        <recordedVotes>
+          <recordedVote>
+            <rollNumber>31</rollNumber>
+            <url>https://clerk.house.gov/evs/2025/roll031.xml</url>
+            <chamber>House</chamber>
+            <congress>119</congress>
+            <date>2025-02-11T23:24:50Z</date>
+            <sessionNumber>1</sessionNumber>
+          </recordedVote>
+        </recordedVotes>
+      </item>
+      <item>
+        <actionDate>2025-02-11</actionDate>
+        <actionTime>18:24:50</actionTime>
+        <text>Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 210 (Roll no. 31).</text>
+        <type>Floor</type>
+        <actionCode>8000</actionCode>
+        <sourceSystem><code>9</code><name>Library of Congress</name></sourceSystem>
+      </item>
+      <item>
+        <actionDate>2025-01-09</actionDate>
+        <text>Introduced in House</text>
+        <type>IntroReferral</type>
+        <actionCode>1000</actionCode>
+        <sourceSystem><code>9</code><name>Library of Congress</name></sourceSystem>
+      </item>
+    </actions>
+    <sponsors>
+      <item>
+        <bioguideId>R000001</bioguideId>
+        <fullName>Rep. Representative, Rita [D-IN-5]</fullName>
+        <firstName>Rita</firstName>
+        <lastName>Representative</lastName>
+        <party>D</party>
+        <state>IN</state>
+        <district>5</district>
+        <isByRequest>N</isByRequest>
+      </item>
+    </sponsors>
+    <cosponsors>
+      <item>
+        <bioguideId>H000001</bioguideId>
+        <fullName>Rep. Housemember, Hal [R-IN-7]</fullName>
+        <firstName>Hal</firstName>
+        <lastName>Housemember</lastName>
+        <party>R</party>
+        <state>IN</state>
+        <district>7</district>
+        <sponsorshipDate>2025-01-09</sponsorshipDate>
+        <isOriginalCosponsor>True</isOriginalCosponsor>
+      </item>
+    </cosponsors>
+    <summaries>
+      <summary>
+        <versionCode>00</versionCode>
+        <actionDate>2025-01-09</actionDate>
+        <actionDesc>Introduced in House</actionDesc>
+        <updateDate>2025-01-20T10:00:00Z</updateDate>
+        <cdata><text><![CDATA[<p>This bill funds example roads.</p>]]></text></cdata>
+      </summary>
+      <summary>
+        <versionCode>36</versionCode>
+        <actionDate>2025-02-11</actionDate>
+        <actionDesc>Passed House</actionDesc>
+        <updateDate>2025-02-20T10:00:00Z</updateDate>
+        <cdata><text><![CDATA[<p>This bill funds example roads and bridges.</p>]]></text></cdata>
+      </summary>
+    </summaries>
+    <titles>
+      <item>
+        <titleType>Display Title</titleType>
+        <titleTypeCode>45</titleTypeCode>
+        <title>Example Roads Act of 2025</title>
+      </item>
+      <item>
+        <titleType>Short Title(s) as Introduced</titleType>
+        <titleTypeCode>101</titleTypeCode>
+        <title>Example Roads Act</title>
+      </item>
+      <item>
+        <titleType>Official Title as Introduced</titleType>
+        <titleTypeCode>6</titleTypeCode>
+        <title>To fund example roads, and for other purposes.</title>
+      </item>
+    </titles>
+    <latestAction>
+      <actionDate>2025-02-11</actionDate>
+      <text>On passage Passed by the Yeas and Nays: 220 - 210 (Roll no. 31).</text>
+    </latestAction>
+  </bill>
+</billStatus>
