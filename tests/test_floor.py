@@ -37,7 +37,7 @@ def load(con, site, tmp_path):
     from sbm_data.loaders import floor
 
     result = floor.load(con, tmp_path / "archive", house_day_url=f"{site[1]}/floor.json",
-                        senate_days_url=f"{site[1]}/floor_schedule.xml", house_week_url=f"{site[1]}/week.xml")
+                        senate_days_url=f"{site[1]}/floor_schedule.xml", week_url=f"{site[1]}/week.xml")
     con.commit()
     return result
 

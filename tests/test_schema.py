@@ -21,6 +21,21 @@ def test_each_table_lives_in_its_owning_schema(con, table, schema):
     assert schema_of(con, table) == [schema]
 
 
+def test_connecting_does_not_wait_on_a_loader_that_is_writing(con, database_url):
+    import threading
+
+    from sbm_data.db import connect
+
+    con.execute("INSERT INTO person (id, name) VALUES ('X000002', 'Held Open')")   # a write left uncommitted
+    opened = []
+    second = threading.Thread(target=lambda: opened.append(connect(database_url)), daemon=True)
+    second.start()
+    second.join(5)
+
+    assert opened, "a second connection waited more than five seconds for the first one's transaction"
+    opened[0].close()
+
+
 def test_no_per_reader_poll_answers_are_stored(con):
     assert schema_of(con, "poll_response") == []
 

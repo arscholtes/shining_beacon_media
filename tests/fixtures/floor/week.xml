@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <floorschedule congress-num="119" week-date="2026-11-16" update-date="2026-11-12T09:00:00.000">
   <category type="Items that may be considered under suspension of the rules" sort-order="1"><floor-items>
-    <floor-item id="409831" add-date="2026-11-11T10:29:14.330" remove-date="" sort-order="1"><legis-num>H.R. 1</legis-num><floor-text>Example Roads Act</floor-text></floor-item>
+    <floor-item id="409831" add-date="2026-11-11T10:29:14.330" remove-date="" sort-order="1"><legis-num>H.R. 1 </legis-num><floor-text>Example Roads Act</floor-text></floor-item>
     <floor-item id="409832" add-date="2026-11-11T10:30:00.000" remove-date="" sort-order="2"><legis-num>H.R. 7254</legis-num><floor-text>To amend the National Trails System Act</floor-text></floor-item>
   </floor-items></category>
   <category type="Items that may be considered pursuant to a rule" sort-order="2"><floor-items>
