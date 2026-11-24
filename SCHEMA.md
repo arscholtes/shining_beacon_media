@@ -1,0 +1,70 @@
+# Schema
+
+One Postgres database, three schemas. `db/schema.sql` is the definition and is applied on
+every connect; this file says what each table is for and who owns it. Change both in the
+same PR.
+
+No other app reads this database yet. When one does, it is named in the "read by" column
+and the tables it reads only gain columns.
+
+Dates are stored as ISO text (`YYYY-MM-DD`), as the sources give them. Some sources give
+only a year.
+
+## public_record — rebuildable
+
+Everything here comes from a public source and can be loaded again from that source.
+Written only by the loaders in `sbm_data/loaders/`. Each loader upserts by the key shown,
+so running the build again rewrites nothing that has not changed.
+
+| Table | Key | What it holds | Written by |
+|---|---|---|---|
+| `source` | `id` | Each dataset we load, with its link and licence | every loader |
+| `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
+| `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
+| `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
+| `person` | `id` (Bioguide, ocd-person, or `sbm-…`) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
+| `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
+| `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
+| `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
+| `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
+| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
+| `bill`, `bill_cosponsor`, `bill_action` | `id` | Legislation and its history | not yet loaded |
+| `vote_event`, `vote_position` | `id`; vote, person | Roll calls and how each member voted | not yet loaded |
+| `executive_action`, `agency_rule`, `nomination` | `id` | Orders, rules, nominations | not yet loaded |
+| `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
+| `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
+| `election`, `finance_summary` | `id`; none yet | Election dates; campaign money totals | not yet loaded |
+
+Known limits:
+
+- A person who is in both the legislator files and `executive.yaml` keeps the row the
+  legislator files wrote.
+- `term` has no id in any source. If a source later fills in a missing end date, the term
+  appears as a second row. The loaders do not remove rows a source has dropped.
+- `bill.plain_summary` and `social_post.context_note` are written by editors, not sources.
+  They move to `editorial` when the review queue is built.
+
+## editorial — not rebuildable
+
+Written by people at Shining Beacon Media. No build drops or rewrites these.
+
+| Table | Key | What it holds |
+|---|---|---|
+| `stated_position` | `id` | What an official said they would do, with a required source link |
+| `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
+| `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
+| `event_type` | `id` | The kinds of alert the site can send |
+
+## reader — not rebuildable
+
+Owned by the web app. Holds the least we can: districts, never street addresses, and no
+record of how a reader answered a poll.
+
+| Table | Key | What it holds |
+|---|---|---|
+| `app_user` | `id` | A reader's account |
+| `user_location` | none yet | The districts a reader lives in |
+| `follow` | user, entity | What a reader follows |
+| `alert_pref` | user, event type | Which alerts a reader wants, by channel |
+| `notification` | `id` | Alerts sent |

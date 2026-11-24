@@ -16,14 +16,14 @@
 ## Next, in order (needs keys or a network that reaches these hosts)
 | Data | Source | Key | Loader |
 |---|---|---|---|
-| Federal bills, actions, cosponsors | api.congress.gov | free key | `apis.congress_gov_bills` |
-| House/Senate roll calls (current) | api.congress.gov / senate.gov XML | free key | `apis.house_roll_calls` |
-| Every roll call since 1789 + member positions | voteview.com CSVs | none | `apis.voteview_rollcalls` |
-| Executive orders, proposed rules, comment deadlines | federalregister.gov API | none | `apis.federal_register` |
-| State bills & votes | v3.openstates.org | free key | `apis.openstates_bills` |
-| Campaign finance | api.open.fec.gov | free key | `apis.fec_totals` |
-| Supreme Court opinions | CourtListener | free token | `apis.courtlistener_scotus` |
-| Every federal judge since 1789 | fjc.gov judges.csv | none | `apis.fjc_judges` |
+| Federal bills, actions, cosponsors | api.congress.gov | free key | not built yet |
+| House/Senate roll calls (current) | api.congress.gov / senate.gov XML | free key | not built yet |
+| Every roll call since 1789 + member positions | voteview.com CSVs | none | not built yet |
+| Executive orders, proposed rules, comment deadlines | federalregister.gov API | none | not built yet |
+| State bills & votes | v3.openstates.org | free key | not built yet |
+| Campaign finance | api.open.fec.gov | free key | not built yet |
+| Supreme Court opinions | CourtListener | free token | not built yet |
+| Every federal judge since 1789 | fjc.gov judges.csv | none | not built yet |
 | County/city councils & school boards nationwide | no complete free source — Census of Governments lists the governments; officials need Ballotpedia/Cicero (paid) or our own collection | — | — |
 | Puerto Rico municipios, territorial county-equivalents | Census | none | — |
 | Stated positions ("said") | our reporters + member social posts | — | editorial workflow |

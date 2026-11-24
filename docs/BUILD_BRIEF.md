@@ -1,7 +1,7 @@
 # Build brief — Shining Beacon Media (for forge)
 
 **Design canvas (source of truth for every screen):** https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
-**Database:** `data/build/shining_beacon.db` (SQLite) · schema `db/schema.sql` · coverage `docs/COVERAGE.md`
+**Database:** Postgres, named by `SBM_DATABASE_URL` · tables `SCHEMA.md` · definition `db/schema.sql` · coverage `docs/COVERAGE.md`
 
 Each artboard on the canvas is one screen or one reusable component. Link any artboard as
 `<canvas url>#artboard-<FileName>` (e.g. `#artboard-Legislature`). Text in [brackets] is a placeholder.

@@ -1,5 +1,6 @@
 """Hand-maintained structure of the federal government: Congresses, chambers, departments, courts."""
 from datetime import date
+from ..db import TERM_KEY, add_source, insert_missing, upsert
 from .geo import US, state_id, STATES
 
 def congresses(con):
@@ -11,7 +12,7 @@ def congresses(con):
             s, e = date(1933, 3, 4), date(1935, 1, 3)
         else:
             s, e = date(y, 1, 3), date(y + 2, 1, 3)
-        con.execute("INSERT OR REPLACE INTO congress VALUES (?,?,?)", (n, s.isoformat(), e.isoformat()))
+        upsert(con, "congress", {"number": n, "start_date": s.isoformat(), "end_date": e.isoformat()}, ("number",))
 
 DEPARTMENTS = [  # 15 executive departments, in order of succession
     ("dos","Department of State"),("treasury","Department of the Treasury"),("dod","Department of Defense"),
@@ -54,24 +55,33 @@ JUSTICES = [
     ("scotus-jackson","Ketanji Brown Jackson","Associate Justice","Joseph R. Biden","2022-06-30"),
 ]
 
+def _body(con, bid, jurisdiction, branch, name, classification, seats, parent):
+    upsert(con, "body", {"id": bid, "jurisdiction_id": jurisdiction, "branch": branch, "name": name,
+                         "classification": classification, "seats": seats, "parent_body_id": parent,
+                         "source_id": "sbm-editorial"}, ("id",))
+
+
+def _covers(con, court, st):
+    insert_missing(con, "court_coverage", {"body_id": court, "jurisdiction_id": state_id(st)}, ("body_id", "jurisdiction_id"))
+
+
 def load(con):
-    con.execute("INSERT OR REPLACE INTO source VALUES ('sbm-editorial','Shining Beacon Media editorial reference tables',NULL,NULL,datetime('now'))")
+    add_source(con, "sbm-editorial", "Shining Beacon Media editorial reference tables", None)
     congresses(con)
-    B = "INSERT OR REPLACE INTO body (id,jurisdiction_id,branch,name,classification,seats,parent_body_id,source_id) VALUES (?,?,?,?,?,?,?,'sbm-editorial')"
-    con.execute(B, ("us-house", US, "legislative", "U.S. House of Representatives", "lower", 435, None))
-    con.execute(B, ("us-senate", US, "legislative", "U.S. Senate", "upper", 100, None))
-    con.execute(B, ("us-president", US, "executive", "President of the United States", "executive", 1, None))
-    con.execute(B, ("us-vice-president", US, "executive", "Vice President of the United States", "executive", 1, None))
-    con.execute(B, ("us-cabinet", US, "executive", "The Cabinet", "cabinet", None, None))
+    _body(con, "us-house", US, "legislative", "U.S. House of Representatives", "lower", 435, None)
+    _body(con, "us-senate", US, "legislative", "U.S. Senate", "upper", 100, None)
+    _body(con, "us-president", US, "executive", "President of the United States", "executive", 1, None)
+    _body(con, "us-vice-president", US, "executive", "Vice President of the United States", "executive", 1, None)
+    _body(con, "us-cabinet", US, "executive", "The Cabinet", "cabinet", None, None)
     for i, n in DEPARTMENTS:
-        con.execute(B, (f"us-{i}", US, "executive", n, "department", 1, "us-cabinet"))
-    con.execute(B, ("scotus", US, "judicial", "Supreme Court of the United States", "supreme", 9, None))
-    con.execute(B, ("cafc", US, "judicial", "U.S. Court of Appeals for the Federal Circuit", "appeals", None, "scotus"))
+        _body(con, f"us-{i}", US, "executive", n, "department", 1, "us-cabinet")
+    _body(con, "scotus", US, "judicial", "Supreme Court of the United States", "supreme", 9, None)
+    _body(con, "cafc", US, "judicial", "U.S. Court of Appeals for the Federal Circuit", "appeals", None, "scotus")
     for cid, (label, states) in CIRCUITS.items():
         name = "U.S. Court of Appeals for the D.C. Circuit" if cid == "cadc" else f"U.S. Court of Appeals for the {label} Circuit"
-        con.execute(B, (cid, US, "judicial", name, "appeals", None, "scotus"))
+        _body(con, cid, US, "judicial", name, "appeals", None, "scotus")
         for st in states:
-            con.execute("INSERT INTO court_coverage VALUES (?,?)", (cid, state_id(st)))
+            _covers(con, cid, st)
     circuit_of = {st: cid for cid, (_, sts) in CIRCUITS.items() for st in sts}
     nd = 0
     for st, ds in DISTRICTS.items():
@@ -80,11 +90,11 @@ def load(con):
             cid = f"{d.lower()}d{st.lower()}" if d else f"d{st.lower()}"
             nm = (f"District Court of {'the ' if st=='VI' else ''}{NAMES[st]}" if terr else
                   f"U.S. District Court for the {DIR[d] + ' District of ' if d else 'District of '}{NAMES[st]}")
-            con.execute(B, (cid, state_id(st), "judicial", nm, "territorial" if terr else "district", None, circuit_of[st]))
-            con.execute("INSERT INTO court_coverage VALUES (?,?)", (cid, state_id(st)))
+            _body(con, cid, state_id(st), "judicial", nm, "territorial" if terr else "district", None, circuit_of[st])
+            _covers(con, cid, st)
             nd += 1
     for pid, name, role, by, start in JUSTICES:
-        con.execute("INSERT OR REPLACE INTO person (id,name,source_id) VALUES (?,?, 'sbm-editorial')", (pid, name))
-        con.execute("INSERT INTO term (person_id,body_id,office,jurisdiction_id,start_date,status,appointed_by,source_id) VALUES (?,?,?,?,?,'current',?,'sbm-editorial')",
-                    (pid, "scotus", role, US, start, by))
+        upsert(con, "person", {"id": pid, "name": name, "source_id": "sbm-editorial"}, ("id",))
+        upsert(con, "term", {"person_id": pid, "body_id": "scotus", "office": role, "jurisdiction_id": US, "start_date": start,
+                             "status": "current", "appointed_by": by, "source_id": "sbm-editorial"}, TERM_KEY)
     return nd

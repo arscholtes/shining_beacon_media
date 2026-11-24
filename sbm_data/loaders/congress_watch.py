@@ -1,11 +1,15 @@
-"""120th Congress (seated Jan 3, 2027) roster from Alex's congress-watch project: members-elect and holdovers."""
+"""120th Congress (seated Jan 3, 2027) roster from the congress-watch project: members-elect and holdovers."""
 import json
+
+from ..db import add_source, insert_missing, upsert_term
 from .geo import state_id
 from .congress_legislators import _cd, TERRITORY_OFFICE
 
+SOURCE = "congress-watch"
+
 
 def load(con, members_json):
-    con.execute("INSERT OR REPLACE INTO source VALUES ('congress-watch','congress-watch members.json (2026 results, AP-matched as of Nov 16, 2026)',NULL,NULL,datetime('now'))")
+    add_source(con, SOURCE, "congress-watch members.json (2026 results, AP-matched as of Nov 16, 2026)", None)
     data = json.load(open(members_json))
     members = data.get("members") if isinstance(data, dict) else data
     if members is None:  # dict keyed by chamber
@@ -15,9 +19,7 @@ def load(con, members_json):
         pid, st = m["id"], m.get("state")
         if not st or not m.get('name'):
             continue  # uncalled race: nothing to record yet
-        exists = con.execute("SELECT 1 FROM person WHERE id=?", (pid,)).fetchone()
-        if not exists:
-            con.execute("INSERT INTO person (id,name,source_id) VALUES (?,?, 'congress-watch')", (pid, m["name"]))
+        insert_missing(con, "person", {"id": pid, "name": m["name"], "source_id": SOURCE}, ("id",))
         if m.get("status") == "holdover":
             continue  # their current Senate term already spans the 120th
         if m["chamber"] == "senate":
@@ -26,9 +28,9 @@ def load(con, members_json):
             dist = m.get("district")
             body, office, end = "us-house", TERRITORY_OFFICE.get(st, "Representative"), "2029-01-03"
             jur = _cd(con, st, dist) if dist is not None else state_id(st)
-        cur = con.execute("""INSERT INTO term (person_id,body_id,office,jurisdiction_id,district,party,start_date,end_date,status,source_id)
-                             VALUES (?,?,?,?,?,?, '2027-01-03', ?, 'elect', 'congress-watch')""",
-                          (pid, body, office, jur, None if dist is None else str(dist), m.get("party"), end))
-        con.execute("INSERT OR IGNORE INTO term_congress VALUES (?,120)", (cur.lastrowid,))
+        term_id = upsert_term(con, {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": jur,
+                                    "district": None if dist is None else str(dist), "party": m.get("party"),
+                                    "start_date": "2027-01-03", "end_date": end, "status": "elect", "source_id": SOURCE})
+        insert_missing(con, "term_congress", {"term_id": term_id, "congress": 120}, ("term_id", "congress"))
         added += 1
     return added

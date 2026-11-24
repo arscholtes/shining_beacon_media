@@ -22,7 +22,7 @@ def test_second_build_changes_nothing(con):
     con.commit()
 
     assert sum(first["changed"].values()) > 0
-    assert before["person"] == 12
+    assert before["person"] == 20
     assert counts(con) == before
     assert dict(second["changed"]) == {}
 

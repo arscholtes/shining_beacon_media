@@ -1,6 +1,8 @@
 """States, DC, the five inhabited territories, and counties."""
 import csv
 
+from ..db import add_source, upsert
+
 STATES = [  # (abbr, fips, name, type)
     ("AL","01","Alabama","state"),("AK","02","Alaska","state"),("AZ","04","Arizona","state"),("AR","05","Arkansas","state"),
     ("CA","06","California","state"),("CO","08","Colorado","state"),("CT","09","Connecticut","state"),("DE","10","Delaware","state"),
@@ -33,13 +35,12 @@ def state_id(abbr):
 
 
 def load(con, fips_csv):
-    con.execute("INSERT OR REPLACE INTO source VALUES ('kjhealy-fips','State and county FIPS master (kjhealy/fips-codes)','https://github.com/kjhealy/fips-codes',NULL,datetime('now'))")
-    con.execute("INSERT OR REPLACE INTO jurisdiction (id,name,type,abbr,fips) VALUES (?,?,?,?,?)", (US, "United States", "country", "US", "00"))
+    add_source(con, "kjhealy-fips", "State and county FIPS master (kjhealy/fips-codes)", "https://github.com/kjhealy/fips-codes")
+    upsert(con, "jurisdiction", {"id": US, "name": "United States", "type": "country", "abbr": "US", "fips": "00"}, ("id",))
     for a, f, n, t in STATES:
-        con.execute("INSERT OR REPLACE INTO jurisdiction (id,name,type,parent_id,abbr,fips) VALUES (?,?,?,?,?,?)",
-                    (state_id(a), n, t, US, a, f))
+        upsert(con, "jurisdiction", {"id": state_id(a), "name": n, "type": t, "parent_id": US, "abbr": a, "fips": f}, ("id",))
     for a, f, n_, t in HISTORICAL:
-        con.execute("INSERT OR REPLACE INTO jurisdiction (id,name,type,parent_id,abbr) VALUES (?,?,?,?,?)", (state_id(a), n_ + " (historical)", t, US, a))
+        upsert(con, "jurisdiction", {"id": state_id(a), "name": n_ + " (historical)", "type": t, "parent_id": US, "abbr": a}, ("id",))
     n = 0
     for row in csv.DictReader(open(fips_csv)):
         st = row["state"]
@@ -48,7 +49,7 @@ def load(con, fips_csv):
         fips = row["fips"].zfill(5)
         name = row["name"]
         slug = name.lower().replace(" ", "_").replace(".", "").replace("'", "~")
-        con.execute("INSERT OR REPLACE INTO jurisdiction (id,name,type,parent_id,abbr,fips,source_id) VALUES (?,?,?,?,?,?,?)",
-                    (f"{state_id(st)}/county:{slug}", name, "county", state_id(st), st, fips, "kjhealy-fips"))
+        upsert(con, "jurisdiction", {"id": f"{state_id(st)}/county:{slug}", "name": name, "type": "county",
+                                     "parent_id": state_id(st), "abbr": st, "fips": fips, "source_id": "kjhealy-fips"}, ("id",))
         n += 1
     return n
