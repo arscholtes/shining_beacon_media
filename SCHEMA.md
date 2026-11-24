@@ -74,10 +74,30 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `stated_position` | `id` | What an official said they would do, with a required source link |
+| `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when |
+| `stated_position` | `id` | What an official said they would do. Created only by approving a review item; carries the source link, our saved copy, and what kind of vote it is about |
+| `correction` | `id` | The public corrections log: what we had wrong, what is right, who recorded it |
+| `said_not_voted` (view) | person, vote | The only place a "said one thing, voted another" claim is decided. See below. |
 | `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
 | `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
 | `event_type` | `id` | The kinds of alert the site can send |
+
+### When `said_not_voted` shows a row
+
+All of these must hold. Each is a test in `tests/test_positions.py`.
+
+1. The member's latest approved statement before the vote is a committed yea or nay. A later
+   "leaning" or "undecided" statement withdraws an earlier commitment.
+2. The statement is dated at least one day before the vote.
+3. We hold a saved copy of the page it cites.
+4. A named reviewer approved it.
+5. The statement is about final passage and the roll call was a passage vote on the same bill.
+   Statements about amendments, cloture or nominations are stored but never produce a row,
+   because one bill has many such votes and nothing yet says which one a statement meant.
+6. The member voted yea or nay, and the other way. Not voting and "present" are not flips.
+
+`public_record.vote_event_kind` (view) reads a roll call's kind from its question text.
+A question it does not recognise is "other" and can never produce a flip.
 
 ## reader — not rebuildable
 
