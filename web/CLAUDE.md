@@ -1,0 +1,35 @@
+# web: the website
+
+A Next.js app that reads the same Postgres database the collectors fill. The app itself is
+being built on its own branch; this file holds the rules that are already settled. Add the
+commands and conventions here when that branch lands.
+
+Before writing Next.js code, read the guides in `node_modules/next/dist/docs/`. This
+version differs from older ones.
+
+## Data
+
+- The web app owns the `reader` schema and is its only writer.
+- It reads `public_record` and `editorial` and never writes them.
+- Judgments arrive as data. Bill status, whether a chamber is sitting and whether a member
+  voted against what they said come from the database views. Do not work them out again here.
+- Keep the least we can about a reader: an email and district ids. A street address is used
+  once to find districts and is not stored or logged.
+- A real person is shown only with real data from the database. Anything else is a placeholder.
+- No photos of officials.
+
+## Design
+
+The design canvas is the source of truth for every screen:
+https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau. `docs/BUILD_BRIEF.md` maps each route to
+its artboard and lists the shared components to build first.
+
+- Dark only. Ground `#070B16`, cards `#0D1322`, lines `#1E2842`, text `#E8ECF7`, muted `#9AA6C3`.
+- Brand blue `#2E5BFF` for buttons, link blue `#9DB2FF`.
+- Votes are never party colours: yea `#4F7BFF`, nay `#F28C38`, not voting `#3A4462`.
+  Party colours appear only in the seat map's Party mode and on avatar rings.
+- Type: Newsreader for headlines, Inter for interface and body, IBM Plex Mono for ids,
+  numbers and kickers.
+- All motion is off under `prefers-reduced-motion`.
+- Accessibility: real buttons and links, 44px targets, 4.5:1 contrast, a label on every input.
+- A button for something that does not work yet is not shown.

@@ -1,0 +1,23 @@
+# scripts: command-line entry points
+
+Thin wrappers. A script parses arguments, opens the database, calls into `sbm_data`,
+commits and prints what happened. Logic belongs in `sbm_data`, where tests reach it.
+
+| Script | Does |
+|---|---|
+| `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
+| `build_db.py` | Loads those datasets into the store |
+| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor` |
+| `positions.py` | Proposes, lists, approves and rejects stated positions |
+
+## Rules
+
+- The database comes from `SBM_DATABASE_URL`. Read it with `os.environ[...]` so a missing
+  value stops the script; never fall back to a default database.
+- Every script is safe to run again at any time, because the scheduler will do exactly that.
+- Print what changed: counts per step and "changed rows". A run that changed nothing says so.
+- A failure exits non-zero with the error. Do not catch an error to keep a job green.
+- `collect.py` runs `events.detect` after loading, then commits once.
+- An editor's name comes from `SBM_EDITOR`. No script approves anything without one.
+- A new online source is a new choice in `collect.py`, not a new script. Add its command
+  and its schedule to the README in the same change.

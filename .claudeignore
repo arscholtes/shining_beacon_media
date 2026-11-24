@@ -1,0 +1,24 @@
+# Version control
+.git/
+
+# Downloaded and generated data
+data/raw/
+data/archive/
+data/build/
+
+# Python caches and environments
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Web build output and packages
+web/node_modules/
+web/.next/
+
+# IDE metadata
+.idea/
+
+# Secrets
+.env
+.env.local
+web/.env.local
