@@ -72,7 +72,7 @@ def test_a_failed_fetch_is_an_error_and_stays_on_record(con, source, web, tmp_pa
 
     with psycopg.connect(database_url) as other:
         rows = other.execute("SELECT status, error FROM public_record.fetch_log").fetchall()
-    assert len(rows) == 1 and rows[0][0] == 404 and "Not Found" in rows[0][1]
+    assert len(rows) == 1 and rows[0][0] == 404 and "404" in rows[0][1]
 
 
 def test_a_key_in_the_address_never_reaches_the_log_or_the_disk(con, source, web, tmp_path):

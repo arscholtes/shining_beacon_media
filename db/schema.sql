@@ -13,6 +13,21 @@ CREATE TABLE IF NOT EXISTS public_record.source (
   license TEXT
 );
 
+-- One row per request the fetch layer makes, including the ones that fail.
+CREATE TABLE IF NOT EXISTS public_record.fetch_log (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  source_id TEXT NOT NULL REFERENCES public_record.source(id),
+  url TEXT NOT NULL,              -- keys and tokens replaced with REDACTED
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  status INTEGER,                 -- 200 downloaded | 304 unchanged | other HTTP error | NULL: no answer
+  bytes BIGINT, sha256 TEXT,
+  last_modified TEXT, etag TEXT,  -- as the server sent them; sent back on the next request
+  archive_path TEXT,
+  error TEXT,
+  loaded_at TIMESTAMPTZ           -- when a loader finished reading this download into the store
+);
+CREATE INDEX IF NOT EXISTS ix_fetch_log_url ON public_record.fetch_log(url, id);
+
 -- Open Civic Data division ids where possible (ocd-division/country:us/state:in/...)
 CREATE TABLE IF NOT EXISTS public_record.jurisdiction (
   id TEXT PRIMARY KEY,
@@ -141,7 +156,16 @@ CREATE TABLE IF NOT EXISTS public_record.bill (
   source_id TEXT REFERENCES public_record.source(id)
 );
 CREATE TABLE IF NOT EXISTS public_record.bill_cosponsor (bill_id TEXT REFERENCES public_record.bill(id), person_id TEXT REFERENCES public_record.person(id), date TEXT, withdrawn TEXT);
+ALTER TABLE public_record.bill_cosponsor ADD COLUMN IF NOT EXISTS original BOOLEAN;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_cosponsor ON public_record.bill_cosponsor(bill_id, person_id);
 CREATE TABLE IF NOT EXISTS public_record.bill_action (bill_id TEXT REFERENCES public_record.bill(id), date TEXT, actor TEXT, description TEXT, classification TEXT);
+ALTER TABLE public_record.bill_action
+  ADD COLUMN IF NOT EXISTS action_key TEXT,       -- hash of the action's fields; the source gives actions no id
+  ADD COLUMN IF NOT EXISTS action_time TEXT,
+  ADD COLUMN IF NOT EXISTS action_code TEXT,
+  ADD COLUMN IF NOT EXISTS source_system TEXT,
+  ADD COLUMN IF NOT EXISTS roll_call_url TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_action ON public_record.bill_action(bill_id, action_key);
 CREATE TABLE IF NOT EXISTS public_record.vote_event (
   id TEXT PRIMARY KEY, body_id TEXT REFERENCES public_record.body(id), bill_id TEXT REFERENCES public_record.bill(id),
   date TEXT, roll_number INTEGER, motion TEXT, question TEXT, result TEXT, threshold TEXT,

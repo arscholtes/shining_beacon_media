@@ -19,6 +19,7 @@ so running the build again rewrites nothing that has not changed.
 | Table | Key | What it holds | Written by |
 |---|---|---|---|
 | `source` | `id` | Each dataset we load, with its link and licence | every loader |
+| `fetch_log` | `id` | Every request the fetch layer made: address (keys removed), result, size, checksum, where the raw file is kept, and when a loader finished reading it | `sbm_data/fetch.py` |
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
@@ -30,14 +31,23 @@ so running the build again rewrites nothing that has not changed.
 | `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
 | `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
 | `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
-| `bill`, `bill_cosponsor`, `bill_action` | `id` | Legislation and its history | not yet loaded |
+| `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
+| `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
+| `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
 | `vote_event`, `vote_position` | `id`; vote, person | Roll calls and how each member voted | not yet loaded |
 | `executive_action`, `agency_rule`, `nomination` | `id` | Orders, rules, nominations | not yet loaded |
 | `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
 | `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
 | `election`, `finance_summary` | `id`; none yet | Election dates; campaign money totals | not yet loaded |
 
+Raw downloads are kept under `data/archive/<source>/<host>/<path>`, latest copy only; `fetch_log`
+records the checksum of every copy that was ever fetched.
+
 Known limits:
+
+- A bill's actions and cosponsors are replaced as a set, so one the source withdraws is removed.
+  A bill the source removes entirely is not.
+- `bill.status_step` is empty. It will be worked out from action codes in a view.
 
 - A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
   or a roster placeholder for a member-elect). It is not updated when they gain other ids.

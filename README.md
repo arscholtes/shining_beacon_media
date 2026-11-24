@@ -37,6 +37,12 @@ python3 scripts/build_db.py --congress-watch ../congress-watch/data/members.json
 The build takes about a minute. Running it again rewrites only rows whose source changed and
 prints how many; it never drops the database.
 
+## Bills
+```bash
+python3 scripts/collect.py bills --congress 119     # eight zips from GovInfo, about 53 MB
+```
+The first run takes under a minute. A later run asks GovInfo only whether the zips changed.
+
 ## Tests
 ```bash
 pip install -r requirements-dev.txt
@@ -57,6 +63,9 @@ sbm_data/loaders/             one loader per source
   congress_watch.py           120th Congress members-elect
   openstates_people.py        states + DC + PR legislators, executives, mayors
 sbm_data/build.py             runs every loader in order
+sbm_data/fetch.py             the one downloader: asks only for what changed, keeps the raw file, logs the request
+  govinfo_bills.py            federal bills, actions, cosponsors (GovInfo bulk files)
+scripts/collect.py            fetch and load one online source
 scripts/build_db.py, scripts/fetch_sources.sh
 ```
 

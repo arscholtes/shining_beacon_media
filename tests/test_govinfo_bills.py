@@ -93,7 +93,6 @@ def test_a_zip_whose_load_failed_is_loaded_on_the_next_run_without_a_new_downloa
     from sbm_data import db
 
     publish(web[0])
-    db.add_source(people, "govinfo-billstatus", "placeholder so the person can be removed and restored", None)
     people.execute("DELETE FROM person_identifier WHERE scheme = 'bioguide' AND value = 'S000001'")
     people.commit()
     with pytest.raises(ValueError, match="S000001"):
