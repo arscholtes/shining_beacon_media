@@ -1,0 +1,10 @@
+- id: {bioguide: O000001, govtrack: 400001}
+  name: {first: Otis, last: Oldmember}
+  bio: {birthday: '1900-02-03', gender: M}
+  terms:
+  - {type: rep, start: '1951-01-03', end: '1953-01-03', state: IN, district: 5, party: Republican}
+- id: {bioguide: V000001, govtrack: 400002}
+  name: {first: Vera, last: Veep}
+  bio: {birthday: '1950-06-07', gender: F}
+  terms:
+  - {type: sen, start: '2011-01-05', end: '2017-01-03', state: IN, class: 3, party: Democrat}

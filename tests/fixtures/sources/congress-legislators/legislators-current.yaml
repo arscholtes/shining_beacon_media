@@ -1,0 +1,14 @@
+- id: {bioguide: S000001, govtrack: 400003, fec: [S0IN00001]}
+  name: {first: Sam, last: Senator, official_full: Sam Senator}
+  bio: {birthday: '1960-01-02', gender: M}
+  terms:
+  - {type: sen, start: '2025-01-03', end: '2031-01-03', state: IN, class: 1, party: Republican,
+     url: 'https://www.senator.example', phone: 202-555-0100, address: 100 Example Senate Office Building,
+     contact_form: 'https://www.senator.example/contact'}
+- id: {bioguide: R000001, govtrack: 400004}
+  name: {first: Rita, last: Representative, official_full: Rita Representative}
+  bio: {birthday: '1975-03-04', gender: F}
+  terms:
+  - {type: rep, start: '2023-01-03', end: '2025-01-03', state: IN, district: 5, party: Democrat}
+  - {type: rep, start: '2025-01-03', end: '2027-01-03', state: IN, district: 5, party: Democrat,
+     url: 'https://representative.example', phone: 202-555-0101}

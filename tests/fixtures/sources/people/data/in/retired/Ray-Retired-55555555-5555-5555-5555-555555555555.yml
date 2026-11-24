@@ -1,0 +1,15 @@
+id: ocd-person/55555555-5555-5555-5555-555555555555
+name: Ray Retired
+party:
+- name: Democratic
+roles:
+- type: lower
+  district: '12'
+  jurisdiction: ocd-jurisdiction/country:us/state:in/government
+  start_date: 2010-11-03
+  end_date: 2018-11-06
+- type: lower
+  district: '12'
+  jurisdiction: ocd-jurisdiction/country:us/state:in/government
+  start_date: 2010-11-03
+  end_date: 2022-11-08

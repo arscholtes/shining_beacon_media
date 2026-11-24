@@ -1,0 +1,10 @@
+- id: {govtrack: 400100}
+  name: {first: Pat, last: President}
+  bio: {birthday: '1955-05-05', gender: F}
+  terms:
+  - {type: prez, start: '2025-01-20', end: '2029-01-20', party: Republican, how: election}
+- id: {bioguide: V000001, govtrack: 400002}
+  name: {first: Vera, middle: Q., last: Veep}
+  bio: {birthday: '1950-06-07', gender: F}
+  terms:
+  - {type: viceprez, start: '2017-01-20', end: '2021-01-20', party: Democrat, how: election}
