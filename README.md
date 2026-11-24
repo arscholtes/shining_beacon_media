@@ -1,0 +1,47 @@
+# Shining Beacon Media — civic database
+
+The data layer behind shiningbeaconmedia.com: every federal, state, territorial and local
+office we cover, the people who hold (and held) them, and the tables the site needs for votes,
+"said vs. voted", executive actions, courts, elections, our own content, and reader alerts.
+
+Design canvas: https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
+
+## What's in `data/build/shining_beacon.db` (SQLite, built 2026-11-23)
+
+| Area | Rows | Source |
+|---|---|---|
+| Jurisdictions — U.S., 50 states, DC, 5 territories, 3,142 counties, congressional + state legislative districts, 1,831 cities | 12,791 | kjhealy/fips-codes, congress-legislators, Open States |
+| People — every member of Congress since 1789, presidents & VPs, state legislators (current + retired), governors & statewide officers, mayors, Supreme Court | 34,925 | congress-legislators, Open States, editorial |
+| Terms of office (with which Congress each federal term spans) | 72,877 | same |
+| **120th Congress** (seated Jan 3, 2027): 460 members-elect + holdovers → 525 members linked | — | congress-watch `members.json` (uncalled races left empty) |
+| Social media accounts we follow (X, Facebook, Instagram, YouTube, Bluesky, Mastodon) | 4,794 | congress-legislators, Open States |
+| Committees / memberships (Congress + all state legislatures) | 3,029 / 36,892 | same |
+| Federal structure — 15 departments, Supreme Court, 13 circuits, 94 district courts with states covered | — | editorial tables in `sbm_data/loaders/federal_structure.py` |
+| Congresses 1–120 with start/end dates | 120 | computed |
+
+Empty-but-ready tables: bills, roll calls, stated positions, social posts, executive actions,
+rules, nominations, court cases, elections, campaign finance, our articles/episodes, wiki
+entries, readers, follows, alert preferences, notifications. See `docs/COVERAGE.md`.
+
+## Rebuild
+```bash
+pip install -r requirements.txt
+scripts/fetch_sources.sh                    # clones/updates the open datasets into data/raw
+python3 scripts/build_db.py --congress-watch ../congress-watch/data/members.json
+```
+
+## Layout
+```
+db/schema.sql                 every table, with comments
+sbm_data/loaders/             one loader per source
+  geo.py                      states, DC, territories (incl. historical), counties
+  federal_structure.py        Congresses, chambers, departments, courts, justices
+  territories.py              Guam, USVI, American Samoa, CNMI legislatures
+  congress_legislators.py     Congress 1789–today, presidents, social, committees
+  congress_watch.py           120th Congress members-elect
+  openstates_people.py        states + DC + PR legislators, executives, mayors
+  apis.py                     keyed/online sources — written, NOT yet run (see COVERAGE)
+scripts/build_db.py, scripts/fetch_sources.sh
+```
+
+No photos are stored. `person.image_url` is left empty on purpose.
