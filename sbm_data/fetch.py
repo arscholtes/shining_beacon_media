@@ -45,7 +45,7 @@ def fetch(con, source_id, url, archive_dir):
     Raises urllib.error.HTTPError or URLError after recording the failure.
     """
     path = _archive_path(archive_dir, source_id, url)
-    last = con.execute("SELECT id, last_modified, etag FROM fetch_log WHERE url = %s AND status = 200 ORDER BY id DESC LIMIT 1",
+    last = con.execute("SELECT id, last_modified, etag, sha256 FROM fetch_log WHERE url = %s AND status = 200 AND loaded_from IS NULL ORDER BY id DESC LIMIT 1",
                        (redact(url),)).fetchone()
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     if last and path.exists():
@@ -66,13 +66,18 @@ def fetch(con, source_id, url, archive_dir):
     except urllib.error.URLError as e:
         _log(con, source_id, url, error=redact(str(e)))
         raise
+    sha256 = hashlib.sha256(body).hexdigest()
+    seen = {"status": 200, "bytes": len(body), "sha256": sha256, "last_modified": headers.get("Last-Modified"),
+            "etag": headers.get("ETag"), "archive_path": str(path)}
+    if last and path.exists() and last[3] == sha256:
+        # Some servers send no change headers; the same bytes are still the same file.
+        _log(con, source_id, url, loaded_from=last[0], **seen)
+        return Fetched(last[0], path, False)
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
     part.write_bytes(body)
     part.replace(path)
-    fetch_id = _log(con, source_id, url, status=200, bytes=len(body), sha256=hashlib.sha256(body).hexdigest(),
-                    last_modified=headers.get("Last-Modified"), etag=headers.get("ETag"), archive_path=str(path))
-    return Fetched(fetch_id, path, True)
+    return Fetched(_log(con, source_id, url, **seen), path, True)
 
 
 def is_loaded(con, fetch_id):

@@ -103,3 +103,14 @@ def test_totals_that_disagree_with_the_member_rows_fail_the_run(people, site, tm
 
     with pytest.raises(ValueError, match="us-119-1-s-1"):
         load(people, site, tmp_path)
+
+
+def test_a_run_that_stops_part_way_keeps_the_votes_it_finished(people, site, tmp_path):
+    path = site[0] / "evs/2025/roll002.xml"
+    path.write_text(path.read_text().replace('name-id="H000001"', 'name-id="Z999999"'))
+
+    with pytest.raises(ValueError, match="us-119-1-h-2.*Z999999"):
+        load(people, site, tmp_path)
+    people.rollback()
+
+    assert [r[0] for r in people.execute("SELECT id FROM vote_event")] == ["us-119-1-h-1"]
