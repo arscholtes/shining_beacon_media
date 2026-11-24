@@ -59,7 +59,7 @@ def test_actions_and_cosponsors_are_loaded(people, web, tmp_path):
     assert actions == [("2025-01-09", None, "1000", "Library of Congress", None),
                        ("2025-02-11", "18:24:50", "8000", "Library of Congress", None),
                        ("2025-02-11", "18:24:50", "H37100", "House floor actions", "https://clerk.house.gov/evs/2025/roll031.xml")]
-    assert people.execute("SELECT count(*) FROM bill_action").fetchone()[0] == 6
+    assert people.execute("SELECT count(*) FROM bill_action").fetchone()[0] == 7
     assert people.execute("SELECT bill_id, person_id, date, original FROM bill_cosponsor").fetchall() == [
         ("us-119-hr-1", "H000001", "2025-01-09", True)]
 

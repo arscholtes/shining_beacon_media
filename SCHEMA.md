@@ -32,6 +32,8 @@ so running the build again rewrites nothing that has not changed.
 | `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
 | `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
+| `bill_status` (view) | bill | How far a bill has got, in five steps, worked out from the action codes in its history. The only place this is decided. | — |
+| `votes_with_party` (view) | person, Congress | How often a member's yea or nay matched the side most of their party took. Republicans and Democrats only; votes where the party split evenly are left out. | — |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
 | `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
@@ -51,7 +53,6 @@ Known limits:
 - A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
   is not picked up.
 - Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.
-- `bill.status_step` is empty. It will be worked out from action codes in a view.
 
 - A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
   or a roster placeholder for a member-elect). It is not updated when they gain other ids.
@@ -76,6 +77,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 |---|---|---|
 | `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when |
 | `stated_position` | `id` | What an official said they would do. Created only by approving a review item; carries the source link, our saved copy, and what kind of vote it is about |
+| `event` | `key` (`vote_result:us-119-1-h-31`) | The site's feed: a bill introduced, a bill became law, a roll call decided, a member voted against a stated position. Each real-world event is one row, with the source's date and when we first saw it. Written by `sbm_data/events.py`. |
 | `correction` | `id` | The public corrections log: what we had wrong, what is right, who recorded it |
 | `said_not_voted` (view) | person, vote | The only place a "said one thing, voted another" claim is decided. See below. |
 | `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
