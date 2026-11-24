@@ -1,5 +1,7 @@
+import http.server
 import os
 import sys
+import threading
 from pathlib import Path
 
 import psycopg
@@ -32,3 +34,15 @@ def con(database_url):
     connection = connect(database_url)
     yield connection
     connection.close()
+
+
+@pytest.fixture
+def web(tmp_path):
+    """A local web server. Returns (directory it serves, its base URL)."""
+    served = tmp_path / "served"
+    served.mkdir()
+    handler = lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=str(served))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield served, f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()

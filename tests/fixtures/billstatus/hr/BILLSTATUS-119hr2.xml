@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<billStatus>
+  <bill>
+    <number>2</number>
+    <originChamber>House</originChamber>
+    <originChamberCode>H</originChamberCode>
+    <type>HR</type>
+    <introducedDate>2025-01-10</introducedDate>
+    <congress>119</congress>
+    <legislationUrl>https://www.congress.gov/bill/119th-congress/house-bill/2</legislationUrl>
+    <title>To name an example post office.</title>
+    <actions>
+      <item>
+        <actionDate>2025-01-10</actionDate>
+        <text>Introduced in House</text>
+        <type>IntroReferral</type>
+        <actionCode>1000</actionCode>
+        <sourceSystem><code>9</code><name>Library of Congress</name></sourceSystem>
+      </item>
+    </actions>
+    <sponsors>
+      <item><bioguideId>H000001</bioguideId><fullName>Rep. Housemember, Hal [R-IN-7]</fullName><isByRequest>N</isByRequest></item>
+    </sponsors>
+    <laws><item><type>Public Law</type><number>119-7</number></item></laws>
+    <titles>
+      <item><titleType>Official Title as Introduced</titleType><title>To name an example post office.</title></item>
+    </titles>
+    <latestAction><actionDate>2025-06-01</actionDate><text>Became Public Law No: 119-7.</text></latestAction>
+  </bill>
+</billStatus>
