@@ -1,6 +1,47 @@
-{"congress": 120, "members": [
- {"id": "S000001", "chamber": "senate", "name": "Sam Senator", "party": "R", "state": "IN", "status": "holdover"},
- {"id": "R000001", "chamber": "house", "name": "Rita Representative", "party": "D", "state": "IN", "district": 5, "status": "reelected"},
- {"id": "elect-in-7", "chamber": "house", "name": "Nia Newmember", "party": "R", "state": "IN", "district": 7, "status": "new"},
- {"id": "S-AK-uncalled", "chamber": "senate", "name": null, "party": null, "state": "AK", "status": "uncalled"}
-]}
+{
+ "congress": 120,
+ "members": [
+  {
+   "id": "S000001",
+   "chamber": "senate",
+   "name": "Sam Senator",
+   "party": "R",
+   "state": "IN",
+   "status": "holdover"
+  },
+  {
+   "id": "R000001",
+   "chamber": "house",
+   "name": "Rita Representative",
+   "party": "D",
+   "state": "IN",
+   "district": 5,
+   "status": "reelected"
+  },
+  {
+   "id": "elect-in-7",
+   "chamber": "house",
+   "name": "Nia Newmember",
+   "party": "R",
+   "state": "IN",
+   "district": 7,
+   "status": "new"
+  },
+  {
+   "id": "S-IN-hal-housemember",
+   "chamber": "senate",
+   "name": "Hal Housemember",
+   "party": "R",
+   "state": "IN",
+   "status": "new"
+  },
+  {
+   "id": "S-AK-uncalled",
+   "chamber": "senate",
+   "name": null,
+   "party": null,
+   "state": "AK",
+   "status": "uncalled"
+  }
+ ]
+}
