@@ -2,7 +2,7 @@
 Source: github.com/unitedstates/congress-legislators (public domain)."""
 import yaml
 
-from ..db import TERM_KEY, add_source, insert_missing, upsert, upsert_term
+from ..db import TERM_KEY, add_identifier, add_source, insert_missing, person_for, upsert, upsert_term
 from .geo import state_id, US
 
 SOURCE = "congress-legislators"
@@ -10,6 +10,7 @@ TERRITORY_OFFICE = {"PR": "Resident Commissioner", "DC": "Delegate", "GU": "Dele
 PLATFORMS = {"twitter": "x", "facebook": "facebook", "youtube": "youtube", "instagram": "instagram", "bluesky": "bluesky", "mastodon": "mastodon"}
 SOCIAL_KEY = ("person_id", "platform", "handle")
 CONTACT_KEY = ("person_id", "kind", "value", "note")
+ID_SCHEMES = ("bioguide", "lis", "govtrack", "icpsr", "opensecrets", "thomas", "votesmart", "wikidata")
 
 
 def _cd(con, st, district):
@@ -20,15 +21,50 @@ def _cd(con, st, district):
     return jid
 
 
-def _person(con, p, write):
-    """Write one person with `write` (upsert or insert_missing). Returns the person's id."""
+def _seat(con, t):
+    """Returns (body, office, jurisdiction, district) for one legislator term."""
+    st = t["state"]
+    if t["type"] == "sen":
+        return "us-senate", "Senator", state_id(st), None
+    dist = t.get("district")
+    return "us-house", TERRITORY_OFFICE.get(st, "Representative"), _cd(con, st, dist) if dist is not None else state_id(st), dist
+
+
+def _member_elect(con, p):
+    """Returns the person recorded as elected to the seat this legislator now holds, or None."""
+    t = p["terms"][-1]
+    body, _, jur, _ = _seat(con, t)
+    rows = con.execute("""SELECT pe.id, pe.name FROM term te JOIN person pe ON pe.id = te.person_id
+                          WHERE te.status = 'elect' AND te.body_id = %s AND te.jurisdiction_id = %s AND te.start_date = %s""",
+                       (body, jur, t["start"])).fetchall()
+    same_name = [pid for pid, name in rows if p["name"]["last"].lower() in name.lower()]
+    return same_name[0] if len(same_name) == 1 else None
+
+
+def _person(con, p, write, seated=False):
+    """Write one person with `write` (upsert or insert_missing) and their outside ids. Returns the person's id.
+
+    seated: the record is a sitting legislator, who may already be here as a member-elect.
+    """
     i, n, b = p["id"], p["name"], p.get("bio", {})
     name = n.get("official_full") or " ".join(x for x in [n.get("first"), n.get("middle"), n.get("last"), n.get("suffix")] if x)
-    pid = i.get("bioguide") or f"sbm-exec-{n.get('last','').lower()}-{(b.get('birthday') or '')[:4]}"
+    bioguide = i.get("bioguide")
+    pid = bioguide and person_for(con, "bioguide", bioguide)
+    if not pid and seated:
+        pid = _member_elect(con, p)
+    pid = pid or bioguide or f"sbm-exec-{n.get('last','').lower()}-{(b.get('birthday') or '')[:4]}"
     write(con, "person", {"id": pid, "name": name, "given_name": n.get("first"), "family_name": n.get("last"),
-                          "birth_date": b.get("birthday"), "gender": b.get("gender"), "bioguide": i.get("bioguide"),
-                          "govtrack": str(i.get("govtrack") or "") or None, "fec_ids": ",".join(i.get("fec", [])) or None,
+                          "birth_date": b.get("birthday"), "gender": b.get("gender"),
                           "wikipedia": i.get("wikipedia"), "ballotpedia": i.get("ballotpedia"), "source_id": SOURCE}, ("id",))
+    for scheme in ID_SCHEMES:
+        if i.get(scheme):
+            add_identifier(con, scheme, i[scheme], pid, SOURCE)
+    for old in i.get("bioguide_previous", []):
+        # Its own scheme: the Bioguide has since given three of these old ids to other people.
+        insert_missing(con, "person_identifier", {"scheme": "bioguide_previous", "value": old, "person_id": pid,
+                                                  "source_id": SOURCE}, ("scheme", "value"))
+    for fec in i.get("fec", []):
+        add_identifier(con, "fec", fec, pid, SOURCE)
     return pid
 
 
@@ -40,20 +76,15 @@ def load(con, repo, today):
     """Load the dataset at `repo`. `today` (ISO date) decides which executive terms are current."""
     add_source(con, SOURCE, "unitedstates/congress-legislators", "https://github.com/unitedstates/congress-legislators", "CC0 / public domain")
     counts = {"people": 0, "terms": 0}
+    by_bioguide = {}
     for fname, is_current in (("legislators-historical.yaml", False), ("legislators-current.yaml", True)):
         for p in yaml.safe_load(open(f"{repo}/{fname}")):
-            pid = _person(con, p, upsert)
+            pid = _person(con, p, upsert, seated=is_current)
+            by_bioguide[p["id"]["bioguide"]] = pid
             counts["people"] += 1
             terms = p["terms"]
             for k, t in enumerate(terms):
-                st = t["state"]
-                if t["type"] == "sen":
-                    body, office, jur, dist = "us-senate", "Senator", state_id(st), None
-                else:
-                    body = "us-house"
-                    office = TERRITORY_OFFICE.get(st, "Representative")
-                    dist = t.get("district")
-                    jur = _cd(con, st, dist) if dist is not None else state_id(st)
+                body, office, jur, dist = _seat(con, t)
                 status = "current" if (is_current and k == len(terms) - 1) else "served"
                 term_id = upsert_term(con, {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": jur,
                                             "district": None if dist is None else str(dist), "party": t.get("party"),
@@ -68,9 +99,9 @@ def load(con, repo, today):
                             insert_missing(con, "contact", {"person_id": pid, "kind": kind, "value": t[key], "note": None}, CONTACT_KEY)
     n = 0
     for s in yaml.safe_load(open(f"{repo}/legislators-social-media.yaml")):
-        pid = s["id"].get("bioguide")
-        if not pid:
+        if not s["id"].get("bioguide"):
             continue
+        pid = by_bioguide[s["id"]["bioguide"]]
         soc = s.get("social", {})
         for key, platform in PLATFORMS.items():
             if soc.get(key):
@@ -91,7 +122,7 @@ def load(con, repo, today):
     for cid, members in yaml.safe_load(open(f"{repo}/committee-membership-current.yaml")).items():
         for mem in members:
             if con.execute("SELECT 1 FROM committee WHERE id = %s", (cid,)).fetchone() and mem.get("bioguide"):
-                upsert(con, "committee_membership", {"committee_id": cid, "person_id": mem["bioguide"], "role": mem.get("title", "Member"),
+                upsert(con, "committee_membership", {"committee_id": cid, "person_id": by_bioguide[mem["bioguide"]], "role": mem.get("title", "Member"),
                                                      "party": mem.get("party"), "rank": mem.get("rank")}, ("committee_id", "person_id"))
                 m += 1
     counts["committee_memberships"] = m

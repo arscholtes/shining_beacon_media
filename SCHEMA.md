@@ -22,7 +22,8 @@ so running the build again rewrites nothing that has not changed.
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
-| `person` | `id` (Bioguide, ocd-person, or `sbm-…`) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `person_identifier` | scheme, value | Every id an outside source uses for a person: Bioguide, Senate (`lis`), GovTrack, FEC, ICPSR, Open States and others. The only place such an id is stored. | congress_legislators, congress_watch, openstates_people |
 | `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
 | `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
 | `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
@@ -38,6 +39,14 @@ so running the build again rewrites nothing that has not changed.
 
 Known limits:
 
+- A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
+  or a roster placeholder for a member-elect). It is not updated when they gain other ids.
+  Find a person by an outside id through `person_identifier`, never by assuming `id` is one.
+- A member-elect becomes the same row as the seated member when the legislator files list
+  someone with the same family name in the seat they were elected to. A mismatch creates a
+  second person; the January changeover check looks for those.
+- `bioguide_previous` holds ids the Bioguide retired. Three have since been given to other
+  people, so they are never used to find someone.
 - A person who is in both the legislator files and `executive.yaml` keeps the row the
   legislator files wrote.
 - `term` has no id in any source. If a source later fills in a missing end date, the term

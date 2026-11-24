@@ -45,15 +45,28 @@ CREATE TABLE IF NOT EXISTS public_record.congress (
 );
 
 CREATE TABLE IF NOT EXISTS public_record.person (
-  id TEXT PRIMARY KEY,            -- bioguide id for Congress, ocd-person id for states, 'sbm-…' otherwise
+  id TEXT PRIMARY KEY,            -- ours, and permanent; outside ids live in person_identifier
   name TEXT NOT NULL,
   given_name TEXT, family_name TEXT,
   birth_date TEXT, death_date TEXT, gender TEXT,
   image_url TEXT,
-  bioguide TEXT, openstates TEXT, govtrack TEXT, fec_ids TEXT, wikipedia TEXT, ballotpedia TEXT,
+  wikipedia TEXT, ballotpedia TEXT,
   source_id TEXT REFERENCES public_record.source(id)
 );
 CREATE INDEX IF NOT EXISTS ix_person_name ON public_record.person(name);
+ALTER TABLE public_record.person
+  DROP COLUMN IF EXISTS bioguide, DROP COLUMN IF EXISTS openstates,
+  DROP COLUMN IF EXISTS govtrack, DROP COLUMN IF EXISTS fec_ids;
+
+-- Every id an outside source uses for a person. person.id never changes; a new id is a new row here.
+CREATE TABLE IF NOT EXISTS public_record.person_identifier (
+  scheme TEXT NOT NULL,           -- bioguide | bioguide_previous | lis | govtrack | fec | icpsr | opensecrets | thomas | votesmart | wikidata | openstates | congress-watch
+  value TEXT NOT NULL,
+  person_id TEXT NOT NULL REFERENCES public_record.person(id),
+  source_id TEXT REFERENCES public_record.source(id),
+  PRIMARY KEY (scheme, value)
+);
+CREATE INDEX IF NOT EXISTS ix_person_identifier_person ON public_record.person_identifier(person_id);
 
 -- One row per stint in an office. No source gives a term an id, so the key is every
 -- field that tells two stints apart; two state roles can share a start date.

@@ -2,7 +2,7 @@
 Source: github.com/openstates/people (CC0)."""
 import glob, os, yaml
 
-from ..db import TERM_KEY, add_source, insert_missing, upsert
+from ..db import TERM_KEY, add_identifier, add_source, insert_missing, upsert
 from .geo import state_id, US
 
 SOURCE = "openstates"
@@ -74,8 +74,9 @@ def load(con, repo, today):
                 bp = next((s["url"] for s in p.get("sources", []) if "ballotpedia.org" in s.get("url", "")), None)
                 upsert(con, "person", {"id": pid, "name": p["name"], "given_name": p.get("given_name"), "family_name": p.get("family_name"),
                                        "birth_date": str(p.get("birth_date") or "") or None, "death_date": str(p.get("death_date") or "") or None,
-                                       "gender": p.get("gender"), "openstates": pid, "wikipedia": wiki, "ballotpedia": bp,
+                                       "gender": p.get("gender"), "wikipedia": wiki, "ballotpedia": bp,
                                        "source_id": SOURCE}, ("id",))
+                add_identifier(con, "openstates", pid, pid, SOURCE)
                 c["people"] += 1
                 party = (p.get("party") or [{}])[-1].get("name")
                 for r in p.get("roles", []):

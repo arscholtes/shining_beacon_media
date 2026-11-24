@@ -41,12 +41,16 @@ def test_every_current_senator_has_a_senate_id(built):
     ("icpsr", "49001", "S000001"),
     ("fec", "S0IN00001", "S000001"),
     ("fec", "H0IN05001", "S000001"),
-    ("bioguide", "V000000", "V000001"),
+    ("bioguide_previous", "V000000", "V000001"),
     ("govtrack", "400100", "sbm-exec-president-1955"),
     ("openstates", "ocd-person/11111111-1111-1111-1111-111111111111", "ocd-person/11111111-1111-1111-1111-111111111111"),
 ])
 def test_an_outside_id_leads_to_one_person(built, scheme, value, person):
     assert person_for(built, scheme, value) == person
+
+
+def test_a_retired_bioguide_id_is_not_a_current_one(built):
+    assert person_for(built, "bioguide", "V000000") is None
 
 
 def test_person_keeps_no_second_copy_of_an_id(built):
