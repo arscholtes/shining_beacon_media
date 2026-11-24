@@ -14,7 +14,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 SOURCES = FIXTURES / "sources"
 SOURCES_2027 = FIXTURES / "sources-2027"  # the day after the 120th Congress convenes
 ROSTER = FIXTURES / "members.json"
-SCHEMAS = ("public_record", "editorial", "reader")
+SCHEMAS = ("public_record", "editorial")
 
 
 @pytest.fixture

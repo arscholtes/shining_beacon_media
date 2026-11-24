@@ -15,7 +15,7 @@ def schema_of(con, table):
     ("person", "public_record"), ("term", "public_record"), ("bill", "public_record"),
     ("vote_position", "public_record"), ("social_post", "public_record"),
     ("stated_position", "editorial"), ("media_item", "editorial"), ("wiki_entry", "editorial"),
-    ("app_user", "reader"), ("follow", "reader"), ("alert_pref", "reader"), ("notification", "reader"),
+    ("show", "editorial"),
 ])
 def test_each_table_lives_in_its_owning_schema(con, table, schema):
     assert schema_of(con, table) == [schema]
@@ -34,6 +34,21 @@ def test_connecting_does_not_wait_on_a_loader_that_is_writing(con, database_url)
 
     assert opened, "a second connection waited more than five seconds for the first one's transaction"
     opened[0].close()
+
+
+@pytest.mark.parametrize("table", ["app_user", "user_location", "follow", "alert_pref", "notification"])
+def test_reader_tables_are_left_to_the_web_app(con, table):
+    assert schema_of(con, table) == []
+
+
+def test_the_six_shows_are_listed(con):
+    assert [r[0] for r in con.execute("SELECT name FROM show ORDER BY id")] == [
+        "Faithfully Executed", "In Congress Assembled", "So Ordered",
+        "The Several States", "The Whip Count", "Yea or Nay"]
+
+
+def test_a_show_going_live_is_an_event_a_reader_can_ask_for(con):
+    assert con.execute("SELECT count(*) FROM event_type WHERE id = 'show_live'").fetchone()[0] == 1
 
 
 def test_no_per_reader_poll_answers_are_stored(con):
