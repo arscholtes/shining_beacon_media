@@ -16,6 +16,18 @@ disagrees with the code, the code is right: say so and fix this file.
 
 ## Quick Reference: Commands
 
+The whole system runs in Docker; `docs/DEVELOPMENT.md` is the guide.
+
+```bash
+docker compose up --build                      # database, collectors and website
+docker compose exec collector pytest           # Python tests
+docker compose exec web npm test               # website unit tests
+docker compose exec web sh -c 'npm run db:test && npm run test:db'   # website database tests
+docker compose exec collector python3 scripts/collect.py floor
+```
+
+The same commands run on the Mac against a local Postgres:
+
 ```bash
 # Tests (need Postgres 15+ and a database the tests may wipe)
 createdb sbm_test
