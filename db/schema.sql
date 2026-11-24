@@ -1,9 +1,8 @@
 -- Shining Beacon Media store (Postgres). SCHEMA.md describes every table and who owns it.
--- Three schemas by ownership: public_record can be rebuilt from its sources;
--- editorial and reader cannot, so no build may drop them.
+-- Two schemas by ownership: public_record can be rebuilt from its sources; editorial cannot,
+-- so no build may drop it. The reader schema belongs to the web app (web/lib/db/schema.ts).
 CREATE SCHEMA IF NOT EXISTS public_record;
 CREATE SCHEMA IF NOT EXISTS editorial;
-CREATE SCHEMA IF NOT EXISTS reader;
 
 CREATE TABLE IF NOT EXISTS public_record.schema_applied (   -- one row: the checksum of this file as last applied
   only_row BOOLEAN PRIMARY KEY DEFAULT true CHECK (only_row),
@@ -402,8 +401,22 @@ INSERT INTO editorial.event_type VALUES
  ('nomination_vote','A nomination is getting a vote'),
  ('local_agenda','A local meeting agenda was posted'),
  ('new_episode','A new Yea or Nay episode'),
+ ('show_live','A show you follow goes live'),
  ('election_reminder','An election or registration deadline is coming'),
  ('weekly_digest','Weekly digest')
+ON CONFLICT (id) DO NOTHING;
+
+-- Our own shows, in the order the slate lists them (docs/BUILD_BRIEF.md 7.3). Slots are proposals.
+CREATE TABLE IF NOT EXISTS editorial.show (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, covers TEXT NOT NULL, slot TEXT NOT NULL, position INTEGER NOT NULL UNIQUE
+);
+INSERT INTO editorial.show VALUES
+ ('yea-or-nay','Yea or Nay','One bill per episode','Tue (House) and Thu (Senate), 7 PM',1),
+ ('the-whip-count','The Whip Count','Vote nights, live','Mon 7 PM, and live on major votes',2),
+ ('faithfully-executed','Faithfully Executed','White House and agencies','Wed 7 PM',3),
+ ('so-ordered','So Ordered','The courts','Fri noon, and opinion days',4),
+ ('the-several-states','The Several States','Statehouses, local, territories','Sat 10 AM',5),
+ ('in-congress-assembled','In Congress Assembled','History, from the Congressional Wiki','First Sunday, 6 PM',6)
 ON CONFLICT (id) DO NOTHING;
 
 -- The site's feed of things that happened. key is fixed per real-world event, so finding the same
@@ -417,14 +430,3 @@ CREATE TABLE IF NOT EXISTS editorial.event (
 );
 CREATE INDEX IF NOT EXISTS ix_event_entity ON editorial.event(entity_type, entity_id);
 
--- ── reader ──────────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS reader.app_user (id TEXT PRIMARY KEY, email TEXT UNIQUE, display_name TEXT, created TEXT, reading_level TEXT DEFAULT 'plain');
-CREATE TABLE IF NOT EXISTS reader.user_location (      -- districts, never street addresses
-  user_id TEXT REFERENCES reader.app_user(id), label TEXT, jurisdiction_id TEXT REFERENCES public_record.jurisdiction(id)
-);
-CREATE TABLE IF NOT EXISTS reader.follow (user_id TEXT REFERENCES reader.app_user(id), entity_type TEXT, entity_id TEXT, created TEXT, PRIMARY KEY (user_id, entity_type, entity_id));
-CREATE TABLE IF NOT EXISTS reader.alert_pref (user_id TEXT REFERENCES reader.app_user(id), event_type TEXT, email INTEGER, push INTEGER, sms INTEGER, PRIMARY KEY (user_id, event_type));
-CREATE TABLE IF NOT EXISTS reader.notification (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, user_id TEXT REFERENCES reader.app_user(id), event_type TEXT,
-  entity_type TEXT, entity_id TEXT, channel TEXT, template TEXT, sent_at TEXT
-);

@@ -108,3 +108,23 @@ scripts/build_db.py, scripts/fetch_sources.sh
 ```
 
 No photos are stored. `person.image_url` is left empty on purpose.
+
+## The website
+
+`web/` is a Next.js app that reads the same database. It owns the `reader` schema and only
+reads the rest. So far it has sign-in by emailed link, a four-step start (address, your
+representatives, alerts, shows) and a page listing what you follow.
+
+```
+cd web
+cp .env.example .env.local
+npm install
+npm run db:migrate     # creates the reader tables in the database DATABASE_URL names
+npm run dev            # http://localhost:3210
+```
+
+With `MAIL_DELIVERY=console` the sign-in link is printed in the terminal running `npm run dev`
+instead of being emailed. No mail provider is set up, so that is the only way to sign in today.
+
+Tests: `npm test` (no database), `npm run db:test` once to create the test database, then
+`npm run test:db`, and `npm run typecheck`.

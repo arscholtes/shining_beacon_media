@@ -13,7 +13,7 @@ afterAll(() => sql.end());
 
 const ADDRESS = "200 W Washington St, Indianapolis, IN 46204";
 const recorded = readFileSync(new URL("./fixtures/geocode-indiana-statehouse.json", import.meta.url), "utf8");
-const census = (body: string, status = 200) => vi.fn(async () => new Response(body, { status }));
+const census = (body: string, status = 200) => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(body, { status }));
 const reader = async (tx: typeof sql) => (await sessionFor((await redeemLink(await requestLink("reader@example.org", tx), tx))!, tx))!.userId;
 
 describe("a reader's address", () => {

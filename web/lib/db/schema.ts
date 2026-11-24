@@ -1,0 +1,41 @@
+// The reader schema: everything the site knows about a person who signed up. SCHEMA.md describes each table.
+import { boolean, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+export const reader = pgSchema("reader");
+
+export const appUser = reader.table("app_user", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const loginLink = reader.table("login_link", {
+  tokenHash: text("token_hash").primaryKey(),
+  email: text("email").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
+export const session = reader.table("session", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const userLocation = reader.table("user_location", {
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  divisionId: text("division_id").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.divisionId] })]);
+
+export const follow = reader.table("follow", {
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.entityType, t.entityId] })]);
+
+export const alertPref = reader.table("alert_pref", {
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  eventType: text("event_type").notNull(),
+  email: boolean("email").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.eventType] })]);

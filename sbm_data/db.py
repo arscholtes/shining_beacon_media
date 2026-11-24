@@ -6,7 +6,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "db" / "schema.sql"
-SEARCH_PATH = "public_record,editorial,reader"
+SEARCH_PATH = "public_record,editorial"
 TERM_KEY = ("person_id", "body_id", "office", "jurisdiction_id", "district", "start_date", "end_date")
 
 changed = Counter()  # rows written per table since the last clear()

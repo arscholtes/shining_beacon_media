@@ -1,0 +1,44 @@
+/* Colours and faces from the SignIn and Onboarding design boards. */
+:root {
+  --ink: #070b16; --panel: #0a1020; --line: #1e2842; --line-strong: #2a3658;
+  --text: #e8ecf7; --muted: #9aa6c3; --faint: #8c97b3;
+  --accent: #2e5bff; --accent-soft: #9db2ff; --gold: #e8d9a8; --warn: #f28c38;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); color: var(--text); font-family: var(--font-sans), system-ui, sans-serif; }
+body { margin: 0; min-height: 100dvh; padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom)); }
+.masthead { max-width: 560px; margin: 0 auto; padding: 28px 0 20px; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--line); }
+.wordmark { font-family: var(--font-display), Georgia, serif; font-size: 30px; color: var(--gold); }
+.motto, .eyebrow { font-family: var(--font-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.14em; color: var(--faint); text-transform: uppercase; }
+main { max-width: 560px; margin: 0 auto; padding-top: 28px; }
+h1 { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 36px; line-height: 1.1; margin: 8px 0 12px; }
+h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 20px; margin: 28px 0 8px; color: var(--gold); }
+p, li { font-family: var(--font-serif), Georgia, serif; font-size: 18px; line-height: 1.5; color: #c3cce2; }
+p.small, .small { font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
+a { color: var(--accent-soft); }
+blockquote { margin: 0 0 28px; padding-left: 16px; border-left: 2px solid var(--gold); }
+blockquote p { font-style: italic; color: var(--gold); margin: 0 0 8px; }
+label.field { display: block; font-size: 14px; color: var(--muted); margin: 20px 0 8px; }
+input[type="email"], input[type="text"] {
+  width: 100%; min-height: 52px; padding: 12px 14px; font: inherit; font-size: 17px; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px;
+}
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+button, a.button { min-height: 52px; padding: 12px 20px; font: inherit; font-size: 16px; font-weight: 600; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button.primary { width: 100%; margin-top: 16px; background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { border-color: var(--warn); color: var(--warn); }
+.row { display: flex; gap: 12px; margin-top: 24px; }
+.row button.primary { margin-top: 0; flex: 1; }
+.notice { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
+.notice.error { border-color: var(--warn); }
+.notice p { margin: 0; font-size: 16px; }
+ul.choices { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
+ul.choices li { border-bottom: 1px solid var(--line); }
+ul.choices label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 4px; min-height: 52px; cursor: pointer; }
+ul.choices input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+ul.choices .name { display: block; font-family: var(--font-serif), Georgia, serif; font-size: 19px; color: var(--text); }
+ul.choices .detail { display: block; font-family: var(--font-sans), sans-serif; font-size: 13px; color: var(--muted); margin-top: 2px; }
+ul.choices li.absent { padding: 14px 4px; font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--faint); }
+ul.plain { padding-left: 20px; }
+details { margin-top: 32px; }
+summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44px; display: flex; align-items: center; }
