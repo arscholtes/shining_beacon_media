@@ -1,4 +1,4 @@
-- id: {bioguide: S000001, govtrack: 400003, fec: [S0IN00001]}
+- id: {bioguide: S000001, govtrack: 400003, lis: S900, icpsr: 49001, fec: [S0IN00001, H0IN05001]}
   name: {first: Sam, last: Senator, official_full: Sam Senator}
   bio: {birthday: '1960-01-02', gender: M}
   terms:
@@ -12,3 +12,8 @@
   - {type: rep, start: '2023-01-03', end: '2025-01-03', state: IN, district: 5, party: Democrat}
   - {type: rep, start: '2025-01-03', end: '2027-01-03', state: IN, district: 5, party: Democrat,
      url: 'https://representative.example', phone: 202-555-0101}
+- id: {bioguide: H000001, govtrack: 400005}
+  name: {first: Hal, last: Housemember, official_full: Hal Housemember}
+  bio: {birthday: '1970-07-08', gender: M}
+  terms:
+  - {type: rep, start: '2025-01-03', end: '2027-01-03', state: IN, district: 7, party: Republican}

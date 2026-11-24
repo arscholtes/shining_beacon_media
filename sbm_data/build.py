@@ -22,7 +22,7 @@ def run(con, sources, congress_watch_file=None, today=None):
         ("Congress since 1789 + presidents", lambda: congress_legislators.load(con, sources / "congress-legislators", today)),
     ]
     if congress_watch_file:
-        steps.append(("120th Congress roster", lambda: congress_watch.load(con, congress_watch_file)))
+        steps.append(("120th Congress roster", lambda: congress_watch.load(con, congress_watch_file, today)))
     steps.append(("states, DC, PR + mayors", lambda: openstates_people.load(con, sources / "people", today)))
 
     db.changed.clear()

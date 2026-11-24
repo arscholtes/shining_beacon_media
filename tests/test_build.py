@@ -5,7 +5,7 @@ import sys
 from conftest import ROOT, ROSTER, SOURCES
 
 TABLES = ("jurisdiction", "body", "person", "term", "term_congress", "contact", "social_account",
-          "committee", "committee_membership", "court_coverage", "congress", "source")
+          "committee", "committee_membership", "court_coverage", "congress", "source", "person_identifier")
 
 
 def counts(con):
@@ -22,7 +22,7 @@ def test_second_build_changes_nothing(con):
     con.commit()
 
     assert sum(first["changed"].values()) > 0
-    assert before["person"] == 20
+    assert before["person"] == 21
     assert counts(con) == before
     assert dict(second["changed"]) == {}
 

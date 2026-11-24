@@ -1,0 +1,7 @@
+- type: senate
+  name: Senate Committee on Examples
+  thomas_id: SSEX
+  url: 'https://www.examples.senate.example'
+  jurisdiction: Examples of every kind.
+  subcommittees:
+  - {name: Small Examples, thomas_id: '01'}

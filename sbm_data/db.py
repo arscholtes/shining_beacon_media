@@ -56,5 +56,20 @@ def upsert_term(con, row):
                        [row.get(k) for k in TERM_KEY]).fetchone()[0]
 
 
+def person_for(con, scheme, value):
+    """Returns the id of the person an outside id belongs to, or None."""
+    row = con.execute("SELECT person_id FROM person_identifier WHERE scheme = %s AND value = %s", (scheme, str(value))).fetchone()
+    return row and row[0]
+
+
+def add_identifier(con, scheme, value, person_id, source_id):
+    """Record that an outside id belongs to a person. An id already given to someone else is an error."""
+    insert_missing(con, "person_identifier", {"scheme": scheme, "value": str(value), "person_id": person_id,
+                                              "source_id": source_id}, ("scheme", "value"))
+    owner = person_for(con, scheme, value)
+    if owner != person_id:
+        raise ValueError(f"{scheme} {value} belongs to {owner}, not {person_id}")
+
+
 def add_source(con, sid, name, url, license_=None):
     upsert(con, "source", {"id": sid, "name": name, "url": url, "license": license_}, ("id",))
