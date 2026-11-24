@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS public_record.fetch_log (
   error TEXT,
   loaded_at TIMESTAMPTZ           -- when a loader finished reading this download into the store
 );
+ALTER TABLE public_record.fetch_log
+  ADD COLUMN IF NOT EXISTS loaded_from BIGINT REFERENCES public_record.fetch_log(id);  -- the earlier download these same bytes repeat
 CREATE INDEX IF NOT EXISTS ix_fetch_log_url ON public_record.fetch_log(url, id);
 
 -- Open Civic Data division ids where possible (ocd-division/country:us/state:in/...)
@@ -171,6 +173,13 @@ CREATE TABLE IF NOT EXISTS public_record.vote_event (
   date TEXT, roll_number INTEGER, motion TEXT, question TEXT, result TEXT, threshold TEXT,
   yea INTEGER, nay INTEGER, present INTEGER, not_voting INTEGER, source_id TEXT REFERENCES public_record.source(id)
 );
+ALTER TABLE public_record.vote_event
+  ADD COLUMN IF NOT EXISTS congress INTEGER,
+  ADD COLUMN IF NOT EXISTS session INTEGER,
+  ADD COLUMN IF NOT EXISTS time TEXT,             -- HH:MM, Eastern
+  ADD COLUMN IF NOT EXISTS vote_type TEXT,        -- House only, e.g. '2/3 YEA-AND-NAY'
+  ADD COLUMN IF NOT EXISTS url TEXT;
+CREATE INDEX IF NOT EXISTS ix_vote_event_bill ON public_record.vote_event(bill_id);
 CREATE TABLE IF NOT EXISTS public_record.vote_position (
   vote_event_id TEXT REFERENCES public_record.vote_event(id), person_id TEXT REFERENCES public_record.person(id), option TEXT,
   PRIMARY KEY (vote_event_id, person_id)

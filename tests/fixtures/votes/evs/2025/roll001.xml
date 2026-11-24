@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rollcall-vote>
+<vote-metadata>
+<majority>R</majority>
+<congress>119</congress>
+<session>1st</session>
+<chamber>U.S. House of Representatives</chamber>
+<rollcall-num>1</rollcall-num>
+<legis-num>H R 1</legis-num>
+<vote-question>On Passage</vote-question>
+<vote-type>2/3 YEA-AND-NAY</vote-type>
+<vote-result>Failed</vote-result>
+<action-date>11-Feb-2025</action-date>
+<action-time time-etz="18:24">6:24 PM</action-time>
+<vote-desc>Example Roads Act</vote-desc>
+<vote-totals>
+<totals-by-party><party>Republican</party><yea-total>1</yea-total><nay-total>0</nay-total><present-total>0</present-total><not-voting-total>0</not-voting-total></totals-by-party>
+<totals-by-vote><total-stub>Totals</total-stub><yea-total>1</yea-total><nay-total>1</nay-total><present-total>0</present-total><not-voting-total>0</not-voting-total></totals-by-vote>
+</vote-totals>
+</vote-metadata>
+<vote-data>
+<recorded-vote><legislator name-id="H000001" party="R" state="IN" role="legislator">Housemember</legislator><vote>Yea</vote></recorded-vote>
+<recorded-vote><legislator name-id="R000001" party="D" state="IN" role="legislator">Representative</legislator><vote>Nay</vote></recorded-vote>
+</vote-data>
+</rollcall-vote>

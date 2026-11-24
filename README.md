@@ -43,6 +43,12 @@ python3 scripts/collect.py bills --congress 119     # eight zips from GovInfo, a
 ```
 The first run takes under a minute. A later run asks GovInfo only whether the zips changed.
 
+## Roll calls
+```bash
+python3 scripts/collect.py votes --congress 119 --session 2   # one small file per vote, both chambers
+```
+A later run asks only for votes after the last one it holds.
+
 ## Tests
 ```bash
 pip install -r requirements-dev.txt
@@ -65,6 +71,7 @@ sbm_data/loaders/             one loader per source
 sbm_data/build.py             runs every loader in order
 sbm_data/fetch.py             the one downloader: asks only for what changed, keeps the raw file, logs the request
   govinfo_bills.py            federal bills, actions, cosponsors (GovInfo bulk files)
+  roll_calls.py               House and Senate roll calls, one file per vote
 scripts/collect.py            fetch and load one online source
 scripts/build_db.py, scripts/fetch_sources.sh
 ```

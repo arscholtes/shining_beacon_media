@@ -19,7 +19,7 @@ so running the build again rewrites nothing that has not changed.
 | Table | Key | What it holds | Written by |
 |---|---|---|---|
 | `source` | `id` | Each dataset we load, with its link and licence | every loader |
-| `fetch_log` | `id` | Every request the fetch layer made: address (keys removed), result, size, checksum, where the raw file is kept, and when a loader finished reading it | `sbm_data/fetch.py` |
+| `fetch_log` | `id` | Every request the fetch layer made: address (keys removed), result, size, checksum, where the raw file is kept, when a loader finished reading it, and which earlier download it repeats | `sbm_data/fetch.py` |
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
@@ -34,7 +34,8 @@ so running the build again rewrites nothing that has not changed.
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
-| `vote_event`, `vote_position` | `id`; vote, person | Roll calls and how each member voted | not yet loaded |
+| `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
+| `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name | roll_calls |
 | `executive_action`, `agency_rule`, `nomination` | `id` | Orders, rules, nominations | not yet loaded |
 | `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
 | `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
@@ -47,6 +48,9 @@ Known limits:
 
 - A bill's actions and cosponsors are replaced as a set, so one the source withdraws is removed.
   A bill the source removes entirely is not.
+- A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
+  is not picked up.
+- Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.
 - `bill.status_step` is empty. It will be worked out from action codes in a view.
 
 - A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
