@@ -1,0 +1,21 @@
+id: ocd-person/11111111-1111-1111-1111-111111111111
+name: Jane Doe
+given_name: Jane
+family_name: Doe
+email: jane.doe@statehouse.example
+party:
+- name: Democratic
+roles:
+- type: upper
+  district: '29'
+  jurisdiction: ocd-jurisdiction/country:us/state:in/government
+  start_date: 2020-11-04
+  end_date: 2028-11-07
+offices:
+- classification: capitol
+  voice: 317-555-0100
+  address: 200 W. Washington St., Indianapolis, IN 46204
+ids:
+  twitter: janedoe
+sources:
+- url: https://en.wikipedia.org/wiki/Jane_Doe_(example)

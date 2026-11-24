@@ -1,4 +1,5 @@
 """Territorial legislatures not covered by Open States (members still to be sourced)."""
+from ..db import insert_missing, upsert
 from .geo import state_id
 
 BODIES = [  # (id, territory, name, classification, seats)
@@ -13,9 +14,10 @@ BODIES = [  # (id, territory, name, classification, seats)
 
 def load(con):
     for bid, t, name, cls, seats in BODIES:
-        con.execute("INSERT OR REPLACE INTO body (id,jurisdiction_id,branch,name,classification,seats,source_id) VALUES (?,?,?,?,?,?, 'sbm-editorial')",
-                    (bid, state_id(t), "legislative", name, cls, seats))
+        upsert(con, "body", {"id": bid, "jurisdiction_id": state_id(t), "branch": "legislative", "name": name,
+                             "classification": cls, "seats": seats, "source_id": "sbm-editorial"}, ("id",))
     for t in ("GU", "VI", "AS", "MP"):
-        con.execute("INSERT OR IGNORE INTO body (id,jurisdiction_id,branch,name,classification,source_id) VALUES (?,?,?,?,?, 'sbm-editorial')",
-                    (f"{t.lower()}-executive", state_id(t), "executive", f"Office of the Governor ({t})", "executive"))
+        insert_missing(con, "body", {"id": f"{t.lower()}-executive", "jurisdiction_id": state_id(t), "branch": "executive",
+                                     "name": f"Office of the Governor ({t})", "classification": "executive",
+                                     "source_id": "sbm-editorial"}, ("id",))
     return len(BODIES)

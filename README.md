@@ -6,7 +6,7 @@ office we cover, the people who hold (and held) them, and the tables the site ne
 
 Design canvas: https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
 
-## What's in `data/build/shining_beacon.db` (SQLite, built 2026-11-23)
+## What the build loads (Postgres; tables are described in `SCHEMA.md`)
 
 | Area | Rows | Source |
 |---|---|---|
@@ -24,15 +24,31 @@ rules, nominations, court cases, elections, campaign finance, our articles/episo
 entries, readers, follows, alert preferences, notifications. See `docs/COVERAGE.md`.
 
 ## Rebuild
+Needs Python 3.12+, Postgres 15+ and two packages: `pyyaml` and `psycopg`.
+
 ```bash
 pip install -r requirements.txt
+createdb sbm_dev
+export SBM_DATABASE_URL=postgresql:///sbm_dev
 scripts/fetch_sources.sh                    # clones/updates the open datasets into data/raw
 python3 scripts/build_db.py --congress-watch ../congress-watch/data/members.json
 ```
 
+The build takes about a minute. Running it again rewrites only rows whose source changed and
+prints how many; it never drops the database.
+
+## Tests
+```bash
+pip install -r requirements-dev.txt
+createdb sbm_test
+SBM_TEST_DATABASE_URL=postgresql:///sbm_test pytest
+```
+The tests drop and recreate this repo's three schemas in the test database.
+
 ## Layout
 ```
-db/schema.sql                 every table, with comments
+SCHEMA.md                     what each table is for and who owns it
+db/schema.sql                 the definition, applied on every connect
 sbm_data/loaders/             one loader per source
   geo.py                      states, DC, territories (incl. historical), counties
   federal_structure.py        Congresses, chambers, departments, courts, justices
@@ -40,7 +56,7 @@ sbm_data/loaders/             one loader per source
   congress_legislators.py     Congress 1789–today, presidents, social, committees
   congress_watch.py           120th Congress members-elect
   openstates_people.py        states + DC + PR legislators, executives, mayors
-  apis.py                     keyed/online sources — written, NOT yet run (see COVERAGE)
+sbm_data/build.py             runs every loader in order
 scripts/build_db.py, scripts/fetch_sources.sh
 ```
 

@@ -1,0 +1,8 @@
+id: ocd-person/22222222-2222-2222-2222-222222222222
+name: John Roe
+party:
+- name: Republican
+roles:
+- type: lower
+  district: '39'
+  jurisdiction: ocd-jurisdiction/country:us/state:in/government
