@@ -168,12 +168,16 @@ that say what each line does. They are written with the `toggleexplainer` skill,
 its store outside the repo, and never committed; a git filter and a pre-commit guard take
 them out.
 
-- A file you add or change is not finished until its notes match its code.
-- Worktrees carry no notes. Once a branch is merged and the main checkout is up to date,
-  run `/toggleexplainer on` there and write notes for every file it lists as having none or
-  as having changed lines, then `explainer.py save` each one.
-- Check: `python3 ~/.claude/skills/toggleexplainer/scripts/progress.py .` in the main
-  checkout reports 0 stale and 0 without.
+- Write the notes as you write the code, in one pass, not afterwards. `explainer.py` below
+  is `python3 ~/.claude/skills/toggleexplainer/scripts/explainer.py`.
+  - A new file: write it with its `#~` notes, then `explainer.py off FILE`. That stores the
+    noted copy and leaves the plain file to commit.
+  - An existing file: `explainer.py on FILE` lays its stored notes in. Change the code and
+    its notes together, then `explainer.py off FILE`.
+- A worktree has no filter or guard, so run `off` on every file you noted before `git add`.
+- A file you add or change is not finished until its stored notes match its code. Check:
+  `python3 ~/.claude/skills/toggleexplainer/scripts/progress.py .` reports 0 stale and
+  0 without.
 - Notes explain the code that is there. Reasons that belong to the code stay in ordinary
   comments and docstrings, which are committed.
 
@@ -192,9 +196,9 @@ them out.
 
 1. A written plan the owner approves, before any code or tests.
 2. A branch and worktree under `.claude/worktrees/`, off `origin/main`.
-3. Failing tests committed and pushed, then the code, committed and pushed.
+3. Failing tests committed and pushed, then the code, committed and pushed. Each file is
+   written with its explainer notes, which are stored and taken out before the commit.
 4. A draft pull request. Ask before marking it ready, merging or deleting anything.
-5. After the merge, explainer notes for every file the change added or touched.
 
 Commit subjects are a plain sentence saying what is now true, for example "Roll calls for a
 session load from the House and Senate, one committed vote at a time".
