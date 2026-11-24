@@ -155,8 +155,27 @@ data/                   raw sources, the download archive, build output (not com
 
 ## Testing Guidelines
 
-Tests come first, as two pushed commits: the failing tests, then the code that passes them.
-Tests run against a real Postgres database, never a stand-in. See `tests/CLAUDE.md`.
+Everything is built test first: Python, SQL views, scripts and the website alike. Any change
+to what the code does starts with a test that fails for the reason you expect. Tests come
+first, as two pushed commits: the failing tests, then the code that passes them. A test
+that passes the first time it runs has not been shown to test anything; find out why before
+going on. Tests run against a real Postgres database, never a stand-in. See `tests/CLAUDE.md`.
+
+## Explainer Notes
+
+Every Python and shell file in this repo has explainer notes: teaching comments marked `#~`
+that say what each line does. They are written with the `toggleexplainer` skill, kept in
+its store outside the repo, and never committed; a git filter and a pre-commit guard take
+them out.
+
+- A file you add or change is not finished until its notes match its code.
+- Worktrees carry no notes. Once a branch is merged and the main checkout is up to date,
+  run `/toggleexplainer on` there and write notes for every file it lists as having none or
+  as having changed lines, then `explainer.py save` each one.
+- Check: `python3 ~/.claude/skills/toggleexplainer/scripts/progress.py .` in the main
+  checkout reports 0 stale and 0 without.
+- Notes explain the code that is there. Reasons that belong to the code stay in ordinary
+  comments and docstrings, which are committed.
 
 ## Documentation Routing
 
@@ -175,6 +194,7 @@ Tests run against a real Postgres database, never a stand-in. See `tests/CLAUDE.
 2. A branch and worktree under `.claude/worktrees/`, off `origin/main`.
 3. Failing tests committed and pushed, then the code, committed and pushed.
 4. A draft pull request. Ask before marking it ready, merging or deleting anything.
+5. After the merge, explainer notes for every file the change added or touched.
 
 Commit subjects are a plain sentence saying what is now true, for example "Roll calls for a
 session load from the House and Senate, one committed vote at a time".
