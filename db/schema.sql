@@ -229,6 +229,72 @@ CREATE TABLE IF NOT EXISTS editorial.stated_position (     -- the "said" half of
   social_post_id TEXT REFERENCES public_record.social_post(id),
   verified_by TEXT
 );
+-- The review queue. A proposal from a tool or an agent waits here until a named person decides.
+CREATE TABLE IF NOT EXISTS editorial.review_item (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kind TEXT NOT NULL,             -- stated_position
+  raw_input TEXT,
+  source_url TEXT,
+  source_fetch_id BIGINT REFERENCES public_record.fetch_log(id),   -- our saved copy of the source
+  proposed JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  created_by TEXT NOT NULL,       -- 'agent' or a person's name
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by TEXT, decided_at TIMESTAMPTZ, decision_note TEXT,
+  CHECK (status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL))
+);
+ALTER TABLE editorial.stated_position
+  DROP COLUMN IF EXISTS verified_by,
+  ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'passage',  -- passage | cloture | amendment | nomination
+  ADD COLUMN IF NOT EXISTS source_fetch_id BIGINT REFERENCES public_record.fetch_log(id),
+  ADD COLUMN IF NOT EXISTS review_item_id BIGINT REFERENCES editorial.review_item(id);
+
+CREATE TABLE IF NOT EXISTS editorial.correction (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  entity_type TEXT NOT NULL, entity_id TEXT NOT NULL,
+  was TEXT NOT NULL, now_is TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- What a roll call was a vote on, read from its question. Anything unrecognised is 'other'.
+CREATE OR REPLACE VIEW public_record.vote_event_kind AS
+SELECT id AS vote_event_id,
+       CASE WHEN question ILIKE '%amendment%' THEN 'amendment'
+            WHEN question ILIKE '%cloture%' THEN 'cloture'
+            WHEN question ILIKE 'On the Nomination%' THEN 'nomination'
+            WHEN question ILIKE 'On Passage%'
+              OR question ILIKE 'On Motion to Suspend the Rules and Pass%'
+              OR question ILIKE 'On Motion to Suspend the Rules and Agree%'
+              OR question ILIKE 'On Agreeing to the Resolution%'
+              OR question IN ('On the Joint Resolution', 'On the Resolution', 'On the Concurrent Resolution') THEN 'passage'
+            ELSE 'other' END AS kind
+FROM public_record.vote_event;
+
+-- The only place "said one thing, voted another" is decided. A row appears when all of these hold:
+-- the latest approved statement before the vote is a committed yea or nay, we hold a saved copy of
+-- its source, it was made on an earlier day than the vote, it is about the kind of question voted
+-- on, and the member voted the other way.
+CREATE OR REPLACE VIEW editorial.said_not_voted AS
+WITH latest AS (
+  SELECT DISTINCT ON (ve.id, sp.person_id)
+         ve.id AS vote_event_id, sp.id AS stated_position_id, sp.person_id, sp.bill_id, sp.position, sp.stated_at,
+         sp.source_url, sp.source_fetch_id
+  FROM editorial.stated_position sp
+  JOIN editorial.review_item ri ON ri.id = sp.review_item_id AND ri.status = 'approved'
+  JOIN public_record.vote_event ve ON ve.bill_id = sp.bill_id AND sp.stated_at < ve.date
+  JOIN public_record.vote_event_kind k ON k.vote_event_id = ve.id AND k.kind = sp.scope
+  WHERE sp.scope = 'passage'   -- one bill can have many amendment and cloture votes, and we cannot yet tell which one a statement meant
+  ORDER BY ve.id, sp.person_id, sp.stated_at DESC, sp.id DESC
+), cast_vote AS (
+  SELECT vote_event_id, person_id,
+         CASE WHEN option IN ('Yea', 'Aye') THEN 'yea' WHEN option IN ('Nay', 'No') THEN 'nay' END AS voted
+  FROM public_record.vote_position
+)
+SELECT l.person_id, l.vote_event_id, l.bill_id, l.stated_position_id, l.position AS said, c.voted, l.stated_at, l.source_url
+FROM latest l JOIN cast_vote c USING (vote_event_id, person_id)
+WHERE l.position IN ('yea', 'nay') AND l.source_fetch_id IS NOT NULL AND c.voted IS NOT NULL AND c.voted <> l.position;
+
 CREATE TABLE IF NOT EXISTS editorial.media_item (
   id TEXT PRIMARY KEY, kind TEXT CHECK (kind IN ('article','episode','clip','explainer','newsletter')),
   show TEXT, segment TEXT,         -- e.g. show 'Yea or Nay', segment 'Bill Breakdown'

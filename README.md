@@ -49,6 +49,18 @@ python3 scripts/collect.py votes --congress 119 --session 2   # one small file p
 ```
 A later run asks only for votes after the last one it holds.
 
+## Stated positions
+```bash
+export SBM_EDITOR="your name"
+python3 scripts/positions.py propose --person bioguide:S000148 --bill us-119-hr-1 --position nay \
+    --stated-at 2025-02-01 --source-url https://... --quote "..."
+python3 scripts/positions.py list
+python3 scripts/positions.py approve 1
+```
+A proposal saves a copy of the page it cites and waits in the review queue. Only an approved
+one becomes a stated position. `SCHEMA.md` lists the conditions under which the site may say a
+member voted against what they said.
+
 ## Tests
 ```bash
 pip install -r requirements-dev.txt
@@ -73,6 +85,8 @@ sbm_data/fetch.py             the one downloader: asks only for what changed, ke
   govinfo_bills.py            federal bills, actions, cosponsors (GovInfo bulk files)
   roll_calls.py               House and Senate roll calls, one file per vote
 scripts/collect.py            fetch and load one online source
+sbm_data/editorial.py         review queue, stated positions, corrections
+scripts/positions.py          enter and review stated positions
 scripts/build_db.py, scripts/fetch_sources.sh
 ```
 
