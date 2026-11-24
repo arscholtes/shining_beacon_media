@@ -14,7 +14,7 @@ export type Show = { id: string; name: string; covers: string; slot: string };
 
 // Congress first, then the statehouse, the upper chamber before the lower.
 const CHAMBER_ORDER = sql`case when t.body_id = 'us-house' then 1 when t.body_id = 'us-senate' then 2
-                               when t.jurisdiction_id like '%/sldl:%' then 4 else 3 end`;
+                               when t.division like '%/sldl:%' then 4 else 3 end`;
 
 /**
  * @param divisions [string[]] district ids, as reader.user_location keeps them
@@ -22,15 +22,19 @@ const CHAMBER_ORDER = sql`case when t.body_id = 'us-house' then 1 when t.body_id
  * @return [Promise<Legislator[]>] everyone holding or elected to a legislative seat for those districts
  */
 export async function peopleFor(divisions: string[], today: string, q: Sql = sql): Promise<Legislator[]> {
+  // A member who won re-election holds the seat and a term that has not begun; the seat they hold is the one row shown.
   return q<Legislator[]>`
-    select p.id, p.name, t.office, t.party, t.jurisdiction_id as division, t.district, t.start_date as "startDate",
-           coalesce(t.start_date <= ${today}, true) as seated
-    from public_record.term t
-    join public_record.person p on p.id = t.person_id
-    join public_record.body b on b.id = t.body_id
-    where t.jurisdiction_id = any(${divisions}::text[]) and b.branch = 'legislative'
-      and (t.end_date is null or t.end_date > ${today})
-    order by ${CHAMBER_ORDER}, seated desc, p.name`;
+    select * from (
+      select distinct on (p.id, t.body_id) p.id, p.name, t.office, t.party, t.body_id, t.jurisdiction_id as division, t.district,
+             t.start_date as "startDate", coalesce(t.start_date <= ${today}, true) as seated
+      from public_record.term t
+      join public_record.person p on p.id = t.person_id
+      join public_record.body b on b.id = t.body_id
+      where t.jurisdiction_id = any(${divisions}::text[]) and b.branch = 'legislative'
+        and (t.end_date is null or t.end_date > ${today})
+      order by p.id, t.body_id, seated desc, t.start_date
+    ) t
+    order by ${CHAMBER_ORDER}, seated desc, name`;
 }
 
 /** @return [Promise<{ id: string; name: string }[]>] the names of people a reader follows */
