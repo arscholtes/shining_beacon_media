@@ -105,6 +105,17 @@ stop there. Code that runs in the browser is debugged in the browser's own tools
 | `db/schema.sql` | Nothing. The collectors apply it the next time they connect. |
 | The website's tables (`web/lib/db/schema.ts`) | `docker compose exec web npm run db:generate`; the migration runs when `web` next starts |
 
+## Checked and not checked
+
+Run on 2026-11-24, from the command line: the three services start, the three databases
+exist, the Python tests and both sets of website tests pass inside Docker, the sign-in
+page loads, and the debugger port answers.
+
+Not yet run inside PyCharm: the run buttons, the interpreter steps above (the menu names
+are from memory and may differ slightly), a Python breakpoint stopping, and **Attach to
+website** stopping at a breakpoint. Also not measured: how quickly a saved file reaches the
+running website through the mounted folder.
+
 ## Known limits
 
 - Port 3210 can serve one website at a time. Stop a website started on the Mac with
