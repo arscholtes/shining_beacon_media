@@ -7,3 +7,4 @@ data/build/
 .venv/
 .pytest_cache/
 .claude/worktrees/
+.claude/settings.local.json
