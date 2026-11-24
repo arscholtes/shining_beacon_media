@@ -1,3 +1,4 @@
+import hashlib
 from collections import Counter
 from pathlib import Path
 
@@ -12,9 +13,16 @@ changed = Counter()  # rows written per table since the last clear()
 
 
 def connect(url):
-    """Open the store at a Postgres URL and apply its schema."""
+    """Open the store at a Postgres URL, applying the schema file if it differs from the one last applied."""
     con = psycopg.connect(url, options=f"-c search_path={SEARCH_PATH}")
-    con.execute(SCHEMA.read_text())
+    schema = SCHEMA.read_text()
+    digest = hashlib.sha256(schema.encode()).hexdigest()
+    # Applying the schema locks every table it alters, so it must not happen on every connect.
+    known = con.execute("SELECT to_regclass('public_record.schema_applied') IS NOT NULL").fetchone()[0]
+    if not known or con.execute("SELECT sha256 FROM schema_applied").fetchone() != (digest,):
+        con.execute("SELECT pg_advisory_xact_lock(hashtext('sbm schema'))")
+        con.execute(schema)
+        con.execute("INSERT INTO schema_applied (sha256) VALUES (%s) ON CONFLICT (only_row) DO UPDATE SET sha256 = EXCLUDED.sha256", (digest,))
     con.commit()
     return con
 
@@ -59,6 +67,18 @@ def upsert_term(con, row):
 def person_for(con, scheme, value):
     """Returns the id of the person an outside id belongs to, or None."""
     row = con.execute("SELECT person_id FROM person_identifier WHERE scheme = %s AND value = %s", (scheme, str(value))).fetchone()
+    return row and row[0]
+
+
+BILL_KINDS = {"hr", "s", "hjres", "sjres", "hconres", "sconres", "hres", "sres"}
+
+
+def bill_for(con, congress, kind, number):
+    """Returns the id of the stored bill a source names (e.g. 'H.R.', '7254'), or None when it names something else."""
+    kind = "".join(c for c in (kind or "").lower() if c.isalpha())
+    if kind not in BILL_KINDS or not number:
+        return None
+    row = con.execute("SELECT id FROM bill WHERE id = %s", (f"us-{congress}-{kind}-{number}",)).fetchone()
     return row and row[0]
 
 

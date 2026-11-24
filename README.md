@@ -49,6 +49,21 @@ python3 scripts/collect.py votes --congress 119 --session 2   # one small file p
 ```
 A later run asks only for votes after the last one it holds.
 
+## Floor status and the House week
+```bash
+python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list
+```
+
+## Running on a schedule
+Nothing is scheduled yet. These are the jobs to register, each safe to run again at any time:
+
+| Every | Command | Why |
+|---|---|---|
+| 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
+| 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
+| hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
+| day | `collect.py bills` | eight requests; a changed zip is re-downloaded |
+
 ## Stated positions
 ```bash
 export SBM_EDITOR="your name"
@@ -84,6 +99,8 @@ sbm_data/build.py             runs every loader in order
 sbm_data/fetch.py             the one downloader: asks only for what changed, keeps the raw file, logs the request
   govinfo_bills.py            federal bills, actions, cosponsors (GovInfo bulk files)
   roll_calls.py               House and Senate roll calls, one file per vote
+  floor.py                    sitting days, House floor actions, House weekly schedule
+sbm_data/events.py            the site's feed of events, each recorded once
 scripts/collect.py            fetch and load one online source
 sbm_data/editorial.py         review queue, stated positions, corrections
 scripts/positions.py          enter and review stated positions

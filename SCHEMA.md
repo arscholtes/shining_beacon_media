@@ -1,7 +1,7 @@
 # Schema
 
-One Postgres database, three schemas. `db/schema.sql` is the definition and is applied on
-every connect; this file says what each table is for and who owns it. Change both in the
+One Postgres database, three schemas. `db/schema.sql` is the definition. It is applied on
+connect when its checksum differs from the one last applied (`schema_applied`), never otherwise; this file says what each table is for and who owns it. Change both in the
 same PR.
 
 No other app reads this database yet. When one does, it is named in the "read by" column
@@ -38,6 +38,10 @@ so running the build again rewrites nothing that has not changed.
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
 | `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
 | `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name | roll_calls |
+| `floor_day` | chamber, time convened | One sitting of the House or Senate: convened, adjourned (empty while sitting), next convening, whether that is pro forma | floor |
+| `floor_action` | chamber, the Clerk's action id | What happened on the House floor today, in the Clerk's words, with the bill when it names one | floor |
+| `schedule_item` | chamber, the House's item id | A measure the House listed for a week, with when it was added and removed. `gone_from_file` marks a removal the House gave no date for. | floor |
+| `chamber_status` (view) | chamber | In session or not, and when it returns | — |
 | `executive_action`, `agency_rule`, `nomination` | `id` | Orders, rules, nominations | not yet loaded |
 | `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
 | `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
@@ -50,6 +54,9 @@ Known limits:
 
 - A bill's actions and cosponsors are replaced as a set, so one the source withdraws is removed.
   A bill the source removes entirely is not.
+- Floor times are Eastern local time as text, as published. The House day file is undocumented
+  and could change or vanish. That its end time is empty while the House sits is assumed, not seen.
+- The Senate publishes no weekly schedule file of measures; only its sitting days are loaded.
 - A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
   is not picked up.
 - Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.
