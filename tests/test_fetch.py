@@ -88,3 +88,35 @@ def test_a_key_in_the_address_never_reaches_the_log_or_the_disk(con, source, web
     assert "hunter2" not in str(got.path)
     assert "hunter2" not in repr(log(con))
     assert log(con)[0][0] == f"{base}/list.xml?api_key=REDACTED&page=1"
+
+
+class _NoValidators(__import__("http.server").server.SimpleHTTPRequestHandler):
+    """Serves files the way the House Clerk does: no Last-Modified, no ETag."""
+
+    def send_header(self, name, value):
+        if name != "Last-Modified":
+            super().send_header(name, value)
+
+
+def test_identical_bytes_from_a_server_with_no_change_headers_count_as_unchanged(con, source, tmp_path):
+    import functools, http.server, threading
+
+    from sbm_data.fetch import fetch
+
+    served = tmp_path / "served"
+    served.mkdir()
+    (served / "roll001.xml").write_bytes(b"<rollcall-vote/>")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_NoValidators, directory=str(served)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/roll001.xml"
+    try:
+        first = fetch(con, source, url, tmp_path / "archive")
+        second = fetch(con, source, url, tmp_path / "archive")
+        (served / "roll001.xml").write_bytes(b"<rollcall-vote><x/></rollcall-vote>")
+        third = fetch(con, source, url, tmp_path / "archive")
+    finally:
+        server.shutdown()
+
+    assert first.changed and not second.changed and second.id == first.id
+    assert third.changed and third.id != first.id
+    assert [row[1] for row in log(con)] == [200, 200, 200]

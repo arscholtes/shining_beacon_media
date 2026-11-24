@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<vote_summary>
+  <congress>119</congress>
+  <session>1</session>
+  <congress_year>2025</congress_year>
+  <votes>
+    <vote>
+      <vote_number>00001</vote_number>
+      <vote_date>09-Jan</vote_date>
+      <issue>S. 1</issue>
+      <question>On Cloture on the Motion to Proceed</question>
+      <result>Agreed to</result>
+      <vote_tally><yeas>1</yeas><nays>0</nays></vote_tally>
+      <title>Motion to Invoke Cloture: Motion to Proceed to S. 1</title>
+    </vote>
+  </votes>
+</vote_summary>
