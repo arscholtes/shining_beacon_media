@@ -32,4 +32,5 @@ its artboard and lists the shared components to build first.
   numbers and kickers.
 - All motion is off under `prefers-reduced-motion`.
 - Accessibility: real buttons and links, 44px targets, 4.5:1 contrast, a label on every input.
-- A button for something that does not work yet is not shown.
+- Every link opens a page. A route in the site map that is not built shows the "not built yet" page (`lib/routes.ts`).
+- Copy with no data behind it comes from `lib/sample.ts` and is shown with a SAMPLE tag. Never attach sample copy to a real person.
