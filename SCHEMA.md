@@ -124,6 +124,8 @@ reads these tables.
 | `user_location` | user, division | The districts a reader lives in, as Open Civic Data division ids. The address that found them is sent once to the Census geocoder and kept nowhere. |
 | `follow` | user, entity type, entity | What a reader follows: a `person` (id in `public_record.person`) or a `show` (id in `editorial.show`) |
 | `alert_pref` | user, event type | The alerts a reader asked for by email. The event type is an id in `editorial.event_type`. Nothing sends alerts yet. |
+| `passkey` | `id` (the credential id the device made) | A passkey a reader added: the account it signs in, its public key, the use count the device last reported, whether it stays on one device or is synced, how a browser reaches it, when it was added and last used. Nothing biometric: a fingerprint or face never leaves the device. A passkey works only on the web address it was made on. |
+| `passkey_challenge` | `challenge` | A one-time value a device must sign: the reader adding a passkey, or empty for a sign-in, and when it expires (5 minutes). Deleted when used. |
 
 Deleting an account deletes its row in `app_user`; every other table's rows go with it, and
 the reader's unused sign-in links are deleted in the same statement.

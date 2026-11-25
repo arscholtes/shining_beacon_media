@@ -36,9 +36,14 @@ export async function redeemLink(token: string, q: Sql = sql): Promise<string | 
   const [user] = await q<{ id: string }[]>`
     insert into reader.app_user (email) values (${link.email})
     on conflict (email) do update set email = excluded.email returning id`;
+  return startSession(user!.id, q);
+}
+
+/** @return [Promise<string>] the token for a browser to keep, for a new session of this reader */
+export async function startSession(userId: string, q: Sql = sql): Promise<string> {
   const session = newToken();
   await q`insert into reader.session (token_hash, user_id, expires_at)
-          values (${hashOf(session)}, ${user!.id}, now() + make_interval(days => ${SESSION_DAYS}))`;
+          values (${hashOf(session)}, ${userId}, now() + make_interval(days => ${SESSION_DAYS}))`;
   return session;
 }
 

@@ -1,5 +1,5 @@
 // The reader schema: everything the site knows about a person who signed up. SCHEMA.md describes each table.
-import { boolean, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const reader = pgSchema("reader");
 
@@ -39,3 +39,24 @@ export const alertPref = reader.table("alert_pref", {
   eventType: text("event_type").notNull(),
   email: boolean("email").notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.eventType] })]);
+
+const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
+
+export const passkey = reader.table("passkey", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  publicKey: bytea("public_key").notNull(),
+  webauthnUserId: text("webauthn_user_id").notNull(),
+  counter: bigint("counter", { mode: "number" }).notNull(),
+  deviceType: text("device_type").notNull(),
+  backedUp: boolean("backed_up").notNull(),
+  transports: text("transports"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
+
+export const passkeyChallenge = reader.table("passkey_challenge", {
+  challenge: text("challenge").primaryKey(),
+  userId: uuid("user_id").references(() => appUser.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
