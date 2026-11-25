@@ -89,7 +89,8 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `said_not_voted` (view) | person, vote | The only place a "said one thing, voted another" claim is decided. See below. |
 | `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
 | `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
-| `event_type` | `id` | The kinds of alert the site can send |
+| `event_type` | `id` | The kinds of alert the site can send. Read by the web app. |
+| `show` | `id` (`so-ordered`) | Our six shows: name, what each covers, its proposed slot, and its place in the slate. Read by the web app. |
 
 ### When `said_not_voted` shows a row
 
@@ -110,13 +111,19 @@ A question it does not recognise is "other" and can never produce a flip.
 
 ## reader — not rebuildable
 
-Owned by the web app. Holds the least we can: districts, never street addresses, and no
-record of how a reader answered a poll.
+Owned by the web app in `web/`: `web/lib/db/schema.ts` defines it and `npm run db:migrate`
+applies it. The collectors never read or write it. Holds the least we can: districts, never
+street addresses; no phone numbers; no record of how a reader answered a poll. No other app
+reads these tables.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `app_user` | `id` | A reader's account |
-| `user_location` | none yet | The districts a reader lives in |
-| `follow` | user, entity | What a reader follows |
-| `alert_pref` | user, event type | Which alerts a reader wants, by channel |
-| `notification` | `id` | Alerts sent |
+| `app_user` | `id` | A reader's account: an email address and when it was made |
+| `login_link` | `token_hash` | A sign-in link that was emailed: the hash of its token, the address it went to, when it expires (15 minutes), when it was used. The link itself is not stored. |
+| `session` | `token_hash` | A signed-in browser: the hash of its token and when it expires (30 days) |
+| `user_location` | user, division | The districts a reader lives in, as Open Civic Data division ids. The address that found them is sent once to the Census geocoder and kept nowhere. |
+| `follow` | user, entity type, entity | What a reader follows: a `person` (id in `public_record.person`) or a `show` (id in `editorial.show`) |
+| `alert_pref` | user, event type | The alerts a reader asked for by email. The event type is an id in `editorial.event_type`. Nothing sends alerts yet. |
+
+Deleting an account deletes its row in `app_user`; every other table's rows go with it, and
+the reader's unused sign-in links are deleted in the same statement.
