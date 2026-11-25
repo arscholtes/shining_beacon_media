@@ -22,5 +22,5 @@ export async function useLink(form: FormData): Promise<void> {
   if (!session) redirect("/sign-in?expired=1");
   await keepSession(session);
   const reader = (await sessionFor(session))!;
-  redirect((await locationOf(reader.userId)).length ? "/you" : "/start");
+  redirect((await locationOf(reader.userId)).length ? "/" : "/start");
 }

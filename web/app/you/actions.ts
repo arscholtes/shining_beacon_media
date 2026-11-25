@@ -11,7 +11,7 @@ export async function signOut(): Promise<void> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await endSession(token);
   jar.delete(SESSION_COOKIE);
-  redirect("/sign-in");
+  redirect("/");
 }
 
 /** Removes the signed-in reader's account and everything kept about them. */

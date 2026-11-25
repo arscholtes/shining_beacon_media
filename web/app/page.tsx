@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { ForYou } from "../components/ForYou.tsx";
 import { BillCard, VoteCard } from "../components/EntryCard.tsx";
 import { Epigraph } from "../components/Epigraph.tsx";
 import { SampleTag } from "../components/SampleTag.tsx";
 import { Sources } from "../components/Sources.tsx";
 import { chamberStatuses, counts, latestBills, latestVotes } from "../lib/db/home.ts";
+import { locationOf } from "../lib/db/reader.ts";
 import { shows } from "../lib/db/record.ts";
 import { BRANCHES } from "../lib/nav.ts";
 import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
@@ -12,7 +14,12 @@ import { viewer } from "../lib/viewer.ts";
 const number = (n: number) => n.toLocaleString("en-US");
 
 export default async function Home() {
-  if (await viewer()) redirect("/you");
+  const reader = await viewer();
+  if (reader) {
+    const divisions = await locationOf(reader.userId);
+    if (!divisions.length) redirect("/start");
+    return <ForYou userId={reader.userId} divisions={divisions} />;
+  }
   const today = new Date().toISOString().slice(0, 10);
   const [votes, bills, record, slate, chambers] = await Promise.all([latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses()]);
   const read = [...votes, ...bills, ...chambers].map((row) => row.sourceId);
