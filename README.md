@@ -23,6 +23,11 @@ Empty-but-ready tables: bills, roll calls, stated positions, social posts, execu
 rules, nominations, court cases, elections, campaign finance, our articles/episodes, wiki
 entries, readers, follows, alert preferences, notifications. See `docs/COVERAGE.md`.
 
+## Running it
+`docker compose up --build` starts the database, the collectors and the website.
+`docs/DEVELOPMENT.md` covers the daily commands and the PyCharm setup. The sections below
+show the same commands run directly on a Mac.
+
 ## Rebuild
 Needs Python 3.12+, Postgres 15+ and two packages: `pyyaml` and `psycopg`.
 
