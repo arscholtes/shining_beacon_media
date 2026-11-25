@@ -16,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body>
+        <div className="backdrop" aria-hidden="true"><img src="/lincoln.jpg" alt="" /><div className="tint" /><div className="fade" /></div>
         <Header />
         <main>{children}</main>
         <Footer />
