@@ -11,7 +11,7 @@ Design canvas: https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
 | Area | Rows | Source |
 |---|---|---|
 | Jurisdictions — U.S., 50 states, DC, 5 territories, 3,142 counties, congressional + state legislative districts, 1,831 cities | 12,791 | kjhealy/fips-codes, congress-legislators, Open States |
-| People — every member of Congress since 1789, presidents & VPs, state legislators (current + retired), governors & statewide officers, mayors, Supreme Court | 34,925 | congress-legislators, Open States, editorial |
+| People — every member of Congress since 1789, presidents & VPs, state legislators (current + retired), governors & statewide officers, mayors, Supreme Court | 34,879 | congress-legislators, Open States, editorial |
 | Terms of office (with which Congress each federal term spans) | 72,875 | same |
 | **120th Congress** (seated Jan 3, 2027): 458 members-elect + holdovers → 525 members linked; the two special-election winners are linked with no term until the legislator files seat them | — | congress-watch `members.json` (uncalled races left empty) |
 | Social media accounts we follow (X, Facebook, Instagram, YouTube, Bluesky, Mastodon) | 4,794 | congress-legislators, Open States |

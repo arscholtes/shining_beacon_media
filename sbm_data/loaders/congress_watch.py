@@ -23,6 +23,29 @@ def _sitting_member(con, name, st):
     return rows[0][0] if len(rows) == 1 else None
 
 
+def _held_office(con, name, st):
+    """Returns the one person with this name, not made by this roster, who has held any office in this state, or None."""
+    rows = con.execute("""SELECT DISTINCT pe.id FROM person pe JOIN term te ON te.person_id = pe.id
+                          WHERE te.jurisdiction_id LIKE %s AND lower(pe.name) = lower(%s) AND pe.source_id IS DISTINCT FROM %s""",
+                       (state_id(st) + "%", name, SOURCE)).fetchall()
+    return rows[0][0] if len(rows) == 1 else None
+
+
+def _remove_terms(con, ids):
+    """Removes these terms and the rows that link them to a Congress."""
+    db.changed["term_congress"] += con.execute("DELETE FROM term_congress WHERE term_id = ANY(%s)", (ids,)).rowcount
+    db.changed["term"] += con.execute("DELETE FROM term WHERE id = ANY(%s)", (ids,)).rowcount
+
+
+def _move(con, spare, pid):
+    """Points the roster's id at `pid`, then removes the spare row an earlier run made for the same human, with its elect terms."""
+    db.changed["person_identifier"] += con.execute("UPDATE person_identifier SET person_id = %s WHERE scheme = %s AND value = %s",
+                                                   (pid, SOURCE, spare)).rowcount
+    _remove_terms(con, [r[0] for r in con.execute("SELECT id FROM term WHERE person_id = %s AND source_id = %s AND status = 'elect'",
+                                                  (spare, SOURCE))])
+    db.changed["person"] += con.execute("DELETE FROM person WHERE id = %s", (spare,)).rowcount
+
+
 def _at_large(con, st):
     """Returns whether the state's sitting House member holds district 0, the legislator files' number for an at-large seat."""
     return con.execute("SELECT 1 FROM term WHERE status = 'current' AND body_id = 'us-house' AND jurisdiction_id = %s",
@@ -39,13 +62,18 @@ def _special_election(con, pid, st):
     return any(end < CONVENES for _, end in seated)  # an appointee leaves before the Congress convenes, when the special's winner is sworn in
 
 
-def _person(con, m):
-    """Returns the person a roster entry is about, creating one only for someone new to Congress."""
+def _person(con, m, today):
+    """Returns the person a roster entry is about, creating one only for someone we do not already hold."""
     rid = m["id"]
     if BIOGUIDE.fullmatch(rid):
         pid = person_for(con, "bioguide", rid) or rid
     else:
-        pid = person_for(con, SOURCE, rid) or _sitting_member(con, m["name"], m["state"]) or rid
+        pid = person_for(con, SOURCE, rid)
+        if pid is None or (pid == rid and today < CONVENES):
+            held = _sitting_member(con, m["name"], m["state"]) or _held_office(con, m["name"], m["state"])
+            if held and pid == rid:
+                _move(con, rid, held)  # an earlier run made a row for someone a source has since given us
+            pid = held or pid or rid
     insert_missing(con, "person", {"id": pid, "name": m["name"], "source_id": SOURCE}, ("id",))
     if not BIOGUIDE.fullmatch(rid):
         add_identifier(con, SOURCE, rid, pid, SOURCE)
@@ -66,7 +94,7 @@ def load(con, members_json, today):
         st = m.get("state")
         if not st or not m.get('name'):
             continue  # uncalled race: nothing to record yet
-        pid = _person(con, m)
+        pid = _person(con, m, today)
         if m.get("status") == "holdover" or today >= CONVENES:
             continue  # a holdover's current Senate term already spans the 120th
         if m["chamber"] == "senate":
@@ -92,6 +120,5 @@ def load(con, members_json, today):
         gone = [r[0] for r in con.execute("SELECT id FROM term WHERE source_id = %s AND status = 'elect' AND NOT (id = ANY(%s))",
                                           (SOURCE, written))]
         if gone:
-            db.changed["term_congress"] += con.execute("DELETE FROM term_congress WHERE term_id = ANY(%s)", (gone,)).rowcount
-            db.changed["term"] += con.execute("DELETE FROM term WHERE id = ANY(%s)", (gone,)).rowcount
+            _remove_terms(con, gone)
     return added
