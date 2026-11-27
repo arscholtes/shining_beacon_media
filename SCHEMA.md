@@ -33,7 +33,10 @@ so running the build again rewrites nothing that has not changed.
 | `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
 | `bill_status` (view) | bill | How far a bill has got, in five steps, worked out from the action codes in its history. The only place this is decided. | — |
-| `votes_with_party` (view) | person, Congress | How often a member's yea or nay matched the side most of their party took. Republicans and Democrats only; votes where the party split evenly are left out. | — |
+| `party_line_vote` (view) | roll call, person | Whether a member's yea or nay matched the side most of their party took on one roll call. Republicans and Democrats only; votes where the party split evenly are left out. The one place a party-line vote is decided. | — |
+| `votes_with_party` (view) | person, Congress | How often a member voted with their party: the rows of `party_line_vote`, counted. | — |
+| `vote_participation` (view) | person, chamber, Congress | How many of the roll calls that list a member they answered. Every answer but Not Voting counts, a candidate's name in an election for Speaker included. | — |
+| `member_service` (view) | person, chamber | For each sitting member of Congress: the start of their unbroken service in that chamber (a gap of a month or less between terms is not a break), the year of their next election, and once its results are in, whether they were re-elected, are leaving, or the race is uncalled. Nothing is said of the result for delegates and the Resident Commissioner, whose races the roster does not cover. | — |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
 | `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
