@@ -98,6 +98,80 @@ def test_a_party_letter_the_roster_loader_does_not_know_stops_the_load(built, tm
         congress_watch.load(built, path, "2026-11-23")
 
 
+def sitting(con, pid, name, body, jurisdiction, district, start, end):
+    con.execute("INSERT INTO person (id, name) VALUES (%s, %s)", (pid, name))
+    con.execute("INSERT INTO term (person_id, body_id, office, jurisdiction_id, district, start_date, end_date, status)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, 'current')",
+                (pid, body, "Senator" if body == "us-senate" else "Representative", jurisdiction, district, start, end))
+
+
+def test_an_at_large_member_elect_is_stored_in_the_seat_the_legislator_files_use(built, tmp_path):
+    from sbm_data.loaders import congress_legislators, congress_watch
+
+    seat = congress_legislators._cd(built, "WY", 0)
+    sitting(built, "W000001", "Walt Wyoming", "us-house", seat, "0", "2025-01-03", "2027-01-03")
+    path = roster(tmp_path, {"id": "H-WY-1", "chamber": "house", "name": "Wren Newcomer", "party": "R", "state": "WY",
+                             "district": 1, "status": "new"})
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT jurisdiction_id, district FROM term WHERE person_id = 'H-WY-1'").fetchall() == [(seat, "0")]
+
+
+def test_district_1_stays_district_1_in_a_state_with_several_seats(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    path = roster(tmp_path, {"id": "H-IN-1", "chamber": "house", "name": "Fern Firstdistrict", "party": "D", "state": "IN",
+                             "district": 1, "status": "new"})
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT jurisdiction_id, district FROM term WHERE person_id = 'H-IN-1'").fetchall() == [
+        ("ocd-division/country:us/state:in/cd:1", "1")]
+
+
+def test_a_senator_who_won_a_special_for_their_own_seat_gets_no_second_term(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    sitting(built, "M000002", "Mae Midterm", "us-senate", "ocd-division/country:us/state:in", None, "2026-11-04", "2029-01-03")
+    path = roster(tmp_path, {"id": "M000002", "chamber": "senate", "name": "Mae Midterm", "party": "R", "state": "IN",
+                             "status": "reelected"})
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT start_date, end_date, status FROM term WHERE person_id = 'M000002'").fetchall() == [
+        ("2026-11-04", "2029-01-03", "current")]
+
+
+def test_a_special_election_winner_waits_for_the_legislator_files_to_seat_them(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    sitting(built, "A000002", "Abe Appointee", "us-senate", "ocd-division/country:us/state:in", None, "2025-01-21", "2026-12-15")
+    path = roster(tmp_path, {"id": "S-IN-nell-newcomer", "chamber": "senate", "name": "Nell Newcomer", "party": "D",
+                             "state": "IN", "status": "new"})
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT name FROM person WHERE id = 'S-IN-nell-newcomer'").fetchall() == [("Nell Newcomer",)]
+    assert built.execute("SELECT count(*) FROM term WHERE person_id = 'S-IN-nell-newcomer'").fetchone()[0] == 0
+
+
+def withdrawn(member):
+    return {**member, "name": None, "party": None, "status": "uncalled"}
+
+
+def test_a_member_elect_the_roster_no_longer_names_loses_the_elect_term(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    assert built.execute("SELECT count(*) FROM term WHERE person_id = 'elect-in-7'").fetchone()[0] == 1
+    members = json.loads(ROSTER.read_text())["members"]
+    path = roster(tmp_path, *[withdrawn(m) if m["id"] == "elect-in-7" else m for m in members])
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT count(*) FROM term WHERE person_id = 'elect-in-7'").fetchone()[0] == 0
+    assert built.execute("SELECT count(*) FROM term WHERE status = 'elect'").fetchone()[0] == 2
+
+
+def test_after_the_congress_convenes_the_roster_removes_nothing(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    members = json.loads(ROSTER.read_text())["members"]
+    path = roster(tmp_path, *[withdrawn(m) if m["id"] == "elect-in-7" else m for m in members])
+    congress_watch.load(built, path, "2027-01-04")
+    assert built.execute("SELECT status FROM term WHERE person_id = 'elect-in-7'").fetchall() == [("elect",)]
+
+
 def test_a_member_elect_keeps_one_row_when_congress_seats_them(built):
     from sbm_data import build
 
