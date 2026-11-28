@@ -12,6 +12,9 @@ CONVENES = "2027-01-03"
 BIOGUIDE = re.compile(r"[A-Z]\d{6}")
 # The roster gives a party as a letter; the legislator files, which write the sitting members' terms, spell it out.
 PARTY = {"D": "Democrat", "R": "Republican", "I": "Independent"}
+# Open States' words for a party the legislator files call "Democrat". A fusion ticket's label joins its parties with "/".
+PARTY_WORDS = {"Democratic": "Democrat", "Democratic-Farmer-Labor": "Democrat"}
+NO_PARTY = {None, "", "Nonpartisan"}
 
 
 def _sitting_member(con, name, st):
@@ -21,6 +24,43 @@ def _sitting_member(con, name, st):
                             AND te.jurisdiction_id LIKE %s AND lower(pe.name) = lower(%s)""",
                        (state_id(st) + "%", name)).fetchall()
     return rows[0][0] if len(rows) == 1 else None
+
+
+def _parties(label):
+    """Returns the set of parties a term's party label names, in the legislator files' words; empty when it names none."""
+    return set() if label in NO_PARTY else {PARTY_WORDS.get(p, p) for p in label.split("/")}
+
+
+def _held_office(con, name, st, party):
+    """Returns the one person with this name, not made by this roster, who has held office in this state under `party` or
+    under no party at all, or None."""
+    # The roster's own elect terms are not offices held: counted, a stored match would vouch for itself.
+    rows = con.execute("""SELECT pe.id, te.party FROM person pe JOIN term te ON te.person_id = pe.id
+                          WHERE te.jurisdiction_id LIKE %s AND lower(pe.name) = lower(%s)
+                            AND pe.source_id IS DISTINCT FROM %s AND te.source_id IS DISTINCT FROM %s""",
+                       (state_id(st) + "%", name, SOURCE, SOURCE)).fetchall()
+    parties = {}
+    for pid, label in rows:
+        parties.setdefault(pid, set()).update(_parties(label))
+    fits = [pid for pid, named in parties.items() if not named or party in named]
+    return fits[0] if len(fits) == 1 else None
+
+
+def _remove_terms(con, ids):
+    """Removes these terms and the rows that link them to a Congress."""
+    db.changed["term_congress"] += con.execute("DELETE FROM term_congress WHERE term_id = ANY(%s)", (ids,)).rowcount
+    db.changed["term"] += con.execute("DELETE FROM term WHERE id = ANY(%s)", (ids,)).rowcount
+
+
+def _move(con, rid, was, pid):
+    """Points the roster's id from `was` to `pid`. A row the roster made under its own id is removed with its elect terms; a
+    person a source gave us keeps their row, and load removes the elect term it no longer writes for them."""
+    db.changed["person_identifier"] += con.execute("UPDATE person_identifier SET person_id = %s WHERE scheme = %s AND value = %s",
+                                                   (pid, SOURCE, rid)).rowcount
+    if was == rid:
+        _remove_terms(con, [r[0] for r in con.execute("SELECT id FROM term WHERE person_id = %s AND source_id = %s AND status = 'elect'",
+                                                      (rid, SOURCE))])
+        db.changed["person"] += con.execute("DELETE FROM person WHERE id = %s", (rid,)).rowcount
 
 
 def _at_large(con, st):
@@ -39,14 +79,19 @@ def _special_election(con, pid, st):
     return any(end < CONVENES for _, end in seated)  # an appointee leaves before the Congress convenes, when the special's winner is sworn in
 
 
-def _person(con, m):
-    """Returns the person a roster entry is about, creating one only for someone new to Congress."""
+def _person(con, m, today):
+    """Returns the person a roster entry is about, creating one only for someone we do not already hold."""
     rid = m["id"]
+    was = None
     if BIOGUIDE.fullmatch(rid):
         pid = person_for(con, "bioguide", rid) or rid
     else:
-        pid = person_for(con, SOURCE, rid) or _sitting_member(con, m["name"], m["state"]) or rid
+        pid = was = person_for(con, SOURCE, rid)
+        if was is None or today < CONVENES:  # until the Congress convenes, every load reads the match from the sources again
+            pid = _sitting_member(con, m["name"], m["state"]) or _held_office(con, m["name"], m["state"], PARTY[m["party"]]) or rid
     insert_missing(con, "person", {"id": pid, "name": m["name"], "source_id": SOURCE}, ("id",))
+    if was not in (None, pid):
+        _move(con, rid, was, pid)  # a person a source has given us since, or a row of the roster's own when a match no longer holds
     if not BIOGUIDE.fullmatch(rid):
         add_identifier(con, SOURCE, rid, pid, SOURCE)
     return pid
@@ -66,7 +111,9 @@ def load(con, members_json, today):
         st = m.get("state")
         if not st or not m.get('name'):
             continue  # uncalled race: nothing to record yet
-        pid = _person(con, m)
+        if m["party"] not in PARTY:
+            raise ValueError(f"{m['id']}: party {m['party']!r} is not one this loader knows")
+        pid = _person(con, m, today)
         if m.get("status") == "holdover" or today >= CONVENES:
             continue  # a holdover's current Senate term already spans the 120th
         if m["chamber"] == "senate":
@@ -79,8 +126,6 @@ def load(con, members_json, today):
                 dist = 0  # the legislator files number an at-large seat 0, and the Jan. 3 handover matches by seat
             body, office, end = "us-house", TERRITORY_OFFICE.get(st, "Representative"), "2029-01-03"
             jur = _cd(con, st, dist) if dist is not None else state_id(st)
-        if m["party"] not in PARTY:
-            raise ValueError(f"{m['id']}: party {m['party']!r} is not one this loader knows")
         term_id = upsert_term(con, {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": jur,
                                     "district": None if dist is None else str(dist), "party": PARTY[m["party"]],
                                     "start_date": CONVENES, "end_date": end, "status": "elect", "source_id": SOURCE})
@@ -92,6 +137,5 @@ def load(con, members_json, today):
         gone = [r[0] for r in con.execute("SELECT id FROM term WHERE source_id = %s AND status = 'elect' AND NOT (id = ANY(%s))",
                                           (SOURCE, written))]
         if gone:
-            db.changed["term_congress"] += con.execute("DELETE FROM term_congress WHERE term_id = ANY(%s)", (gone,)).rowcount
-            db.changed["term"] += con.execute("DELETE FROM term WHERE id = ANY(%s)", (gone,)).rowcount
+            _remove_terms(con, gone)
     return added
