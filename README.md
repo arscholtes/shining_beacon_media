@@ -61,14 +61,21 @@ python3 scripts/collect.py floor      # three small files: both chambers' sittin
 ```
 
 ## Running on a schedule
-Nothing is scheduled yet. These are the jobs to register, each safe to run again at any time:
+These are the jobs to register, each safe to run again at any time. Run them from a checkout
+that follows `main`, so a schedule only ever runs merged code.
 
 | Every | Command | Why |
 |---|---|---|
+| day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, then loads the current Congress's bills. The store ends up holding what its sources say that morning |
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
-| day | `collect.py bills` | eight requests; a changed zip is re-downloaded |
+
+`daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run
+writes its full output to `data/logs/daily-<date and time>.log`, and prints only what needs a
+person: a failed step (with the end of the log), or a "large removal" line when the build removed
+more than 1% of a table's rows. A scheduler that sends what a job prints therefore stays silent on
+an ordinary morning.
 
 ## Stated positions
 ```bash
