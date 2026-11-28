@@ -1,9 +1,12 @@
-"""Roll-call votes of the House and Senate, one XML file per vote (public domain).
-House: https://clerk.house.gov/Votes  ·  Senate: https://www.senate.gov/legislative/votes_new.htm"""
+"""Roll-call votes of the House and Senate, one XML file per vote, and for a House vote past 999 the vote's page on the
+Clerk's site (public domain). House: https://clerk.house.gov/Votes  ·  Senate: https://www.senate.gov/legislative/votes_new.htm"""
+import re
 import time
+import urllib.error
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime
+from html.parser import HTMLParser
 
 from ..db import add_source, bill_for, person_for, upsert
 from ..fetch import fetch
@@ -12,6 +15,8 @@ HOUSE, SENATE = "house-clerk-votes", "senate-votes"
 HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
 TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay", "Not Guilty": "nay",
          "Present": "present", "Present, Giving Live Pair": "present", "Not Voting": "not_voting"}
+LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
+PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
 
 
 def _text(node, path):
@@ -43,6 +48,69 @@ def _house_vote(con, congress, session, url, root):
         expected = {name: n for name, n in by_candidate.items() if n}
     cast = [("bioguide", v.find("legislator").get("name-id"), _text(v, "vote")) for v in root.findall("vote-data/recorded-vote")]
     return event, cast, expected, totals is not None
+
+
+class _VotePage(HTMLParser):
+    """The parts of a vote's page on the Clerk's site that the loader reads. members stays None on a page with no vote."""
+
+    def __init__(self):
+        super().__init__()
+        self.labels, self.text, self.members = {}, {}, None
+        self._open, self._link = [], None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        # The screen-reader labels give the vote type in the Clerk's capitals, as its XML does ("YEA-AND-NAY").
+        name, _, value = (a.get("aria-label") or "").partition(", ")
+        if value:
+            self.labels.setdefault(name.lower(), value)
+        if tag == "tbody" and a.get("id") == "member-votes":
+            self.members = []
+        elif tag == "a" and self.members is not None:
+            self._link = a.get("href")
+        css = (a.get("class") or "").split()
+        part = ("title" if tag == "h1" and a.get("id") == "pageDetail" else "bill" if "legisNum" in css
+                else "heading" if "heading" in css and "heading" not in self.text
+                else "vote" if a.get("data-label") == "vote" else None)
+        if part:
+            self.text[part] = ""
+            self._open.append((tag, part))
+
+    def handle_endtag(self, tag):
+        if self._open and self._open[-1][0] == tag:
+            _, part = self._open.pop()
+            if part == "vote":
+                self.members.append((_bioguide(self._link), self.text.pop("vote").strip()))
+
+    def handle_data(self, data):
+        for _, part in self._open:
+            self.text[part] += data
+
+
+def _bioguide(href):
+    """Returns the id a member link ends with: .../biodisplay.pl?index=A000014 or /Members/A000055."""
+    found = re.search(r"(?:index=|/Members/)(\w+)$", href or "")
+    return found and found.group(1)
+
+
+def _house_page(con, congress, session, url, html):
+    """Returns the event, votes cast, expected totals and True for a vote's page on the Clerk's site, or None for its
+    "Roll Call Vote not found." page."""
+    page = _VotePage()
+    page.feed(html)
+    if page.members is None:
+        return None
+    roll = int(re.search(r"Roll Call (\d+)", page.text["title"]).group(1))
+    legis = page.text.get("bill", "").strip().rsplit(" ", 1)
+    when = datetime.strptime(" ".join(page.text["heading"].split("|")[0].split()), "%b %d, %Y, %I:%M %p")
+    expected = {column: int(page.labels[label]) for label, column in PAGE_TOTALS.items() if label in page.labels}
+    event = {
+        "id": f"us-{congress}-{session}-h-{roll}", "body_id": "us-house", "congress": congress, "session": session,
+        "bill_id": bill_for(con, congress, legis[0], legis[1]) if len(legis) == 2 else None, "roll_number": roll,
+        "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
+        "question": page.labels.get("vote question"), "motion": page.labels.get("bill title & description"),
+        "vote_type": page.labels.get("vote type"), "result": page.labels.get("status"), "url": url, "source_id": HOUSE, **expected}
+    return event, [("bioguide", member, vote) for member, vote in page.members], expected, True
 
 
 def _senate_vote(con, congress, session, url, root):
@@ -102,10 +170,18 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     roll = max(stored("us-house"), default=0) + 1
     while "house" in chambers and not late():  # the Clerk publishes no list; a missing vote comes back as a short error document
         url = f"{house_url}/evs/{year}/roll{roll:03d}.xml"
-        root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
-        if root.tag != "rollcall-vote":
+        try:
+            root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
+        except urllib.error.HTTPError as error:
+            if roll <= LAST_XML or error.code != 404:
+                raise
+            page = f"{house_url}/Votes/{year}{roll}"
+            vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
+        else:
+            vote = _house_vote(con, congress, session, url, root) if root.tag == "rollcall-vote" else None
+        if vote is None:
             break
-        _store(con, *_house_vote(con, congress, session, url, root))
+        _store(con, *vote)
         roll += 1
         time.sleep(delay)
     if "senate" not in chambers or late():

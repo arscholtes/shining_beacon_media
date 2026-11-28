@@ -70,7 +70,7 @@ servers answer "unchanged"), and goes on where the last one stopped.
 flowchart LR
   subgraph sources["Public sources, all public domain"]
     G["GovInfo bill status<br/>108th–118th Congress, 2003–2024<br/>eight zips per Congress"]
-    H["Clerk of the House roll calls<br/>2003–2024<br/>voters named by Bioguide id"]
+    H["Clerk of the House roll calls<br/>2003–2024<br/>voters named by Bioguide id<br/>past roll call 999: each vote's page"]
     S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
   end
   R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
@@ -81,7 +81,7 @@ flowchart LR
   DB[("public_record<br/>bill, bill_action, bill_cosponsor<br/>vote_event, vote_position")]
   J["data/logs/history.json<br/>parts done and parts failing"]
   E["events.detect<br/>feed events dated when they happened"]
-  X["Not loaded by this<br/>House roll calls 1990–2002: voters named by surname only<br/>House roll calls 1000–1186 of 2007: no file served past 999<br/>roll calls before 1989, bills before 2003"]
+  X["Not loaded by this<br/>House roll calls 1990–2002: voters named by surname only<br/>roll calls before 1989, bills before 2003"]
   R --> F
   G --> F
   H --> F
@@ -100,18 +100,22 @@ flowchart LR
 |---|---|---|---|
 | Bills, actions, cosponsors | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
 | Senate roll calls | 101st Congress, 1989 | 118th, 2024 | Senate (`lis`) id |
-| House roll calls | 108th Congress, 2003 | 118th, 2024, except 2007's roll calls 1000–1186 | Bioguide id |
+| House roll calls | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
 
 **Why the House starts in 2003.** The Clerk's vote files for 1990 to 2002 name each voter by
 surname, party and state only; from 2003 they carry the member's Bioguide id. Matching people by
 name is how two different people once became one row, so those years wait for Voteview's files,
 which name every voter by an ICPSR id we already hold (see `docs/COVERAGE.md`).
 
-**Why 187 House roll calls of 2007 are missing.** The Clerk serves no vote file numbered past
-999: [its own page for 2007's roll call 1000](https://clerk.house.gov/Votes/20071000) links to
-`evs/2007/roll1000.xml`, which answers 404.
-2007 is the only year since 2003 with more than 999 House roll calls, so its part, "110-1 House",
-stays in the failed list with that 404 until Voteview fills the gap.
+**House roll calls past 999.** The Clerk serves no vote file numbered past 999:
+[its own page for 2007's roll call 1000](https://clerk.house.gov/Votes/20071000) links to
+`evs/2007/roll1000.xml`, which answers 404. 2007 is the only year since 2003 with more than 999
+House roll calls (1,186). For a roll call past 999 whose file is missing, the loader reads that
+vote's page on the Clerk's site instead. The page names every member by Bioguide id and gives the
+same question, description, vote type, result, time and totals as the file. A page with no vote
+on it ("Roll Call Vote not found.") ends the session. Checked on Nov. 28, 2026: read from their
+pages, four votes that also have files (2007's 900, 998 and 999, and 2008's first) gave the same
+fields and the same member votes as their files.
 
 **What was checked before the load (Nov. 27, 2026).** One House file per year from 1990 to 2005,
 and the Senate's 1989 vote list and first vote, fetched through `fetch.py`. The House files have
@@ -140,7 +144,7 @@ session): the error is recorded in `data/logs/history.json` and the run goes on.
 the failed parts again, so a part stays failed only until it loads: the pilot's Senate 403 cleared
 on the next slice. A run ends with an error status only when a part fails that was not already
 failing with the same error, so a failed run in the scheduler always means something new; a part
-that keeps failing, like 2007's House, is printed by every run and listed by `--status`. A request that gets
+that keeps failing is printed by every run and listed by `--status`. A request that gets
 no answer, a 429 or a server error stops the run; the next slice tries again.
 
 ## Floor status and the House week
