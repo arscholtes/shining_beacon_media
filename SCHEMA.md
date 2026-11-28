@@ -25,7 +25,7 @@ so running the build again rewrites nothing that has not changed.
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
 | `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
 | `person_identifier` | scheme, value | Every id an outside source uses for a person: Bioguide, Senate (`lis`), GovTrack, FEC, ICPSR, Open States and others. The only place such an id is stored. | congress_legislators, congress_watch, openstates_people |
-| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
+| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office. A member of Congress's party is spelled as the legislator files spell it (`Democrat`, `Republican`, `Independent`), members-elect included. | same |
 | `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
 | `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
 | `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
