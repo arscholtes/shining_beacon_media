@@ -23,7 +23,7 @@ run() {  # Runs one step with its output in the log. On failure prints the step 
   fi
 }
 
-run sources scripts/fetch_sources.sh
+run sources bash scripts/fetch_sources.sh  # through bash: git records the file as not executable
 if [ -n "${SBM_CONGRESS_WATCH:-}" ]; then
   run build "$python" scripts/build_db.py --congress-watch "$SBM_CONGRESS_WATCH"
 else
