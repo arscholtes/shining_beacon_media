@@ -269,6 +269,22 @@ def test_a_match_the_sources_no_longer_support_is_undone_before_the_congress_con
     assert dict(db.changed) == {}
 
 
+def test_a_match_an_earlier_rule_stored_is_undone_when_the_rule_no_longer_supports_it(built, tmp_path):
+    from sbm_data import db
+    from sbm_data.loaders import congress_legislators, congress_watch
+
+    db.add_identifier(built, "congress-watch", "H-IN-9", JANE, "congress-watch")
+    db.upsert_term(built, {"person_id": JANE, "body_id": "us-house", "office": "Representative",
+                           "jurisdiction_id": congress_legislators._cd(built, "IN", 9), "district": "9", "party": "Republican",
+                           "start_date": "2027-01-03", "end_date": "2029-01-03", "status": "elect", "source_id": "congress-watch"})
+    assert person_for(built, "congress-watch", "H-IN-9") == JANE
+
+    congress_watch.load(built, roster(tmp_path, newcomer("Jane Doe", party="R")), "2026-11-23")
+
+    assert person_for(built, "congress-watch", "H-IN-9") == "H-IN-9"
+    assert built.execute("SELECT count(*) FROM term WHERE person_id = %s AND status = 'elect'", (JANE,)).fetchone()[0] == 0
+
+
 def test_a_member_elect_we_come_to_hold_later_is_moved_onto_that_person(built, tmp_path):
     from sbm_data.loaders import congress_watch
 
