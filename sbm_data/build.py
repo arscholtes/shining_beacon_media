@@ -6,6 +6,8 @@ from datetime import date
 from . import db
 from .loaders import congress_legislators, congress_watch, federal_structure, geo, openstates_people, territories
 
+LARGE_REMOVAL = 0.01  # a table that loses more than this share of its rows in one build is named for a person to look at
+
 
 def run(con, sources, congress_watch_file=None, today=None):
     """Load all sources found under `sources` into `con`.
@@ -37,7 +39,21 @@ def run(con, sources, congress_watch_file=None, today=None):
     return {"steps": results, "changed": Counter(db.changed), "removed": Counter(db.removed)}
 
 
+def large_removals(removed, remaining):
+    """Returns (table, rows removed, rows held before) for each table that lost more than LARGE_REMOVAL of its rows.
+
+    removed: rows removed per table; remaining: rows each of those tables holds after the build.
+    """
+    named = []
+    for table, n in sorted(removed.items()):
+        before = remaining[table] + n
+        if n > LARGE_REMOVAL * before:
+            named.append((table, n, before))
+    return named
+
+
 def _sourceless_contacts(con):
     """Removes the contacts no source gave, such as ones stored before contacts recorded their source. Returns how many."""
     rows = con.execute("SELECT person_id, kind, value, note FROM contact WHERE source_id IS NULL").fetchall()
     return db.remove(con, "contact", db.CONTACT_KEY, rows)
+

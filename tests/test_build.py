@@ -156,9 +156,9 @@ def test_two_roles_with_one_start_date_are_both_kept(con):
     assert [e[0] for e in ends] == ["2018-11-06", "2022-11-08"]
 
 
-def run_cli(database_url):
+def run_cli(database_url, sources=SOURCES):
     return subprocess.run(
-        [sys.executable, "scripts/build_db.py", "--sources", str(SOURCES), "--congress-watch", str(ROSTER)],
+        [sys.executable, "scripts/build_db.py", "--sources", str(sources), "--congress-watch", str(ROSTER)],
         cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True,
     )
 
@@ -184,6 +184,23 @@ def test_build_script_keeps_rows_it_did_not_load(database_url):
         assert c.execute("SELECT count(*) FROM editorial.stated_position").fetchone()[0] == 1
 
 
+def test_a_table_that_lost_more_than_one_percent_of_its_rows_is_named():
+    from sbm_data.build import large_removals
+
+    removed = {"term": 3, "contact": 1, "social_account": 1}
+    remaining = {"term": 200, "contact": 500, "social_account": 99}
+    assert large_removals(removed, remaining) == [("term", 3, 203)]
+
+
+def test_build_script_names_a_table_that_lost_more_than_one_percent(database_url, tmp_path):
+    sources = sources_copy(tmp_path)
+    assert run_cli(database_url, sources).returncode == 0
+    (sources / JANE_FILE).unlink()
+    second = run_cli(database_url, sources)
+    assert second.returncode == 0, second.stderr
+    assert "large removal: term lost 1 of" in second.stdout
+
+
 def test_build_script_fails_when_the_roster_file_is_missing(database_url):
     result = subprocess.run(
         [sys.executable, "scripts/build_db.py", "--sources", str(SOURCES), "--congress-watch", "no-such-file.json"],
@@ -191,3 +208,4 @@ def test_build_script_fails_when_the_roster_file_is_missing(database_url):
     )
     assert result.returncode != 0
     assert "no-such-file.json" in result.stderr
+

@@ -8,6 +8,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
 | `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor` |
+| `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
 | `positions.py` | Proposes, lists, approves and rejects stated positions |
 
 ## Rules
