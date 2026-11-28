@@ -13,7 +13,8 @@
   and roll calls from the Clerk of the House and the Senate. The current Congress is collected on a
   schedule; past ones by `collect.py history`: bills and House roll calls from 2003, Senate roll calls
   from 1989 (see the README's History section). A House roll call past 999, which has no XML file,
-  is read from its page on the Clerk's site.
+  is read from its page on the Clerk's site. Roll calls before those, back to 1789, come from
+  Voteview's files, voters matched by ICPSR id or Voteview's Bioguide id (no licence stated; cited).
 - **Territories:** Guam, USVI, American Samoa and CNMI as jurisdictions, their legislatures
   as bodies with seat counts; their delegates to Congress are in. **Their legislators are not
   yet sourced** (no open dataset covers them).
@@ -22,7 +23,6 @@
 | Data | Source | Key | Loader |
 |---|---|---|---|
 | Bills before 2003 | api.congress.gov | free key | not built yet |
-| Roll calls before 1989, and House roll calls 1990–2002 (the Clerk's files name those voters by surname only) | voteview.com CSVs, voters by ICPSR id | none | not built yet |
 | Executive orders, proposed rules, comment deadlines | federalregister.gov API | none | not built yet |
 | State bills & votes | v3.openstates.org | free key | not built yet |
 | Campaign finance | api.open.fec.gov | free key | not built yet |

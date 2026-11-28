@@ -4,7 +4,7 @@
 usage: python3 scripts/collect.py bills [--congress 119]
        python3 scripts/collect.py votes [--congress 119 --session 2] [--only-if-in-session]
        python3 scripts/collect.py floor [--today 2026-11-16]
-       python3 scripts/collect.py history [--congress 118 --oldest 101] [--minutes 50] [--status]
+       python3 scripts/collect.py history [--congress 118 --oldest 1] [--minutes 50] [--status]
 
 Congress and session default to the ones sitting today; for history, --congress is the newest past Congress to load
 and defaults to the one before."""
@@ -21,7 +21,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("source", choices=["bills", "votes", "floor", "history"])
 sitting = (term_year - 1789) // 2 + 1
 ap.add_argument("--congress", type=int)
-ap.add_argument("--oldest", type=int, default=history.SENATE_FROM, help="history: the oldest Congress to load")
+ap.add_argument("--oldest", type=int, default=history.OLDEST, help="history: the oldest Congress to load")
 ap.add_argument("--minutes", type=float, default=50, help="history: stop between two roll calls after this long")
 ap.add_argument("--status", action="store_true", help="history: print what is held and what failed, and load nothing")
 ap.add_argument("--record", default="data/logs/history.json", help="history: the record of parts done and failed")

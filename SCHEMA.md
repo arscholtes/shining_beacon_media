@@ -39,8 +39,8 @@ so running the build again rewrites nothing that has not changed.
 | `member_service` (view) | person, chamber | For each sitting member of Congress: the start of their unbroken service in that chamber (a gap of a month or less between terms is not a break), the year of their next election, and once its results are in, whether they were re-elected, are leaving, or the race is uncalled. Nothing is said of the result for delegates and the Resident Commissioner, whose races the roster does not cover. | — |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
-| `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
-| `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name | roll_calls |
+| `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number; before 1989, `us-95-h-v2`: Congress, chamber, Voteview's number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) from the chambers' files has no yea or nay totals. A vote from Voteview (`source_id` `voteview`) has its totals counted from its member rows, not the chamber's tally, and no result where Voteview has none. | roll_calls, voteview |
+| `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name. Voteview's codes are stored as Yea, Nay, Present and Not Voting; its paired and announced votes as Not Voting, as the chambers' tallies count them. | roll_calls, voteview |
 | `floor_day` | chamber, time convened | One sitting of the House or Senate: convened, adjourned (empty while sitting), next convening, whether that is pro forma | floor |
 | `floor_action` | chamber, the Clerk's action id | What happened on the House floor today, in the Clerk's words, with the bill when it names one | floor |
 | `schedule_item` | chamber, the House's item id | A measure the House listed for a week, with when it was added and removed. `gone_from_file` marks a removal the House gave no date for. | floor |
@@ -63,6 +63,11 @@ Known limits:
 - A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
   is not picked up.
 - Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.
+- From Voteview: before 1989 a vote has no question, result, session or chamber's roll number, and its
+  motion is Voteview's description from historical sources. Voteview leaves out quorum calls and
+  vacated votes, so the House's 1989–2002 record has none. It codes an election for Speaker as yea
+  and nay, and its description says which candidate each stands for. Its own yea and nay counts are
+  not stored: they disagree with its member rows for many roll calls.
 
 - A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
   or a roster placeholder for a member-elect). It is not updated when they gain other ids.

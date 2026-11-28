@@ -58,34 +58,37 @@ A later run asks only for votes after the last one it holds.
 
 ## History: past Congresses
 ```bash
-python3 scripts/collect.py history --minutes 50     # one slice: the 118th Congress down to the 101st, stopping after 50 minutes
+python3 scripts/collect.py history --minutes 50     # one slice: the 118th Congress down to the 1st, stopping after 50 minutes
 python3 scripts/collect.py history --status         # what is held per Congress, and any part that failed
 ```
-The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses. A
+The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses, then
+Voteview's files for the roll calls before the chambers' own files name their voters. A
 scheduler runs a slice every hour, with no model involved, until every part is loaded: each
 slice starts again from the newest Congress, passes quickly over what is already held (the
 servers answer "unchanged"), and goes on where the last one stopped.
 
 ```mermaid
 flowchart LR
-  subgraph sources["Public sources, all public domain"]
+  subgraph sources["Public sources"]
     G["GovInfo bill status<br/>108th–118th Congress, 2003–2024<br/>eight zips per Congress"]
     H["Clerk of the House roll calls<br/>2003–2024<br/>voters named by Bioguide id<br/>past roll call 999: each vote's page"]
     S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
+    V["Voteview<br/>House 1789–2002, Senate 1789–1988<br/>voters named by ICPSR id<br/>no licence stated; cited"]
   end
   R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
   F["sbm_data/fetch.py<br/>asks whether each file changed<br/>keeps the raw file, logs the request"]
-  L["govinfo_bills and roll_calls<br/>the collectors' own loaders"]
-  P["congress-legislators<br/>Bioguide and Senate ids for<br/>every member since 1789"]
+  L["govinfo_bills, roll_calls, voteview<br/>a Congress's own files first,<br/>then Voteview's"]
+  P["congress-legislators<br/>Bioguide, Senate and ICPSR ids for<br/>every member since 1789"]
   A[("data/archive<br/>every raw file")]
   DB[("public_record<br/>bill, bill_action, bill_cosponsor<br/>vote_event, vote_position")]
   J["data/logs/history.json<br/>parts done and parts failing"]
   E["events.detect<br/>feed events dated when they happened"]
-  X["Not loaded by this<br/>House roll calls 1990–2002: voters named by surname only<br/>roll calls before 1989, bills before 2003"]
+  X["Not loaded by this<br/>bills before 2003: need a congress.gov key"]
   R --> F
   G --> F
   H --> F
   S --> F
+  V --> F
   F --> A
   F --> L
   P -. "voters and sponsors matched by id, never by name" .-> L
@@ -101,11 +104,36 @@ flowchart LR
 | Bills, actions, cosponsors | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
 | Senate roll calls | 101st Congress, 1989 | 118th, 2024 | Senate (`lis`) id |
 | House roll calls | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
+| House roll calls, from Voteview | 1st Congress, 1789 | 107th, 2002 | ICPSR id, or Voteview's Bioguide id |
+| Senate roll calls, from Voteview | 1st Congress, 1789 | 100th, 1988 | the same |
 
-**Why the House starts in 2003.** The Clerk's vote files for 1990 to 2002 name each voter by
-surname, party and state only; from 2003 they carry the member's Bioguide id. Matching people by
-name is how two different people once became one row, so those years wait for Voteview's files,
-which name every voter by an ICPSR id we already hold (see `docs/COVERAGE.md`).
+**Why the House's own files start in 2003.** The Clerk's vote files for 1990 to 2002 name each
+voter by surname, party and state only; from 2003 they carry the member's Bioguide id. Matching
+people by name is how two different people once became one row, so the House before 2003, and the
+Senate before its files start in 1989, come from Voteview.
+
+**Voteview** ([data](https://voteview.com/data), [roll-call columns](https://voteview.com/articles/data_help_rollcalls),
+[vote codes](https://voteview.com/articles/data_help_votes)) publishes, per Congress and chamber, the
+members, the roll calls and every member's vote, naming each voter by ICPSR id. It states no licence
+and asks to be cited as: Lewis, Jeffrey B., Keith Poole, Howard Rosenthal, Adam Boche, Aaron Rudkin,
+and Luke Sonnet (2026). Voteview: Congressional Roll-Call Votes Database. https://voteview.com/
+
+- **Voters** are matched by the ICPSR id congress-legislators gives us, or else by the Bioguide id
+  Voteview gives beside it. A part fails, before anything is written, if the two ids lead to different
+  people or neither finds anyone.
+- **Before 1989** a vote has a date, Voteview's description from historical sources (stored as the
+  motion) and Voteview's own number, so its id is `us-<congress>-<h|s>-v<number>`. It has no
+  question, session or result: the result is left empty, never worked out from the totals.
+- **From 1989** Voteview has the Clerk's roll number, the session and the official result, so the
+  House's 1989–2002 votes get the usual id. Voteview leaves out quorum calls and vacated votes, so
+  those years have none.
+- **Totals** are counted from the member rows we store, and the vote's source is Voteview, so the
+  site never presents them as the chamber's tally. Voteview's own yea and nay counts disagree with
+  its member rows for many roll calls (110 of 193 in the 85th House, 239 of 1,156 in the 95th
+  Senate), so they are not stored.
+- **Paired and announced** votes are stored as Not Voting, as the chambers' tallies count them.
+- **An election for Speaker** is coded yea and nay; Voteview's description says which candidate each
+  stands for.
 
 **House roll calls past 999.** The Clerk serves no vote file numbered past 999:
 [its own page for 2007's roll call 1000](https://clerk.house.gov/Votes/20071000) links to

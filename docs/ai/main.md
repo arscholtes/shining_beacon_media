@@ -107,6 +107,7 @@ happen at the call site.
 |---|---|---|
 | Bill id | `us-<congress>-<kind>-<number>` | `us-119-hr-1` |
 | Roll call id | `us-<congress>-<session>-<chamber>-<number>` | `us-119-1-h-31` |
+| Roll call id, Voteview's number (no session or chamber's number known, before 1989) | `us-<congress>-<chamber>-v<number>` | `us-95-h-v2` |
 | Jurisdiction id | Open Civic Data division id | `ocd-division/country:us/state:in` |
 | Event key | `<event type>:<entity id>` | `vote_result:us-119-1-h-31` |
 | Source id | lower case with hyphens | `govinfo-billstatus` |
