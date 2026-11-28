@@ -61,6 +61,15 @@ def test_paired_and_announced_votes_are_stored_as_not_voting(people, site, tmp_p
     assert event(people, "us-95-h-v9")[9:13] == (0, 0, 1, 2)
 
 
+def test_the_presidents_position_in_a_vote_file_is_not_a_members_vote(people, site, tmp_path):
+    assert "95,House,2,99906,9" in (VOTEVIEW / "static/data/out/votes/H095_votes.csv").read_text()
+
+    load(people, site, tmp_path, 95, "house")
+
+    assert people.execute("SELECT count(*) FROM vote_position WHERE vote_event_id IN ('us-95-h-v2', 'us-95-h-v9')").fetchone()[0] == 6
+    assert event(people, "us-95-h-v2")[12] == 1
+
+
 def test_a_vote_from_1989_keeps_the_clerks_number_session_and_result(people, site, tmp_path):
     load(people, site, tmp_path, 107, "house")
 

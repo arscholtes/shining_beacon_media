@@ -1,4 +1,5 @@
 congress,chamber,icpsr,state_icpsr,district_code,state_abbrev,party_code,occupancy,last_means,bioname,bioguide_id,born,died,nominate_dim1,nominate_dim2,nominate_log_likelihood,nominate_geo_mean_probability,nominate_number_of_votes,nominate_number_of_errors,conditional,nokken_poole_dim1,nokken_poole_dim2
+95,President,99906,99,0,USA,100,0,0,"CARTER, James Earl, Jr.",,1924,,-0.504,0.119,-138.80419,0.712,408,59,,,
 95,House,49001,22,7,IN,200,,,"SENATOR, Sam",S000001,1950.0,,,,,,,,,,
 95,House,49002,22,7,IN,200,,,"HOUSEMEMBER, Hal",H000001,1950.0,,,,,,,,,,
 95,House,49003,22,7,IN,100,,,"REPRESENTATIVE, Rita",R000001,1950.0,,,,,,,,,,
