@@ -32,7 +32,8 @@ So every statement must be safe to run again:
 
 ## Before changing a view that decides something
 
-`editorial.said_not_voted`, `public_record.bill_status`, `public_record.vote_event_kind` and
-`public_record.votes_with_party` each have tests that state their rule
-(`tests/test_positions.py`, `tests/test_views.py`). Write the failing test for the new
-rule first.
+`editorial.said_not_voted`, `public_record.bill_status`, `public_record.vote_event_kind`,
+`public_record.party_line_vote` (and `votes_with_party`, which counts its rows),
+`public_record.vote_participation` and `public_record.member_service` each have tests that
+state their rule (`tests/test_positions.py`, `tests/test_views.py`). Write the failing test
+for the new rule first.
