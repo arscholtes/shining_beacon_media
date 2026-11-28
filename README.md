@@ -54,6 +54,68 @@ python3 scripts/collect.py votes --congress 119 --session 2   # one small file p
 ```
 A later run asks only for votes after the last one it holds.
 
+## History: past Congresses
+```bash
+python3 scripts/collect.py history --minutes 50     # one slice: the 118th Congress down to the 101st, stopping after 50 minutes
+python3 scripts/collect.py history --status         # what is held per Congress, and any part that failed
+```
+The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses. A
+scheduler runs a slice every hour, with no model involved, until every part is loaded: each
+slice starts again from the newest Congress, passes quickly over what is already held (the
+servers answer "unchanged"), and goes on where the last one stopped.
+
+```mermaid
+flowchart LR
+  subgraph sources["Public sources, all public domain"]
+    G["GovInfo bill status<br/>108th–118th Congress, 2003–2024<br/>eight zips per Congress"]
+    H["Clerk of the House roll calls<br/>2003–2024<br/>voters named by Bioguide id"]
+    S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
+  end
+  R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
+  F["sbm_data/fetch.py<br/>asks whether each file changed<br/>keeps the raw file, logs the request"]
+  L["govinfo_bills and roll_calls<br/>the collectors' own loaders"]
+  P["congress-legislators<br/>Bioguide and Senate ids for<br/>every member since 1789"]
+  A[("data/archive<br/>every raw file")]
+  DB[("public_record<br/>bill, bill_action, bill_cosponsor<br/>vote_event, vote_position")]
+  J["data/logs/history.json<br/>parts done and parts failing"]
+  E["events.detect<br/>feed events dated when they happened"]
+  X["Not loaded by this<br/>House roll calls 1990–2002: voters named by surname only<br/>roll calls before 1989, bills before 2003"]
+  R --> F
+  G --> F
+  H --> F
+  S --> F
+  F --> A
+  F --> L
+  P -. "voters and sponsors matched by id, never by name" .-> L
+  L --> DB
+  R --> J
+  DB --> E
+  classDef gap stroke-dasharray: 5 5
+  class X gap
+```
+
+| Data | From | Through | How voters and sponsors are matched |
+|---|---|---|---|
+| Bills, actions, cosponsors | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
+| Senate roll calls | 101st Congress, 1989 | 118th, 2024 | Senate (`lis`) id |
+| House roll calls | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
+
+**Why the House starts in 2003.** The Clerk's vote files for 1990 to 2002 name each voter by
+surname, party and state only; from 2003 they carry the member's Bioguide id. Matching people by
+name is how two different men once became one row, so those years wait for Voteview's files,
+which name every voter by an ICPSR id we already hold (see `docs/COVERAGE.md`).
+
+**What was checked before the load (Nov. 27, 2026).** One House file per year from 1990 to 2005,
+and the Senate's 1989 vote list and first vote, fetched through `fetch.py`. The House files have
+Bioguide ids from 2003 on. The Senate publishes 1989 as XML. Every member seated since 1989 has the
+id their chamber's files use (members-elect aside), and every voter in the 1989 Senate file and a
+2003 House file matched a person.
+
+**How a run fails.** A file the loaders cannot read fails only its part (a Congress's bills, or
+one chamber's votes for one session): the error is recorded in `data/logs/history.json`, the run
+goes on, and it ends with an error status so the scheduler shows it until that part loads. A
+request that gets no answer stops the run; the next slice tries again.
+
 ## Floor status and the House week
 ```bash
 python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list

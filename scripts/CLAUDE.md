@@ -7,7 +7,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 |---|---|
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
-| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor` |
+| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor`; or past Congresses, `history` |
 | `positions.py` | Proposes, lists, approves and rejects stated positions |
 
 ## Rules

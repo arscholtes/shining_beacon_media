@@ -80,10 +80,13 @@ def _store(con, event, cast, expected, tallied):
     con.commit()
 
 
-def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0):
+def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0,
+         chambers=("house", "senate"), until=None, clock=time.monotonic):
     """Fetch and load every roll call of one session that is not yet in the store.
 
     delay: seconds to wait between requests. The Senate's site refused a run at about two a second.
+    chambers: which of "house" and "senate" to load.
+    until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
     Returns {"house": votes stored for the session, "senate": the same}.
     Raises ValueError naming any voter who matches no person, or any vote whose totals disagree with its rows.
     """
@@ -93,9 +96,11 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     stored = lambda body: {r[0] for r in con.execute(
         "SELECT roll_number FROM vote_event WHERE congress = %s AND session = %s AND body_id = %s", (congress, session, body))}
 
+    late = lambda: until is not None and clock() >= until
+
     # One vote at a time, each committed, so a run the server cuts short keeps what it has.
     roll = max(stored("us-house"), default=0) + 1
-    while True:  # the Clerk publishes no list; a missing vote comes back as a short error document
+    while "house" in chambers and not late():  # the Clerk publishes no list; a missing vote comes back as a short error document
         url = f"{house_url}/evs/{year}/roll{roll:03d}.xml"
         root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
         if root.tag != "rollcall-vote":
@@ -103,9 +108,13 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
         _store(con, *_house_vote(con, congress, session, url, root))
         roll += 1
         time.sleep(delay)
+    if "senate" not in chambers or late():
+        return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
     menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
     listed = {int(v.text) for v in ET.parse(menu.path).getroot().findall("votes/vote/vote_number")}
     for number in sorted(listed - stored("us-senate")):
+        if late():
+            break
         url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
         _store(con, *_senate_vote(con, congress, session, url, ET.parse(fetch(con, SENATE, url, archive_dir).path).getroot()))
         time.sleep(delay)
