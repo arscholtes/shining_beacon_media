@@ -1,25 +1,28 @@
 """Bills and roll calls for past Congresses, newest first, a slice of time at a time, through the collectors' own loaders.
 Bills: GovInfo bill status, from the 108th Congress (2003). Roll calls: the Clerk of the House, with Bioguide ids from
-2003, and the Senate, from the 101st Congress (1989). All public domain."""
+2003, and the Senate, from the 101st Congress (1989), all public domain; then Voteview for the House before 2003 and the
+Senate before 1989, back to the 1st Congress (no licence stated; cited as sbm_data/loaders/voteview.py says)."""
 import json
 import time
 import urllib.error
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from .loaders import govinfo_bills, roll_calls
+from .loaders import govinfo_bills, roll_calls, voteview
 
 BILLS_FROM = 108  # GovInfo's bill status files start with the 108th Congress (2003)
 HOUSE_FROM = 108  # the Clerk's vote files name voters by Bioguide id from 2003; before that by surname, party and state only
 SENATE_FROM = 101  # the Senate's vote files, which name each senator by Senate id, start with the 101st Congress (1989)
+OLDEST = 1  # Voteview covers both chambers back to the 1st Congress (1789)
 # A file the loaders cannot read fails only its own part: a voter or sponsor we hold no person for, totals that disagree
 # with the rows (both ValueError), or XML that does not parse.
 UNREADABLE = (ValueError, ET.ParseError)
 
 
 def parts(newest, oldest):
-    """Returns (name, Congress, session, kind) for each part from `newest` down to `oldest`, in the order they load.
-    kind is "bills", "house" or "senate"; session is None for bills."""
+    """Returns (name, Congress, session, kind) for each part from `newest` down to `oldest`, in the order they load: every
+    part from GovInfo's and the chambers' own files, then Voteview's, each newest first.
+    kind is "bills", "house", "senate", "voteview house" or "voteview senate"; session is None for bills and Voteview."""
     found = []
     for congress in range(newest, oldest - 1, -1):
         if congress >= BILLS_FROM:
@@ -29,6 +32,11 @@ def parts(newest, oldest):
                 found.append((f"{congress}-{session} House", congress, session, "house"))
             if congress >= SENATE_FROM:
                 found.append((f"{congress}-{session} Senate", congress, session, "senate"))
+    for congress in range(newest, oldest - 1, -1):
+        if congress < HOUSE_FROM:
+            found.append((f"{congress} House, Voteview", congress, None, "voteview house"))
+        if congress < SENATE_FROM:
+            found.append((f"{congress} Senate, Voteview", congress, None, "voteview senate"))
     return found
 
 
@@ -49,7 +57,7 @@ def _not_there(error):
 
 
 def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, govinfo_url=govinfo_bills.GOVINFO,
-        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, delay=1.0):
+        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, voteview_url=voteview.VOTEVIEW, delay=1.0):
     """Loads the parts of Congresses `newest` down to `oldest` until `clock()` reaches `until`.
 
     Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now,
@@ -67,6 +75,8 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
         try:
             if kind == "bills":
                 govinfo_bills.load(con, archive, congress, base_url=govinfo_url)
+            elif kind.startswith("voteview"):
+                voteview.load(con, archive, congress, kind.split()[1], base_url=voteview_url, until=until, clock=clock)
             else:
                 roll_calls.load(con, archive, congress, session, house_url, senate_url, delay,
                                 chambers=(kind,), until=until, clock=clock)

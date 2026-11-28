@@ -1,0 +1,106 @@
+"""Roll calls the chambers' own files cannot give (the House before 2003, the Senate before 1989), from Voteview's
+per-Congress CSV files, which name every voter by ICPSR id back to the 1st Congress. Data: https://voteview.com/data
+· columns: https://voteview.com/articles/data_help_rollcalls and https://voteview.com/articles/data_help_votes.
+Voteview states no licence and asks to be cited as CITATION says."""
+import csv
+import time
+from collections import Counter, defaultdict
+
+from ..db import add_source, person_for, upsert
+from ..fetch import fetch
+
+SOURCE = "voteview"
+VOTEVIEW = "https://voteview.com"
+CITATION = ("Lewis, Jeffrey B., Keith Poole, Howard Rosenthal, Adam Boche, Aaron Rudkin, and Luke Sonnet (2026). "
+            "Voteview: Congressional Roll-Call Votes Database. https://voteview.com/")
+CHAMBERS = {"house": ("H", "House", "us-house"), "senate": ("S", "Senate", "us-senate")}
+# Voteview's cast codes. Paired and announced members (2 to 5) did not vote, and the chambers' own tallies count them as not
+# voting. 0, not a member when the vote was taken, gives no position.
+CAST = {"1": "Yea", "2": "Not Voting", "3": "Not Voting", "4": "Not Voting", "5": "Not Voting", "6": "Nay",
+        "7": "Present", "8": "Present", "9": "Not Voting"}
+TOTAL = {"Yea": "yea", "Nay": "nay", "Present": "present", "Not Voting": "not_voting"}
+
+
+def _read(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _people(con, members, voters):
+    """Returns {ICPSR id: our person id} for every ICPSR id in `voters`. Raises ValueError naming each voter whose ICPSR id
+    and Voteview's Bioguide id for them lead to two different people, or who matches no person by either."""
+    bioguide = {m["icpsr"]: m["bioguide_id"] or None for m in members}
+    found, problems = {}, []
+    for icpsr in sorted(voters, key=int):
+        ours = person_for(con, "icpsr", icpsr)
+        theirs = person_for(con, "bioguide", bioguide.get(icpsr)) if bioguide.get(icpsr) else None
+        if ours and theirs and ours != theirs:
+            problems.append(f"icpsr {icpsr} is {ours}, but Voteview's Bioguide id for it, {bioguide[icpsr]}, is {theirs}")
+        elif not (ours or theirs):
+            problems.append(f"icpsr {icpsr} (Bioguide id {bioguide.get(icpsr)}) matches no person")
+        found[icpsr] = ours or theirs
+    if problems:
+        raise ValueError("; ".join(problems))
+    return found
+
+
+def _event(row, congress, letter, body, url):
+    """Returns the vote_event row for one roll call in Voteview's roll-call file, without its totals."""
+    official = row["session"] and row["clerk_rollnumber"]  # from 1989 Voteview has the chamber's own number and session
+    return {
+        "id": f"us-{congress}-{row['session']}-{letter}-{row['clerk_rollnumber']}" if official
+              else f"us-{congress}-{letter}-v{row['rollnumber']}",
+        "body_id": body, "congress": congress, "session": int(row["session"]) if official else None,
+        "roll_number": int(row["clerk_rollnumber"]) if official else None, "date": row["date"],
+        "question": row["vote_question"] or None,
+        "motion": row["vote_desc"] or row["dtl_desc"] or None,
+        "threshold": row["majority_requirement"] or None, "result": row["vote_result"] or None,
+        "url": url, "source_id": SOURCE}
+
+
+def load(con, archive_dir, congress, chamber, base_url=VOTEVIEW, until=None, clock=time.monotonic):
+    """Fetch one Congress's members, roll calls and votes for one chamber, and store every roll call not yet stored.
+
+    chamber: "house" or "senate".
+    until: a time on `clock` after which no further roll call is stored; the ones stored so far are kept. None: no limit.
+    Returns {"roll calls": Voteview roll calls stored for that Congress and chamber}.
+    Raises ValueError, before writing, naming any voter who matches no person or whose two ids lead to different people;
+    and naming a roll call that gives a person twice or a cast code Voteview does not document. The President's position,
+    which the vote files also give, is not a member's vote and is left out.
+    """
+    add_source(con, SOURCE, "Voteview: Congressional Roll-Call Votes Database", f"{VOTEVIEW}/data", f"no licence stated; cite as: {CITATION}")
+    letter, name, body = CHAMBERS[chamber]
+    url = lambda kind: f"{base_url}/static/data/out/{kind}/{letter}{congress:03d}_{kind}.csv"
+    # Every download first: fetch commits, and nothing should be written before the identity check.
+    members, rollcalls, votes = [_read(fetch(con, SOURCE, url(kind), archive_dir).path) for kind in ("members", "rollcalls", "votes")]
+    # The vote files also give the President's position on some roll calls, under an id the members file lists as President's.
+    presidents = {m["icpsr"] for m in members if m["chamber"] == "President"}
+    cast = defaultdict(list)
+    for v in votes:
+        if v["cast_code"] != "0" and v["icpsr"] not in presidents:
+            cast[v["rollnumber"]].append((v["icpsr"], v["cast_code"]))
+    people = _people(con, [m for m in members if m["chamber"] == name], {icpsr for rows in cast.values() for icpsr, _ in rows})
+    stored = lambda: {r[0] for r in con.execute(
+        "SELECT id FROM vote_event WHERE source_id = %s AND congress = %s AND body_id = %s", (SOURCE, congress, body))}
+
+    held = stored()
+    for row in rollcalls:
+        event = _event(row, congress, letter.lower(), body, url("rollcalls"))
+        if event["id"] in held:
+            continue
+        if until is not None and clock() >= until:
+            break
+        options = []
+        for icpsr, code in cast[row["rollnumber"]]:
+            if code not in CAST:
+                raise ValueError(f"{event['id']}: cast code {code!r} for icpsr {icpsr} is not one Voteview documents")
+            options.append((people[icpsr], CAST[code]))
+        if len({pid for pid, _ in options}) != len(options):  # a member who changed party has a second ICPSR id; one vote each
+            raise ValueError(f"{event['id']}: a person is named twice")
+        counted = Counter(TOTAL[option] for _, option in options)
+        event.update({column: counted[column] for column in TOTAL.values()})
+        upsert(con, "vote_event", event, ("id",))
+        for pid, option in options:
+            upsert(con, "vote_position", {"vote_event_id": event["id"], "person_id": pid, "option": option}, ("vote_event_id", "person_id"))
+        con.commit()
+    return {"roll calls": len(stored())}

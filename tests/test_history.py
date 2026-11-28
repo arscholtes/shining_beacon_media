@@ -54,7 +54,7 @@ def run(con, web, tmp_path, newest, oldest, until=float("inf"), clock=lambda: 0)
     from sbm_data import history
 
     return history.run(con, tmp_path / "archive", newest, oldest, until, tmp_path / "history.json", clock=clock,
-                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], delay=0)
+                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1], delay=0)
 
 
 def requested(con):
@@ -80,13 +80,32 @@ def test_past_congresses_load_newest_first_with_bills_before_roll_calls(people, 
     assert result["stopped"] == "done" and result["failed"] == {}
 
 
-def test_before_2003_only_the_senate_is_loaded(people, web, tmp_path):
+def test_before_2003_neither_govinfo_nor_the_clerk_is_asked(people, web, tmp_path):
     publish(web[0], (107,))
     run(people, web, tmp_path, 107, 107)
 
     urls = requested(people)
     assert not [u for u in urls if "BILLSTATUS" in u or "/evs/" in u]
-    assert votes(people, 107, "us-senate") == 2 and votes(people, 107, "us-house") == 0
+    assert votes(people, 107, "us-senate") == 2
+
+
+def test_voteviews_parts_come_after_the_chambers_own_newest_first():
+    from sbm_data import history
+
+    assert [p[0] for p in history.parts(108, 100)] == [
+        "108 bills", "108-1 House", "108-1 Senate", "108-2 House", "108-2 Senate",
+        "107-1 Senate", "107-2 Senate", "106-1 Senate", "106-2 Senate", "105-1 Senate", "105-2 Senate", "104-1 Senate", "104-2 Senate",
+        "103-1 Senate", "103-2 Senate", "102-1 Senate", "102-2 Senate", "101-1 Senate", "101-2 Senate",
+        "107 House, Voteview", "106 House, Voteview", "105 House, Voteview", "104 House, Voteview", "103 House, Voteview",
+        "102 House, Voteview", "101 House, Voteview", "100 House, Voteview", "100 Senate, Voteview"]
+
+
+def test_before_1989_both_chambers_load_from_voteview(people, web, tmp_path):
+    shutil.copytree(FIXTURES / "voteview", web[0], dirs_exist_ok=True)
+    result = run(people, web, tmp_path, 95, 95)
+
+    assert result["loaded"] == ["95 House, Voteview", "95 Senate, Voteview"] and result["failed"] == {}
+    assert votes(people, 95, "us-house") == 2 and votes(people, 95, "us-senate") == 1
 
 
 def test_a_part_with_an_unknown_voter_is_recorded_and_the_rest_still_loads(people, web, tmp_path):
@@ -193,6 +212,15 @@ def test_collect_history_status_prints_the_table(database_url, tmp_path):
                             cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "102" in result.stdout and "101" in result.stdout
+    assert "0 of 6 parts done" in result.stdout
+
+
+def test_collect_history_reaches_back_to_the_first_congress_by_default(database_url, tmp_path):
+    result = subprocess.run([sys.executable, "scripts/collect.py", "history", "--status", "--congress", "2",
+                             "--record", str(tmp_path / "history.json")],
+                            cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "1789–1791" in result.stdout
     assert "0 of 4 parts done" in result.stdout
 
 

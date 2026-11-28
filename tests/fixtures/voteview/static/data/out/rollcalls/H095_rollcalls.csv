@@ -1,0 +1,3 @@
+congress,chamber,rollnumber,date,session,clerk_rollnumber,majority_requirement,yea_count,nay_count,nominate_mid_1,nominate_mid_2,nominate_spread_1,nominate_spread_2,nominate_log_likelihood,bill_number,vote_result,vote_desc,vote_question,dtl_desc
+95,House,2,1977-01-04,,,,261,140,-0.176,-0.718,0.659,-1.13,-21.486,HRE5,,,,"TO ORDER THE PREVIOUS QUESTION ON H. RES. 5, THE RULES OF THE HOUSE FOR THE 95TH CONGRESS."
+95,House,9,1977-02-02,,,,237,164,0.029,-0.037,0.113,0.202,-194.046,HRE222,,,,TO AGREE TO H. RES. 222.
