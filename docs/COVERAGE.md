@@ -9,6 +9,10 @@
 - **States:** 50 states + DC + Puerto Rico legislators (current and retired), governors,
   lieutenant governors, AGs, secretaries of state; state committees and memberships.
 - **Local:** 1,831 cities from Open States with mayors where listed. Counties as jurisdictions.
+- **Federal bills and roll calls:** bills, actions and cosponsors from GovInfo's bill status files,
+  and roll calls from the Clerk of the House and the Senate. The current Congress is collected on a
+  schedule; past ones by `collect.py history`: bills and House roll calls from 2003, Senate roll calls
+  from 1989 (see the README's History section).
 - **Territories:** Guam, USVI, American Samoa and CNMI as jurisdictions, their legislatures
   as bodies with seat counts; their delegates to Congress are in. **Their legislators are not
   yet sourced** (no open dataset covers them).
@@ -16,9 +20,8 @@
 ## Next, in order (needs keys or a network that reaches these hosts)
 | Data | Source | Key | Loader |
 |---|---|---|---|
-| Federal bills, actions, cosponsors | api.congress.gov | free key | not built yet |
-| House/Senate roll calls (current) | api.congress.gov / senate.gov XML | free key | not built yet |
-| Every roll call since 1789 + member positions | voteview.com CSVs | none | not built yet |
+| Bills before 2003 | api.congress.gov | free key | not built yet |
+| Roll calls before 1989, House roll calls 1990–2002 (the Clerk's files name those voters by surname only), and 2007's House roll calls 1000–1186 (the Clerk serves no file past 999) | voteview.com CSVs, voters by ICPSR id | none | not built yet |
 | Executive orders, proposed rules, comment deadlines | federalregister.gov API | none | not built yet |
 | State bills & votes | v3.openstates.org | free key | not built yet |
 | Campaign finance | api.open.fec.gov | free key | not built yet |

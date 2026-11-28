@@ -56,6 +56,93 @@ python3 scripts/collect.py votes --congress 119 --session 2   # one small file p
 ```
 A later run asks only for votes after the last one it holds.
 
+## History: past Congresses
+```bash
+python3 scripts/collect.py history --minutes 50     # one slice: the 118th Congress down to the 101st, stopping after 50 minutes
+python3 scripts/collect.py history --status         # what is held per Congress, and any part that failed
+```
+The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses. A
+scheduler runs a slice every hour, with no model involved, until every part is loaded: each
+slice starts again from the newest Congress, passes quickly over what is already held (the
+servers answer "unchanged"), and goes on where the last one stopped.
+
+```mermaid
+flowchart LR
+  subgraph sources["Public sources, all public domain"]
+    G["GovInfo bill status<br/>108th–118th Congress, 2003–2024<br/>eight zips per Congress"]
+    H["Clerk of the House roll calls<br/>2003–2024<br/>voters named by Bioguide id"]
+    S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
+  end
+  R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
+  F["sbm_data/fetch.py<br/>asks whether each file changed<br/>keeps the raw file, logs the request"]
+  L["govinfo_bills and roll_calls<br/>the collectors' own loaders"]
+  P["congress-legislators<br/>Bioguide and Senate ids for<br/>every member since 1789"]
+  A[("data/archive<br/>every raw file")]
+  DB[("public_record<br/>bill, bill_action, bill_cosponsor<br/>vote_event, vote_position")]
+  J["data/logs/history.json<br/>parts done and parts failing"]
+  E["events.detect<br/>feed events dated when they happened"]
+  X["Not loaded by this<br/>House roll calls 1990–2002: voters named by surname only<br/>House roll calls 1000–1186 of 2007: no file served past 999<br/>roll calls before 1989, bills before 2003"]
+  R --> F
+  G --> F
+  H --> F
+  S --> F
+  F --> A
+  F --> L
+  P -. "voters and sponsors matched by id, never by name" .-> L
+  L --> DB
+  R --> J
+  DB --> E
+  classDef gap stroke-dasharray: 5 5
+  class X gap
+```
+
+| Data | From | Through | How voters and sponsors are matched |
+|---|---|---|---|
+| Bills, actions, cosponsors | 108th Congress, 2003 | 118th, 2024 | Bioguide id |
+| Senate roll calls | 101st Congress, 1989 | 118th, 2024 | Senate (`lis`) id |
+| House roll calls | 108th Congress, 2003 | 118th, 2024, except 2007's roll calls 1000–1186 | Bioguide id |
+
+**Why the House starts in 2003.** The Clerk's vote files for 1990 to 2002 name each voter by
+surname, party and state only; from 2003 they carry the member's Bioguide id. Matching people by
+name is how two different people once became one row, so those years wait for Voteview's files,
+which name every voter by an ICPSR id we already hold (see `docs/COVERAGE.md`).
+
+**Why 187 House roll calls of 2007 are missing.** The Clerk serves no vote file numbered past
+999: [its own page for 2007's roll call 1000](https://clerk.house.gov/Votes/20071000) links to
+`evs/2007/roll1000.xml`, which answers 404.
+2007 is the only year since 2003 with more than 999 House roll calls, so its part, "110-1 House",
+stays in the failed list with that 404 until Voteview fills the gap.
+
+**What was checked before the load (Nov. 27, 2026).** One House file per year from 1990 to 2005,
+and the Senate's 1989 vote list and first vote, fetched through `fetch.py`. The House files have
+Bioguide ids from 2003 on. The Senate publishes 1989 as XML. Every member seated since 1989 has the
+id their chamber's files use (members-elect aside), and every voter in the 1989 Senate file and a
+2003 House file matched a person.
+
+**The pilot (Nov. 27, 2026).** Two Congresses loaded into the dev store before scheduling the
+rest: the 110th (2007–2008) and the 101st's Senate (1989–1990).
+
+| Measured | Result |
+|---|---|
+| Bills of the 110th | 14,038 bills, 88,964 actions, 197,722 cosponsor rows; eight zips (50 MB) downloaded and loaded in about 45 seconds |
+| Roll calls | 2,984 with 861,700 member votes: House 999 + 690, Senate 442 + 215 (110th) and 312 + 326 (101st) |
+| Pace | one request every 1.34 seconds on average (a one-second pause between requests), 66 minutes for the roll calls |
+| A second slice over the same Congress | 47 seconds, nearly all of it the 35 Senate votes left: GovInfo answered "unchanged" for all eight zips, and each finished part cost one request |
+| Failed on the first pass | "110-1 House": the 404 at roll call 1000 above. "110-1 Senate": one 403 at vote 408, after 407 good requests; the Senate served all 856 requests after it, the same file loaded when asked again 34 minutes later, and the next slice loaded the 35 votes left |
+
+Estimated, not measured: the rest is about 23,000 roll calls (the plan's figures from published
+yearly counts, less the House years not loaded) at the same pace, about 9 hours, or ten hourly
+slices.
+
+**How a run fails.** A file the server says is not there (an HTTP 4xx other than 429), or that
+the loaders cannot read, fails only its part (a Congress's bills, or one chamber's votes for one
+session): the error is recorded in `data/logs/history.json` and the run goes on. Every slice tries
+the failed parts again, so a part stays failed only until it loads: the pilot's Senate 403 cleared
+on the next slice. A run ends with an error status only when a part fails that was not already
+failing with the same error, so a failed run in the scheduler always means something new; a part
+that keeps failing, like 2007's House, is printed by every run and listed by `--status`. A request that gets
+no answer, a 429 or a server error stops the run; the next slice tries again.
+
 ## Floor status and the House week
 ```bash
 python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list
@@ -71,6 +158,7 @@ that follows `main`, so a schedule only ever runs merged code.
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
+| hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
 `daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run
 writes its full output to `data/logs/daily-<date and time>.log`, and prints only what needs a
