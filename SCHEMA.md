@@ -23,14 +23,14 @@ so running the build again rewrites nothing that has not changed.
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
-| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover. Never removed by a build: a person a source stops listing keeps their row and ids, and the build counts them. | congress_legislators, congress_watch, openstates_people, federal_structure |
 | `person_identifier` | scheme, value | Every id an outside source uses for a person: Bioguide, Senate (`lis`), GovTrack, FEC, ICPSR, Open States and others. The only place such an id is stored. | congress_legislators, congress_watch, openstates_people |
-| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
+| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office. A build removes a term its source no longer gives, with its `term_congress` rows; a corrected date is therefore one term, not two. | same |
 | `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
-| `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
-| `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
+| `contact` | person, kind, value, note | Office phone, website, address, email, with the source that gave it. A build removes a contact its source no longer gives, and any contact no source gives. | congress_legislators, openstates_people |
+| `social_account` | person, platform, handle | Accounts we list for a person. A build removes an account its source no longer lists, unless a stored post points at it. | congress_legislators, openstates_people |
 | `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
-| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
+| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them. A build removes a seat the committee's source no longer lists. | congress_legislators, openstates_people |
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
 | `bill_status` (view) | bill | How far a bill has got, in five steps, worked out from the action codes in its history. The only place this is decided. | — |
 | `votes_with_party` (view) | person, Congress | How often a member's yea or nay matched the side most of their party took. Republicans and Democrats only; votes where the party split evenly are left out. | — |

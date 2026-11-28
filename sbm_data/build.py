@@ -12,7 +12,8 @@ def run(con, sources, congress_watch_file=None, today=None):
 
     congress_watch_file: path to the 120th Congress roster, or None to leave it out.
     today: ISO date used to decide which terms are current; defaults to the real date.
-    Returns {"steps": {name: (loader result, seconds)}, "changed": Counter of rows written per table}.
+    Returns {"steps": {name: (loader result, seconds)}, "changed": Counter of rows written per table,
+    "removed": Counter of rows removed per table, each also counted in "changed"}.
     """
     today = today or date.today().isoformat()
     steps = [
@@ -24,10 +25,18 @@ def run(con, sources, congress_watch_file=None, today=None):
     if congress_watch_file:
         steps.append(("120th Congress roster", lambda: congress_watch.load(con, congress_watch_file, today)))
     steps.append(("states, DC, PR + mayors", lambda: openstates_people.load(con, sources / "people", today)))
+    steps.append(("contacts no source gives", lambda: _sourceless_contacts(con)))
 
     db.changed.clear()
+    db.removed.clear()
     results = {}
     for name, load in steps:
         started = time.time()
         results[name] = (load(), time.time() - started)
-    return {"steps": results, "changed": Counter(db.changed)}
+    return {"steps": results, "changed": Counter(db.changed), "removed": Counter(db.removed)}
+
+
+def _sourceless_contacts(con):
+    """Removes the contacts no source gave, such as ones stored before contacts recorded their source. Returns how many."""
+    rows = con.execute("SELECT person_id, kind, value, note FROM contact WHERE source_id IS NULL").fetchall()
+    return db.remove(con, "contact", db.CONTACT_KEY, rows)
