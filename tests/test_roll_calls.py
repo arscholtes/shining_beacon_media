@@ -114,3 +114,75 @@ def test_a_run_that_stops_part_way_keeps_the_votes_it_finished(people, site, tmp
     people.rollback()
 
     assert [r[0] for r in people.execute("SELECT id FROM vote_event")] == ["us-119-1-h-1"]
+
+
+@pytest.fixture
+def past_999(people):
+    """Roll call 999 of 2007 stored, as the Clerk's XML files leave it, and the bill the next vote is on."""
+    people.execute("INSERT INTO vote_event (id, body_id, congress, session, roll_number) VALUES ('us-110-1-h-999', 'us-house', 110, 1, 999)")
+    people.execute("INSERT INTO bill (id, body_id, session, identifier) VALUES ('us-110-hr-1', 'us-house', '110', 'H.R. 1')")
+    people.commit()
+    return people
+
+
+def load_2007(con, site, tmp_path):
+    from sbm_data.loaders import roll_calls
+
+    return roll_calls.load(con, tmp_path / "archive", 110, 1, house_url=site[1], senate_url=site[1], delay=0, chambers=("house",))
+
+
+def test_a_house_vote_past_999_is_read_from_the_clerks_vote_page(past_999, site, tmp_path):
+    assert load_2007(past_999, site, tmp_path)["house"] == 3
+
+    event = past_999.execute("""SELECT body_id, bill_id, congress, session, roll_number, date, time, question, motion, vote_type,
+                                       result, yea, nay, present, not_voting, url FROM vote_event WHERE id = 'us-110-1-h-1000'""").fetchone()
+    assert event == ("us-house", "us-110-hr-1", 110, 1, 1000, "2007-10-24", "15:04", "On Passage", "Example Roads Act",
+                     "YEA-AND-NAY", "Passed", 1, 1, 0, 0, f"{site[1]}/Votes/20071000")
+
+
+def test_a_vote_page_finds_members_by_either_link_to_their_bioguide_id(past_999, site, tmp_path):
+    load_2007(past_999, site, tmp_path)
+
+    positions = past_999.execute("SELECT person_id, option FROM vote_position WHERE vote_event_id = 'us-110-1-h-1000' ORDER BY 1").fetchall()
+    assert positions == [("H000001", "Yea"), ("R000001", "Nay")]
+
+
+def test_a_vote_page_counts_ayes_and_noes_as_yeas_and_nays(past_999, site, tmp_path):
+    load_2007(past_999, site, tmp_path)
+
+    assert past_999.execute("SELECT vote_type, yea, nay FROM vote_event WHERE id = 'us-110-1-h-1001'").fetchone() == ("RECORDED VOTE", 1, 1)
+    positions = past_999.execute("SELECT person_id, option FROM vote_position WHERE vote_event_id = 'us-110-1-h-1001' ORDER BY 1").fetchall()
+    assert positions == [("H000001", "Aye"), ("R000001", "No")]
+
+
+def test_a_vote_page_naming_a_member_nobody_can_identify_fails_the_run(past_999, site, tmp_path):
+    path = site[0] / "Votes/20071000"
+    path.write_text(path.read_text().replace("index=H000001", "index=Z999999"))
+    assert "index=Z999999" in path.read_text()
+
+    with pytest.raises(ValueError, match="us-110-1-h-1000.*Z999999"):
+        load_2007(past_999, site, tmp_path)
+
+
+def test_a_vote_page_whose_totals_disagree_with_its_rows_fails_the_run(past_999, site, tmp_path):
+    path = site[0] / "Votes/20071000"
+    path.write_text(path.read_text().replace('aria-label="yea, 1"', 'aria-label="yea, 2"').replace("<label>yea:</label> 1", "<label>yea:</label> 2"))
+    assert 'aria-label="yea, 2"' in path.read_text() and "<label>yea:</label> 2" in path.read_text()
+
+    with pytest.raises(ValueError, match="us-110-1-h-1000"):
+        load_2007(past_999, site, tmp_path)
+
+
+def test_a_second_run_past_999_asks_only_for_what_could_be_new(past_999, site, tmp_path):
+    from sbm_data import db
+
+    load_2007(past_999, site, tmp_path)
+    past_999.commit()
+    before = past_999.execute("SELECT max(id) FROM fetch_log").fetchone()[0]
+    db.changed.clear()
+
+    assert load_2007(past_999, site, tmp_path)["house"] == 3
+
+    asked = [r[0].rsplit("/", 1)[1] for r in past_999.execute("SELECT url FROM fetch_log WHERE id > %s ORDER BY id", (before,))]
+    assert asked == ["roll1002.xml", "20071002"]
+    assert dict(db.changed) == {}
