@@ -34,9 +34,11 @@ def _parties(label):
 def _held_office(con, name, st, party):
     """Returns the one person with this name, not made by this roster, who has held office in this state under `party` or
     under no party at all, or None."""
+    # The roster's own elect terms are not offices held: counted, a stored match would vouch for itself.
     rows = con.execute("""SELECT pe.id, te.party FROM person pe JOIN term te ON te.person_id = pe.id
-                          WHERE te.jurisdiction_id LIKE %s AND lower(pe.name) = lower(%s) AND pe.source_id IS DISTINCT FROM %s""",
-                       (state_id(st) + "%", name, SOURCE)).fetchall()
+                          WHERE te.jurisdiction_id LIKE %s AND lower(pe.name) = lower(%s)
+                            AND pe.source_id IS DISTINCT FROM %s AND te.source_id IS DISTINCT FROM %s""",
+                       (state_id(st) + "%", name, SOURCE, SOURCE)).fetchall()
     parties = {}
     for pid, label in rows:
         parties.setdefault(pid, set()).update(_parties(label))
