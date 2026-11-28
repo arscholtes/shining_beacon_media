@@ -9,6 +9,8 @@ from .congress_legislators import _cd, TERRITORY_OFFICE
 SOURCE = "congress-watch"
 CONVENES = "2027-01-03"
 BIOGUIDE = re.compile(r"[A-Z]\d{6}")
+# The roster gives a party as a letter; the legislator files, which write the sitting members' terms, spell it out.
+PARTY = {"D": "Democrat", "R": "Republican", "I": "Independent"}
 
 
 def _sitting_member(con, name, st):
@@ -55,8 +57,10 @@ def load(con, members_json, today):
             dist = m.get("district")
             body, office, end = "us-house", TERRITORY_OFFICE.get(st, "Representative"), "2029-01-03"
             jur = _cd(con, st, dist) if dist is not None else state_id(st)
+        if m["party"] not in PARTY:
+            raise ValueError(f"{m['id']}: party {m['party']!r} is not one this loader knows")
         term_id = upsert_term(con, {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": jur,
-                                    "district": None if dist is None else str(dist), "party": m.get("party"),
+                                    "district": None if dist is None else str(dist), "party": PARTY[m["party"]],
                                     "start_date": CONVENES, "end_date": end, "status": "elect", "source_id": SOURCE})
         insert_missing(con, "term_congress", {"term_id": term_id, "congress": 120}, ("term_id", "congress"))
         added += 1

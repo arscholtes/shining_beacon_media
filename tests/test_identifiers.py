@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from conftest import ROSTER, SOURCES, SOURCES_2027
@@ -64,6 +66,36 @@ def test_a_sitting_member_elected_to_the_other_chamber_stays_one_person(built):
     assert person_for(built, "congress-watch", "S-IN-hal-housemember") == "H000001"
     terms = built.execute("SELECT body_id, status FROM term WHERE person_id = 'H000001' ORDER BY start_date").fetchall()
     assert terms == [("us-house", "current"), ("us-senate", "elect")]
+
+
+def roster(tmp_path, *members):
+    path = tmp_path / "members.json"
+    path.write_text(json.dumps({"congress": 120, "members": list(members)}))
+    return path
+
+
+def test_a_member_elect_s_party_is_spelled_as_the_legislator_files_spell_it(built):
+    parties = {(p, b): party for p, b, party in built.execute("SELECT person_id, body_id, party FROM term WHERE status = 'elect'")}
+    assert parties == {("elect-in-7", "us-house"): "Republican", ("R000001", "us-house"): "Democrat",
+                       ("H000001", "us-senate"): "Republican"}
+
+
+def test_an_independent_member_elect_is_written_independent(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    path = roster(tmp_path, {"id": "S-IN-ivy-independent", "chamber": "senate", "name": "Ivy Independent", "party": "I",
+                             "state": "IN", "status": "new"})
+    congress_watch.load(built, path, "2026-11-23")
+    assert built.execute("SELECT party FROM term WHERE person_id = 'S-IN-ivy-independent'").fetchall() == [("Independent",)]
+
+
+def test_a_party_letter_the_roster_loader_does_not_know_stops_the_load(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    path = roster(tmp_path, {"id": "S-IN-lou-libertarian", "chamber": "senate", "name": "Lou Libertarian", "party": "L",
+                             "state": "IN", "status": "new"})
+    with pytest.raises(ValueError, match=r"S-IN-lou-libertarian.*'L'"):
+        congress_watch.load(built, path, "2026-11-23")
 
 
 def test_a_member_elect_keeps_one_row_when_congress_seats_them(built):
