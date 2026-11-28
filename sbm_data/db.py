@@ -8,8 +8,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "db" / "schema.sql"
 SEARCH_PATH = "public_record,editorial"
 TERM_KEY = ("person_id", "body_id", "office", "jurisdiction_id", "district", "start_date", "end_date")
+CONTACT_KEY = ("person_id", "kind", "value", "note")
+SOCIAL_KEY = ("person_id", "platform", "handle")
+SEAT_KEY = ("committee_id", "person_id")
 
 changed = Counter()  # rows written per table since the last clear()
+removed = Counter()  # rows removed per table since the last clear(); each is counted in `changed` too
 
 
 def connect(url):
@@ -62,6 +66,50 @@ def upsert_term(con, row):
     match = " AND ".join(f"{k} IS NOT DISTINCT FROM %s" for k in TERM_KEY[1:])
     return con.execute(f"SELECT id FROM term WHERE person_id = %s AND {match}",
                        [row.get(k) for k in TERM_KEY]).fetchone()[0]
+
+
+def unread(con, table, key, read, scope, params=()):
+    """Returns the key tuples of the rows of `table` within `scope` (an SQL condition) that are not among `read`."""
+    columns = ", ".join(key)
+    con.execute(f"CREATE TEMP TABLE read_keys AS SELECT {columns} FROM {table} WITH NO DATA")
+    with con.cursor().copy(f"COPY read_keys ({columns}) FROM STDIN") as copy:
+        for row in read:
+            copy.write_row(row)
+    rows = con.execute(f"SELECT {columns} FROM {table} WHERE {scope} EXCEPT SELECT {columns} FROM read_keys", params).fetchall()
+    con.execute("DROP TABLE read_keys")
+    return rows
+
+
+def remove(con, table, key, rows):
+    """Deletes the rows of `table` whose `key` columns hold these values. Returns how many it deleted."""
+    gone = 0
+    for row in rows:
+        where = " AND ".join(f"{c} IS NULL" if v is None else f"{c} = %s" for c, v in zip(key, row))
+        gone += con.execute(f"DELETE FROM {table} WHERE {where}", [v for v in row if v is not None]).rowcount
+    if gone:
+        changed[table] += gone
+        removed[table] += gone
+    return gone
+
+
+def keep_only(con, source_id, terms, contacts, accounts, seats):
+    """Removes what `source_id` wrote in earlier runs and did not read this time: terms (by id) with their Congresses,
+    contacts, social accounts no stored post points at, and seats on its own committees. People are never removed."""
+    stale = unread(con, "term", ("id",), [(i,) for i in terms], "source_id = %s", (source_id,))
+    remove(con, "term_congress", ("term_id",), stale)
+    remove(con, "term", ("id",), stale)
+    remove(con, "contact", CONTACT_KEY, unread(con, "contact", CONTACT_KEY, contacts, "source_id = %s", (source_id,)))
+    # A stored post is our record of what was said on an account, so the account stays with it.
+    remove(con, "social_account", SOCIAL_KEY, unread(con, "social_account", SOCIAL_KEY, accounts,
+                                                     "source_id = %s AND NOT EXISTS (SELECT 1 FROM social_post WHERE account_id = social_account.id)",
+                                                     (source_id,)))
+    remove(con, "committee_membership", SEAT_KEY, unread(con, "committee_membership", SEAT_KEY, seats,
+                                                         "committee_id IN (SELECT id FROM committee WHERE source_id = %s)", (source_id,)))
+
+
+def unlisted(con, source_id, people):
+    """Returns how many people `source_id` wrote in earlier runs that it did not read this time."""
+    return len(unread(con, "person", ("id",), [(p,) for p in people], "source_id = %s", (source_id,)))
 
 
 def person_for(con, scheme, value):

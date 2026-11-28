@@ -40,7 +40,9 @@ python3 scripts/build_db.py --congress-watch ../congress-watch/data/members.json
 ```
 
 The build takes about a minute. Running it again rewrites only rows whose source changed and
-prints how many; it never drops the database.
+removes terms, contacts, accounts and committee seats a source no longer lists, then prints how
+many of each. A person a source stops listing keeps their row (the one exception is a
+member-elect placeholder the roster merges into the person it finds), and it never drops the database.
 
 ## Bills
 ```bash

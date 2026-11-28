@@ -23,4 +23,7 @@ for t in ("jurisdiction", "body", "person", "term", "social_account", "committee
 print("changed rows:", sum(result["changed"].values()))
 for table, n in sorted(result["changed"].items()):
     print(f"  {table:22s} {n:>8,}")
+print("removed rows:", sum(result["removed"].values()))
+for table, n in sorted(result["removed"].items()):
+    print(f"  {table:22s} {n:>8,}")
 con.close()

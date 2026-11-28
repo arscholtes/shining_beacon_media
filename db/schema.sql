@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS public_record.contact (
   person_id TEXT REFERENCES public_record.person(id), kind TEXT, value TEXT, note TEXT,
   UNIQUE NULLS NOT DISTINCT (person_id, kind, value, note)
 );
+-- The source that gave the contact. A build removes a contact its source no longer gives, and any with no source.
+ALTER TABLE public_record.contact ADD COLUMN IF NOT EXISTS source_id TEXT REFERENCES public_record.source(id);
 
 CREATE TABLE IF NOT EXISTS public_record.social_account (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
