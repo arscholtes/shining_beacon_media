@@ -11,9 +11,9 @@ Design canvas: https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
 | Area | Rows | Source |
 |---|---|---|
 | Jurisdictions — U.S., 50 states, DC, 5 territories, 3,142 counties, congressional + state legislative districts, 1,831 cities | 12,791 | kjhealy/fips-codes, congress-legislators, Open States |
-| People — every member of Congress since 1789, presidents & VPs, state legislators (current + retired), governors & statewide officers, mayors, Supreme Court | 34,925 | congress-legislators, Open States, editorial |
-| Terms of office (with which Congress each federal term spans) | 72,877 | same |
-| **120th Congress** (seated Jan 3, 2027): 460 members-elect + holdovers → 525 members linked | — | congress-watch `members.json` (uncalled races left empty) |
+| People — every member of Congress since 1789, presidents & VPs, state legislators (current + retired), governors & statewide officers, mayors, Supreme Court | 34,880 | congress-legislators, Open States, editorial |
+| Terms of office (with which Congress each federal term spans) | 72,875 | same |
+| **120th Congress** (seated Jan 3, 2027): 458 members-elect + holdovers → 525 members linked; the two special-election winners are linked with no term until the legislator files seat them | — | congress-watch `members.json` (uncalled races left empty) |
 | Social media accounts we follow (X, Facebook, Instagram, YouTube, Bluesky, Mastodon) | 4,794 | congress-legislators, Open States |
 | Committees / memberships (Congress + all state legislatures) | 3,029 / 36,892 | same |
 | Federal structure — 15 departments, Supreme Court, 13 circuits, 94 district courts with states covered | — | editorial tables in `sbm_data/loaders/federal_structure.py` |
@@ -40,7 +40,9 @@ python3 scripts/build_db.py --congress-watch ../congress-watch/data/members.json
 ```
 
 The build takes about a minute. Running it again rewrites only rows whose source changed and
-prints how many; it never drops the database.
+removes terms, contacts, accounts and committee seats a source no longer lists, then prints how
+many of each. A person a source stops listing keeps their row (the one exception is a
+member-elect placeholder the roster merges into the person it finds), and it never drops the database.
 
 ## Bills
 ```bash
@@ -147,14 +149,21 @@ python3 scripts/collect.py floor      # three small files: both chambers' sittin
 ```
 
 ## Running on a schedule
-Nothing is scheduled yet. These are the jobs to register, each safe to run again at any time:
+These are the jobs to register, each safe to run again at any time. Run them from a checkout
+that follows `main`, so a schedule only ever runs merged code.
 
 | Every | Command | Why |
 |---|---|---|
+| day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, then loads the current Congress's bills. The store ends up holding what its sources say that morning |
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
-| day | `collect.py bills` | eight requests; a changed zip is re-downloaded |
+
+`daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run
+writes its full output to `data/logs/daily-<date and time>.log`, and prints only what needs a
+person: a failed step (with the end of the log), or a "large removal" line when the build removed
+more than 1% of a table's rows. A scheduler that sends what a job prints therefore stays silent on
+an ordinary morning.
 
 ## Stated positions
 ```bash

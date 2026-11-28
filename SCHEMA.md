@@ -23,17 +23,20 @@ so running the build again rewrites nothing that has not changed.
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
-| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover. A person a source stops listing keeps their row and ids, and the build counts them. The one person row a build removes is a placeholder the roster made for a member-elect, once it finds them already held under another id. | congress_legislators, congress_watch, openstates_people, federal_structure |
 | `person_identifier` | scheme, value | Every id an outside source uses for a person: Bioguide, Senate (`lis`), GovTrack, FEC, ICPSR, Open States and others. The only place such an id is stored. | congress_legislators, congress_watch, openstates_people |
-| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
+| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office. A member of Congress's party is spelled as the legislator files spell it (`Democrat`, `Republican`, `Independent`), members-elect included. A build removes a term its source no longer gives, with its `term_congress` rows; a corrected date is therefore one term, not two. | same |
 | `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
-| `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
-| `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
+| `contact` | person, kind, value, note | Office phone, website, address, email, with the source that gave it. A build removes a contact its source no longer gives, and any contact no source gives. | congress_legislators, openstates_people |
+| `social_account` | person, platform, handle | Accounts we list for a person. A build removes an account its source no longer lists, unless a stored post points at it. | congress_legislators, openstates_people |
 | `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
-| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
+| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them. A build removes a seat the committee's source no longer lists. | congress_legislators, openstates_people |
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
 | `bill_status` (view) | bill | How far a bill has got, in five steps, worked out from the action codes in its history. The only place this is decided. | — |
-| `votes_with_party` (view) | person, Congress | How often a member's yea or nay matched the side most of their party took. Republicans and Democrats only; votes where the party split evenly are left out. | — |
+| `party_line_vote` (view) | roll call, person | Whether a member's yea or nay matched the side most of their party took on one roll call. Republicans and Democrats only; votes where the party split evenly are left out. The one place a party-line vote is decided. | — |
+| `votes_with_party` (view) | person, Congress | How often a member voted with their party: the rows of `party_line_vote`, counted. | — |
+| `vote_participation` (view) | person, chamber, Congress | How many of the roll calls that list a member they answered. Every answer but Not Voting counts, a candidate's name in an election for Speaker included. | — |
+| `member_service` (view) | person, chamber | For each sitting member of Congress: the start of their unbroken service in that chamber (a gap of a month or less between terms is not a break), the year of their next election, and once its results are in, whether they were re-elected, are leaving, or the race is uncalled. Nothing is said of the result for delegates and the Resident Commissioner, whose races the roster does not cover. | — |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
 | `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |

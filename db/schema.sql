@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS public_record.contact (
   person_id TEXT REFERENCES public_record.person(id), kind TEXT, value TEXT, note TEXT,
   UNIQUE NULLS NOT DISTINCT (person_id, kind, value, note)
 );
+-- The source that gave the contact. A build removes a contact its source no longer gives, and any with no source.
+ALTER TABLE public_record.contact ADD COLUMN IF NOT EXISTS source_id TEXT REFERENCES public_record.source(id);
 
 CREATE TABLE IF NOT EXISTS public_record.social_account (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -268,10 +270,11 @@ FROM (
   GROUP BY b.id
 ) steps;
 
--- How often a member's yea or nay matched the side most of their party took. A vote counts only
--- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats
--- only: an independent has no party side to compare with.
-CREATE OR REPLACE VIEW public_record.votes_with_party AS
+-- For each roll call, whether each Republican and Democrat voted with the side most of their party took. A member's party
+-- comes from their term in that chamber on the vote's date. Yea and Aye are yea; Nay and No are nay. A row exists only
+-- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats only: an independent
+-- has no party side to compare with.
+CREATE OR REPLACE VIEW public_record.party_line_vote AS
 WITH cast_vote AS (
   SELECT ve.id AS vote_event_id, ve.congress, vp.person_id, t.party,
          CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
@@ -286,12 +289,61 @@ WITH cast_vote AS (
               WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
   FROM cast_vote GROUP BY vote_event_id, party
 )
-SELECT c.person_id, c.congress, count(*)::int AS votes_counted,
-       (count(*) FILTER (WHERE c.side = p.side))::int AS with_party,
-       round(100.0 * count(*) FILTER (WHERE c.side = p.side) / count(*), 1)::float AS percent
+SELECT c.vote_event_id, c.congress, c.person_id, c.party, c.side, p.side AS party_side, c.side = p.side AS with_party
 FROM cast_vote c JOIN party_side p USING (vote_event_id, party)
-WHERE c.side IS NOT NULL AND p.side IS NOT NULL
-GROUP BY c.person_id, c.congress;
+WHERE c.side IS NOT NULL AND p.side IS NOT NULL;
+
+-- How often a member voted with their party in a Congress: the rows of party_line_vote, counted.
+CREATE OR REPLACE VIEW public_record.votes_with_party AS
+SELECT person_id, congress, count(*)::int AS votes_counted,
+       (count(*) FILTER (WHERE with_party))::int AS with_party,
+       round(100.0 * count(*) FILTER (WHERE with_party) / count(*), 1)::float AS percent
+FROM public_record.party_line_vote
+GROUP BY person_id, congress;
+
+-- How many of a chamber's roll calls in a Congress a member answered. A roll call counts for a member when it lists
+-- them: the House Clerk and the Senate list every member sitting that day, with Not Voting for those who did not answer.
+-- Every answer but Not Voting counts as answered: Yea, Aye, Nay, No, Present, and a candidate's name in an election for
+-- Speaker.
+CREATE OR REPLACE VIEW public_record.vote_participation AS
+SELECT vp.person_id, ve.body_id, ve.congress, count(*)::int AS roll_calls,
+       (count(*) FILTER (WHERE vp.option <> 'Not Voting'))::int AS answered,
+       round(100.0 * count(*) FILTER (WHERE vp.option <> 'Not Voting') / count(*), 1)::float AS percent
+FROM public_record.vote_event ve
+JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+GROUP BY vp.person_id, ve.body_id, ve.congress;
+
+-- One row per sitting member of the House or Senate.
+-- serving_since: the start of their unbroken run of terms in that chamber. A term starting more than 31 days after the one
+--   before it ended begins a new run; the legislator files often start a term the day after the last one ended, or on the
+--   first day of a session, and those small gaps are not breaks in service.
+-- next_election: the year of the November before the term ends.
+-- next_result: decided once that election's results are in, meaning some term in the chamber starts on the day this one
+--   ends. 'reelected' when the member holds that next term; 'leaving' when someone else holds this seat next; otherwise
+--   'uncalled'. Empty before results are in, and for delegates and the Resident Commissioner, whose races the
+--   congress-watch roster does not cover.
+CREATE OR REPLACE VIEW public_record.member_service AS
+WITH chamber_term AS (
+  SELECT person_id, body_id, start_date,
+         start_date::date - lag(end_date::date) OVER (PARTITION BY person_id, body_id ORDER BY start_date) AS gap_days
+  FROM public_record.term
+  WHERE body_id IN ('us-house', 'us-senate') AND status <> 'elect'
+)
+SELECT c.person_id, c.body_id, c.office, c.jurisdiction_id,
+       (SELECT max(r.start_date) FROM chamber_term r
+        WHERE r.person_id = c.person_id AND r.body_id = c.body_id AND r.start_date <= c.start_date
+          AND (r.gap_days IS NULL OR r.gap_days > 31)) AS serving_since,
+       c.end_date AS term_ends,
+       extract(year FROM c.end_date::date - interval '2 months')::int AS next_election,
+       CASE WHEN c.office NOT IN ('Representative', 'Senator')
+              OR NOT EXISTS (SELECT 1 FROM public_record.term n WHERE n.body_id = c.body_id AND n.start_date = c.end_date) THEN NULL
+            WHEN EXISTS (SELECT 1 FROM public_record.term n
+                         WHERE n.person_id = c.person_id AND n.body_id = c.body_id AND n.start_date = c.end_date) THEN 'reelected'
+            WHEN EXISTS (SELECT 1 FROM public_record.term n
+                         WHERE n.body_id = c.body_id AND n.jurisdiction_id = c.jurisdiction_id AND n.start_date = c.end_date) THEN 'leaving'
+            ELSE 'uncalled' END AS next_result
+FROM public_record.term c
+WHERE c.status = 'current' AND c.body_id IN ('us-house', 'us-senate');
 
 -- ── editorial ───────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS editorial.stated_position (     -- the "said" half of said ≠ voted

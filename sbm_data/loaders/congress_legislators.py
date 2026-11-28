@@ -2,14 +2,13 @@
 Source: github.com/unitedstates/congress-legislators (public domain)."""
 import yaml
 
-from ..db import TERM_KEY, add_identifier, add_source, insert_missing, person_for, upsert, upsert_term
+from ..db import (CONTACT_KEY, SEAT_KEY, SOCIAL_KEY, add_identifier, add_source, insert_missing, keep_only, person_for, unlisted,
+                  upsert, upsert_term)
 from .geo import state_id, US
 
 SOURCE = "congress-legislators"
 TERRITORY_OFFICE = {"PR": "Resident Commissioner", "DC": "Delegate", "GU": "Delegate", "VI": "Delegate", "AS": "Delegate", "MP": "Delegate"}
 PLATFORMS = {"twitter": "x", "facebook": "facebook", "youtube": "youtube", "instagram": "instagram", "bluesky": "bluesky", "mastodon": "mastodon"}
-SOCIAL_KEY = ("person_id", "platform", "handle")
-CONTACT_KEY = ("person_id", "kind", "value", "note")
 ID_SCHEMES = ("bioguide", "lis", "govtrack", "icpsr", "opensecrets", "thomas", "votesmart", "wikidata")
 
 
@@ -77,9 +76,11 @@ def load(con, repo, today):
     add_source(con, SOURCE, "unitedstates/congress-legislators", "https://github.com/unitedstates/congress-legislators", "CC0 / public domain")
     counts = {"people": 0, "terms": 0}
     by_bioguide = {}
+    people, term_ids, contacts, accounts, seats = set(), [], set(), set(), set()
     for fname, is_current in (("legislators-historical.yaml", False), ("legislators-current.yaml", True)):
         for p in yaml.safe_load(open(f"{repo}/{fname}")):
             pid = _person(con, p, upsert, seated=is_current)
+            people.add(pid)
             by_bioguide[p["id"]["bioguide"]] = pid
             counts["people"] += 1
             terms = p["terms"]
@@ -90,13 +91,15 @@ def load(con, repo, today):
                                             "district": None if dist is None else str(dist), "party": t.get("party"),
                                             "start_date": t["start"], "end_date": t["end"], "status": status,
                                             "senate_class": t.get("class"), "source_id": SOURCE})
+                term_ids.append(term_id)
                 for c in _congresses_for(con, t["start"], t["end"]):
                     insert_missing(con, "term_congress", {"term_id": term_id, "congress": c}, ("term_id", "congress"))
                 counts["terms"] += 1
                 if is_current and k == len(terms) - 1:
                     for kind, key in (("phone", "phone"), ("website", "url"), ("contact_form", "contact_form"), ("office", "address")):
                         if t.get(key):
-                            insert_missing(con, "contact", {"person_id": pid, "kind": kind, "value": t[key], "note": None}, CONTACT_KEY)
+                            upsert(con, "contact", {"person_id": pid, "kind": kind, "value": t[key], "note": None, "source_id": SOURCE}, CONTACT_KEY)
+                            contacts.add((pid, kind, t[key], None))
     n = 0
     for s in yaml.safe_load(open(f"{repo}/legislators-social-media.yaml")):
         if not s["id"].get("bioguide"):
@@ -108,6 +111,7 @@ def load(con, repo, today):
                 insert_missing(con, "social_account", {"person_id": pid, "platform": platform, "handle": str(soc[key]),
                                                        "platform_user_id": str(soc.get(key + "_id") or "") or None,
                                                        "kind": "official", "source_id": SOURCE}, SOCIAL_KEY)
+                accounts.add((pid, platform, str(soc[key])))
                 n += 1
     counts["social_accounts"] = n
     for c in yaml.safe_load(open(f"{repo}/committees-current.yaml")):
@@ -123,16 +127,20 @@ def load(con, repo, today):
         for mem in members:
             if con.execute("SELECT 1 FROM committee WHERE id = %s", (cid,)).fetchone() and mem.get("bioguide"):
                 upsert(con, "committee_membership", {"committee_id": cid, "person_id": by_bioguide[mem["bioguide"]], "role": mem.get("title", "Member"),
-                                                     "party": mem.get("party"), "rank": mem.get("rank")}, ("committee_id", "person_id"))
+                                                     "party": mem.get("party"), "rank": mem.get("rank")}, SEAT_KEY)
+                seats.add((cid, by_bioguide[mem["bioguide"]]))
                 m += 1
     counts["committee_memberships"] = m
     for p in yaml.safe_load(open(f"{repo}/executive.yaml")):
         # A president who also served in Congress keeps the person row the legislator files wrote.
         pid = _person(con, p, insert_missing)
+        people.add(pid)
         for t in p["terms"]:
             body = "us-president" if t["type"] == "prez" else "us-vice-president"
             office = "President" if t["type"] == "prez" else "Vice President"
             status = "current" if t["start"] <= today < t["end"] else "served"
-            upsert(con, "term", {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": US, "party": t.get("party"),
-                                 "start_date": t["start"], "end_date": t["end"], "status": status, "source_id": SOURCE}, TERM_KEY)
+            term_ids.append(upsert_term(con, {"person_id": pid, "body_id": body, "office": office, "jurisdiction_id": US, "party": t.get("party"),
+                                           "start_date": t["start"], "end_date": t["end"], "status": status, "source_id": SOURCE}))
+    keep_only(con, SOURCE, term_ids, contacts, accounts, seats)
+    counts["unlisted"] = unlisted(con, SOURCE, people)
     return counts

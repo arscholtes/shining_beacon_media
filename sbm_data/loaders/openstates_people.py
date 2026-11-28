@@ -2,11 +2,10 @@
 Source: github.com/openstates/people (CC0)."""
 import glob, os, yaml
 
-from ..db import TERM_KEY, add_identifier, add_source, insert_missing, upsert
+from ..db import CONTACT_KEY, SEAT_KEY, SOCIAL_KEY, add_identifier, add_source, insert_missing, keep_only, unlisted, upsert, upsert_term
 from .geo import state_id, US
 
 SOURCE = "openstates"
-CONTACT_KEY = ("person_id", "kind", "value", "note")
 
 OFFICE = {"upper": "State Senator", "lower": "State Representative", "legislature": "Legislator", "governor": "Governor",
           "lt_governor": "Lieutenant Governor", "attorney general": "Attorney General", "secretary of state": "Secretary of State",
@@ -55,6 +54,7 @@ def load(con, repo, today):
     """Load the dataset at `repo`. `today` (ISO date) decides which roles are current."""
     add_source(con, SOURCE, "openstates/people", "https://github.com/openstates/people", "CC0")
     c = {"people": 0, "terms": 0, "social": 0, "committees": 0, "places": 0}
+    people, term_ids, contacts, accounts, seats = set(), [], set(), set(), set()
     for sdir in sorted(glob.glob(f"{repo}/data/*/")):
         st = os.path.basename(sdir.rstrip("/"))
         if st == "us":
@@ -77,6 +77,7 @@ def load(con, repo, today):
                                        "gender": p.get("gender"), "wikipedia": wiki, "ballotpedia": bp,
                                        "source_id": SOURCE}, ("id",))
                 add_identifier(con, "openstates", pid, pid, SOURCE)
+                people.add(pid)
                 c["people"] += 1
                 party = (p.get("party") or [{}])[-1].get("name")
                 for r in p.get("roles", []):
@@ -91,23 +92,27 @@ def load(con, repo, today):
                     end = str(r.get("end_date") or "") or None
                     status = "served" if (not current or (end and end < today)) else "current"
                     jur = _place_jur(con, st, r["jurisdiction"]) if "/place:" in r.get("jurisdiction", "") else _district_jur(con, st, typ, r.get("district"))
-                    upsert(con, "term", {"person_id": pid, "body_id": body, "office": OFFICE.get(typ, (typ or "Official").title()),
-                                         "jurisdiction_id": jur, "district": r.get("district"), "party": party,
-                                         "start_date": str(r.get("start_date") or "") or None, "end_date": end, "status": status,
-                                         "source_id": SOURCE}, TERM_KEY)
+                    term_ids.append(upsert_term(con, {"person_id": pid, "body_id": body, "office": OFFICE.get(typ, (typ or "Official").title()),
+                                                   "jurisdiction_id": jur, "district": None if r.get("district") is None else str(r["district"]), "party": party,
+                                                   "start_date": str(r.get("start_date") or "") or None, "end_date": end, "status": status,
+                                                   "source_id": SOURCE}))
                     c["terms"] += 1
                 for o in p.get("offices", []) or []:
                     for kind in ("voice", "email", "address"):
                         if o.get(kind):
-                            insert_missing(con, "contact", {"person_id": pid, "kind": "phone" if kind == "voice" else kind,
-                                                            "value": o[kind], "note": o.get("classification")}, CONTACT_KEY)
+                            row = {"person_id": pid, "kind": "phone" if kind == "voice" else kind,
+                                   "value": o[kind], "note": o.get("classification")}
+                            upsert(con, "contact", {**row, "source_id": SOURCE}, CONTACT_KEY)
+                            contacts.add(tuple(row.values()))
                 if p.get("email"):
-                    insert_missing(con, "contact", {"person_id": pid, "kind": "email", "value": p["email"], "note": None}, CONTACT_KEY)
+                    upsert(con, "contact", {"person_id": pid, "kind": "email", "value": p["email"], "note": None, "source_id": SOURCE}, CONTACT_KEY)
+                    contacts.add((pid, "email", p["email"], None))
                 for key, plat in PLATFORMS.items():
                     h = (p.get("ids") or {}).get(key)
                     if h:
                         insert_missing(con, "social_account", {"person_id": pid, "platform": plat, "handle": str(h), "kind": "official",
-                                                               "source_id": SOURCE}, ("person_id", "platform", "handle"))
+                                                               "source_id": SOURCE}, SOCIAL_KEY)
+                        accounts.add((pid, plat, str(h)))
                         c["social"] += 1
         for f in glob.glob(f"{sdir}committees/*.yml"):
             cm = yaml.safe_load(open(f))
@@ -121,6 +126,9 @@ def load(con, repo, today):
             for mem in cm.get("members", []) or []:
                 if mem.get("person_id") and con.execute("SELECT 1 FROM person WHERE id = %s", (mem["person_id"],)).fetchone():
                     upsert(con, "committee_membership", {"committee_id": cm["id"], "person_id": mem["person_id"], "role": mem.get("role")},
-                           ("committee_id", "person_id"))
+                           SEAT_KEY)
+                    seats.add((cm["id"], mem["person_id"]))
             c["committees"] += 1
+    keep_only(con, SOURCE, term_ids, contacts, accounts, seats)
+    c["unlisted"] = unlisted(con, SOURCE, people)
     return c

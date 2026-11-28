@@ -23,4 +23,11 @@ for t in ("jurisdiction", "body", "person", "term", "social_account", "committee
 print("changed rows:", sum(result["changed"].values()))
 for table, n in sorted(result["changed"].items()):
     print(f"  {table:22s} {n:>8,}")
+print("removed rows:", sum(result["removed"].values()))
+for table, n in sorted(result["removed"].items()):
+    print(f"  {table:22s} {n:>8,}")
+remaining = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in result["removed"]}
+for table, n, before in build.large_removals(result["removed"], remaining):
+    print(f"large removal: {table} lost {n:,} of {before:,} rows ({n / before:.1%})")
 con.close()
+
