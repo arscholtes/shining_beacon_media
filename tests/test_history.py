@@ -1,4 +1,5 @@
 """Past Congresses loaded newest first, a slice of time at a time, by the loaders the collectors use (sbm_data/history.py)."""
+import json
 import os
 import shutil
 import subprocess
@@ -98,6 +99,31 @@ def test_a_part_with_an_unknown_voter_is_recorded_and_the_rest_still_loads(peopl
     assert votes(people, 108, "us-house") == 4
 
 
+def test_a_part_failing_again_with_the_same_error_is_not_new(people, web, tmp_path):
+    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
+    publish(web[0], (109,), house=unknown)
+    first_run = run(people, web, tmp_path, 109, 109)
+    again = run(people, web, tmp_path, 109, 109)
+
+    assert list(first_run["new"]) == ["109-1 House"]
+    assert list(again["failed"]) == ["109-1 House"] and again["new"] == {}
+
+
+def test_a_part_failing_with_a_different_error_is_new(people, web, tmp_path):
+    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
+    publish(web[0], (109,), house=unknown)
+    run(people, web, tmp_path, 109, 109)
+    served = web[0] / "evs" / "2005" / "roll001.xml"
+    text = served.read_text()
+    assert "Z999999" in text
+    served.write_text(text.replace("Z999999", "Z888888"))
+    changed = served.stat().st_mtime + 2
+    os.utime(served, (changed, changed))
+    again = run(people, web, tmp_path, 109, 109)
+
+    assert "Z888888" in again["new"]["109-1 House"]
+
+
 def test_a_network_error_stops_the_run(people, web, tmp_path):
     from sbm_data import history
 
@@ -146,9 +172,21 @@ def test_status_gives_counts_per_congress_and_the_failures(people, web, tmp_path
     assert len(status["done"]) == 9 and status["parts"] == 10
 
 
-def test_collect_history_status_prints_the_table(database_url):
-    result = subprocess.run([sys.executable, "scripts/collect.py", "history", "--status", "--congress", "102", "--oldest", "101"],
+def test_collect_history_status_prints_the_table(database_url, tmp_path):
+    result = subprocess.run([sys.executable, "scripts/collect.py", "history", "--status", "--congress", "102", "--oldest", "101",
+                             "--record", str(tmp_path / "history.json")],
                             cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "102" in result.stdout and "101" in result.stdout
     assert "0 of 4 parts done" in result.stdout
+
+
+def test_collect_history_does_not_fail_again_on_a_part_already_failing(database_url, tmp_path):
+    record = tmp_path / "history.json"
+    failing = "403 Forbidden: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1021/vote_102_1_00001.xml"
+    record.write_text(json.dumps({"done": [], "failed": {"102-1 Senate": failing}}))
+    result = subprocess.run([sys.executable, "scripts/collect.py", "history", "--congress", "102", "--oldest", "101",
+                             "--minutes", "0", "--record", str(record)],
+                            cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "102-1 Senate" in result.stdout
