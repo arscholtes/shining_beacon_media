@@ -18,7 +18,6 @@ def daily(tmp_path, drop=(), **env):
     shutil.copy(ROOT / "scripts" / "daily.sh", tmp_path / "scripts" / "daily.sh")
     for path, text in STEPS.items():
         (tmp_path / path).write_text(text)
-        (tmp_path / path).chmod(0o755)
     base = {k: v for k, v in os.environ.items() if k not in drop}
     result = subprocess.run(["bash", str(tmp_path / "scripts" / "daily.sh")], capture_output=True, text=True,
                             env={**base, "SBM_DATABASE_URL": "postgresql:///not-used", "SBM_PYTHON": sys.executable, **env})
