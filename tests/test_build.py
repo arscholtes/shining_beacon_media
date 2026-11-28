@@ -128,6 +128,14 @@ def test_an_account_with_posts_is_kept_when_the_source_drops_it(con, tmp_path):
     assert con.execute("SELECT count(*) FROM social_account WHERE id = %s", (account,)).fetchone()[0] == 1
 
 
+def test_a_district_written_as_a_number_loads_like_text(con, tmp_path):
+    sources = sources_copy(tmp_path)
+    edit(sources / JANE_FILE, lambda p: p["roles"][0].update(district=29))
+    second = built_twice(con, sources, lambda: None)
+    assert con.execute("SELECT district FROM term WHERE person_id = %s", (JANE,)).fetchall() == [("29",)]
+    assert dict(second["changed"]) == {}
+
+
 def test_a_contact_no_source_gives_is_removed(con):
     from sbm_data import build
 
