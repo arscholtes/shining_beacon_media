@@ -99,6 +99,21 @@ def test_a_part_with_an_unknown_voter_is_recorded_and_the_rest_still_loads(peopl
     assert votes(people, 108, "us-house") == 4
 
 
+def test_a_bill_file_the_loader_cannot_read_fails_only_its_congresss_bills(people, web, tmp_path):
+    publish(web[0], (109, 108))
+    senate_bills = web[0] / "bulkdata/BILLSTATUS/109/s/BILLSTATUS-109-s.zip"
+    text = (FIXTURES / "billstatus/s/BILLSTATUS-119s1.xml").read_text()
+    with zipfile.ZipFile(senate_bills, "w") as z:
+        z.writestr("BILLSTATUS-119s1.xml", text.replace("<originChamber>Senate</originChamber>", "").replace("<originChamberCode>S</originChamberCode>", ""))
+    assert "originChamber" not in zipfile.ZipFile(senate_bills).read("BILLSTATUS-119s1.xml").decode()
+
+    result = run(people, web, tmp_path, 109, 108)
+
+    assert list(result["failed"]) == ["109 bills"] and "BILLSTATUS-119s1.xml" in result["failed"]["109 bills"]
+    assert votes(people, 109, "us-house") == 4 and votes(people, 109, "us-senate") == 2
+    assert people.execute("SELECT count(*) FROM bill WHERE session = '108'").fetchone()[0] == 3
+
+
 def test_a_part_failing_again_with_the_same_error_is_not_new(people, web, tmp_path):
     unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
     publish(web[0], (109,), house=unknown)
