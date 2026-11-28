@@ -65,16 +65,19 @@ def load(con, archive_dir, congress, chamber, base_url=VOTEVIEW, until=None, clo
     until: a time on `clock` after which no further roll call is stored; the ones stored so far are kept. None: no limit.
     Returns {"roll calls": Voteview roll calls stored for that Congress and chamber}.
     Raises ValueError, before writing, naming any voter who matches no person or whose two ids lead to different people;
-    and naming a roll call that gives a person twice or a cast code Voteview does not document.
+    and naming a roll call that gives a person twice or a cast code Voteview does not document. The President's position,
+    which the vote files also give, is not a member's vote and is left out.
     """
     add_source(con, SOURCE, "Voteview: Congressional Roll-Call Votes Database", f"{VOTEVIEW}/data", f"no licence stated; cite as: {CITATION}")
     letter, name, body = CHAMBERS[chamber]
     url = lambda kind: f"{base_url}/static/data/out/{kind}/{letter}{congress:03d}_{kind}.csv"
     # Every download first: fetch commits, and nothing should be written before the identity check.
     members, rollcalls, votes = [_read(fetch(con, SOURCE, url(kind), archive_dir).path) for kind in ("members", "rollcalls", "votes")]
+    # The vote files also give the President's position on some roll calls, under an id the members file lists as President's.
+    presidents = {m["icpsr"] for m in members if m["chamber"] == "President"}
     cast = defaultdict(list)
     for v in votes:
-        if v["cast_code"] != "0":
+        if v["cast_code"] != "0" and v["icpsr"] not in presidents:
             cast[v["rollnumber"]].append((v["icpsr"], v["cast_code"]))
     people = _people(con, [m for m in members if m["chamber"] == name], {icpsr for rows in cast.values() for icpsr, _ in rows})
     stored = lambda: {r[0] for r in con.execute(
