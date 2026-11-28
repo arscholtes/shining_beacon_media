@@ -54,5 +54,5 @@ print("changed rows:", sum(db.changed.values()))
 for table, n in sorted(db.changed.items()):
     print(f"  {table:22s} {n:>8,}")
 con.close()
-if a.source == "history" and result["failed"]:
-    sys.exit(f"history: {len(result['failed'])} part(s) failing; see `collect.py history --status`")
+if a.source == "history" and result["new"]:
+    sys.exit(f"history: {len(result['new'])} part(s) newly failing; see `collect.py history --status`")

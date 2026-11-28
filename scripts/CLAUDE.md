@@ -17,6 +17,9 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 - Every script is safe to run again at any time, because the scheduler will do exactly that.
 - Print what changed: counts per step and "changed rows". A run that changed nothing says so.
 - A failure exits non-zero with the error. Do not catch an error to keep a job green.
+- `collect.py history` is the one exception, and only for a failure already reported: a part that
+  fails again with the error it already had is printed and kept in its record, but does not exit
+  non-zero again. A part newly failing, or failing differently, does.
 - `collect.py` runs `events.detect` after loading, then commits once.
 - An editor's name comes from `SBM_EDITOR`. No script approves anything without one.
 - A new online source is a new choice in `collect.py`, not a new script. Add its command

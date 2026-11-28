@@ -52,14 +52,18 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
         house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, delay=1.0):
     """Loads the parts of Congresses `newest` down to `oldest` until `clock()` reaches `until`.
 
-    Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now}.
+    Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now,
+    "new": the parts in "failed" that were not already failing with the same error when the run began}.
     Raises the error of a request that got no answer, or that the server could not serve: the next run tries again.
     """
     record = _record(record_path)
+    before = dict(record["failed"])
     loaded = []
+    ended = lambda stopped: {"stopped": stopped, "loaded": loaded, "failed": record["failed"],
+                             "new": {n: e for n, e in record["failed"].items() if before.get(n) != e}}
     for name, congress, session, kind in parts(newest, oldest):
         if clock() >= until:
-            return {"stopped": "out of time", "loaded": loaded, "failed": record["failed"]}
+            return ended("out of time")
         try:
             if kind == "bills":
                 govinfo_bills.load(con, archive, congress, base_url=govinfo_url)
@@ -80,13 +84,13 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
             _save(record_path, record)
             continue
         if clock() >= until:
-            return {"stopped": "out of time", "loaded": loaded, "failed": record["failed"]}
+            return ended("out of time")
         record["failed"].pop(name, None)
         if name not in record["done"]:
             record["done"].append(name)
         _save(record_path, record)
         loaded.append(name)
-    return {"stopped": "done", "loaded": loaded, "failed": record["failed"]}
+    return ended("done")
 
 
 def status(con, record_path, newest, oldest):

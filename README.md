@@ -134,9 +134,11 @@ slices.
 
 **How a run fails.** A file the server says is not there (an HTTP 4xx other than 429), or that
 the loaders cannot read, fails only its part (a Congress's bills, or one chamber's votes for one
-session): the error is recorded in `data/logs/history.json`, the run goes on, and it ends with an
-error status so the scheduler shows it. Every slice tries the failed parts again, so a part stays
-failed only until it loads: the pilot's Senate 403 cleared on the next slice. A request that gets
+session): the error is recorded in `data/logs/history.json` and the run goes on. Every slice tries
+the failed parts again, so a part stays failed only until it loads: the pilot's Senate 403 cleared
+on the next slice. A run ends with an error status only when a part fails that was not already
+failing with the same error, so a failed run in the scheduler always means something new; a part
+that keeps failing, like 2007's House, is printed by every run and listed by `--status`. A request that gets
 no answer, a 429 or a server error stops the run; the next slice tries again.
 
 ## Floor status and the House week
