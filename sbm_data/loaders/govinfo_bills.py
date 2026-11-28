@@ -12,7 +12,8 @@ SOURCE = "govinfo-billstatus"
 GOVINFO = "https://www.govinfo.gov"
 TYPES = {"hr": "H.R.", "s": "S.", "hjres": "H.J.Res.", "sjres": "S.J.Res.", "hconres": "H.Con.Res.",
          "sconres": "S.Con.Res.", "hres": "H.Res.", "sres": "S.Res."}
-BODY = {"H": "us-house", "S": "us-senate"}
+BODY = {"House": "us-house", "Senate": "us-senate"}
+OLDER_LAYOUT = "1.0.0"  # GovInfo's first layout, which a few files still use, names its version inside <bill>
 
 
 def _text(node, path):
@@ -34,11 +35,17 @@ def _replace_children(con, table, bill_id, key_column, rows):
         db.changed[table] += gone
 
 
-def _bill(con, congress, xml, unknown):
-    """Load one bill-status document. Bioguide ids with no person are added to `unknown`."""
+def _bill(con, congress, name, xml, unknown):
+    """Load one bill-status document; `name` is its file name in the zip. Bioguide ids with no person are added to `unknown`.
+    Raises ValueError naming the file when its type, number or origin chamber is not one this loader knows."""
     b = ET.fromstring(xml).find("bill")
-    kind = _text(b, "type").lower()
-    bill_id = f"us-{congress}-{kind}-{_text(b, 'number')}"
+    older = _text(b, "version") == OLDER_LAYOUT
+    kind = (_text(b, "billType" if older else "type") or "").lower()
+    number = _text(b, "billNumber" if older else "number")
+    chamber = _text(b, "originChamber")
+    if kind not in TYPES or not number or chamber not in BODY:
+        raise ValueError(f"{name}: bill type {kind!r}, number {number!r} and origin chamber {chamber!r} are not all ones this loader knows")
+    bill_id = f"us-{congress}-{kind}-{number}"
 
     def person(bioguide):
         pid = person_for(con, "bioguide", bioguide)
@@ -50,8 +57,8 @@ def _bill(con, congress, xml, unknown):
     summaries = sorted(b.findall("summaries/summary"), key=lambda s: _text(s, "updateDate") or "")
     law = b.find("laws/item")
     upsert(con, "bill", {
-        "id": bill_id, "body_id": BODY[_text(b, "originChamberCode")], "session": str(congress),
-        "identifier": f"{TYPES[kind]} {_text(b, 'number')}", "title": _text(b, "title"),
+        "id": bill_id, "body_id": BODY[chamber], "session": str(congress),
+        "identifier": f"{TYPES[kind]} {number}", "title": _text(b, "title"),
         "short_title": next((_text(t, "title") for t in b.findall("titles/item")
                              if (_text(t, "titleType") or "").startswith("Short Title(s) as Introduced")), None),
         "summary": (_text(summaries[-1], "cdata/text") or _text(summaries[-1], "text")) if summaries else None,
@@ -97,7 +104,7 @@ def load(con, archive_dir, congress, base_url=GOVINFO):
             if is_loaded(con, got.id):
                 continue
             for name in names:
-                _bill(con, congress, z.read(name), unknown)
+                _bill(con, congress, name, z.read(name), unknown)
         loaded.append(got.id)
     if unknown:
         raise ValueError(f"no person for Bioguide ids: {', '.join(sorted(unknown))}")

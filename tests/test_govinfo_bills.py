@@ -7,13 +7,14 @@ from conftest import FIXTURES, ROSTER, SOURCES
 TYPES = ("hr", "s", "hjres", "sjres", "hconres", "sconres", "hres", "sres")
 
 
-def publish(served, edit=lambda name, xml: xml):
-    """Write the eight zips where GovInfo keeps them. `edit` may change or drop (return None) a file."""
+def publish(served, edit=lambda name, xml: xml, congress=119, fixtures=FIXTURES / "billstatus"):
+    """Write one Congress's eight zips where GovInfo keeps them, from the fixture files in `fixtures`.
+    `edit` may change or drop (return None) a file."""
     for t in TYPES:
-        folder = served / "bulkdata" / "BILLSTATUS" / "119" / t
+        folder = served / "bulkdata" / "BILLSTATUS" / str(congress) / t
         folder.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(folder / f"BILLSTATUS-119-{t}.zip", "w") as z:
-            for f in sorted((FIXTURES / "billstatus" / t).glob("*.xml")):
+        with zipfile.ZipFile(folder / f"BILLSTATUS-{congress}-{t}.zip", "w") as z:
+            for f in sorted((fixtures / t).glob("*.xml")):
                 xml = edit(f.name, f.read_text())
                 if xml is not None:
                     z.writestr(f.name, xml)
@@ -28,10 +29,10 @@ def people(con):
     return con
 
 
-def load(con, web, tmp_path):
+def load(con, web, tmp_path, congress=119):
     from sbm_data.loaders import govinfo_bills
 
-    return govinfo_bills.load(con, tmp_path / "archive", 119, base_url=web[1])
+    return govinfo_bills.load(con, tmp_path / "archive", congress, base_url=web[1])
 
 
 def test_every_file_in_the_zips_becomes_a_bill(people, web, tmp_path):
@@ -120,3 +121,34 @@ def test_an_action_the_source_withdrew_is_removed(people, web, tmp_path):
 
     texts = [r[0] for r in people.execute("SELECT description FROM bill_action WHERE bill_id = 'us-119-s-1' ORDER BY description")]
     assert texts == ["Introduced in Senate", "Read twice."]
+
+
+BILLS_117 = FIXTURES / "billstatus-117"
+
+
+def test_a_bill_whose_file_has_no_chamber_code_takes_its_chamber_from_origin_chamber(people, web, tmp_path):
+    publish(web[0], congress=117, fixtures=BILLS_117)
+    assert "originChamberCode" not in (BILLS_117 / "hconres/BILLSTATUS-117hconres1.xml").read_text()
+
+    load(people, web, tmp_path, congress=117)
+
+    assert people.execute("SELECT body_id, identifier, title, sponsor_id, status_text FROM bill WHERE id = 'us-117-hconres-1'").fetchone() == (
+        "us-house", "H.Con.Res. 1", "Regarding consent to assemble outside the seat of government.", "H000001", "Received in the Senate.")
+
+
+def test_a_bill_in_govinfos_older_layout_loads_with_its_type_and_number(people, web, tmp_path):
+    publish(web[0], congress=117, fixtures=BILLS_117)
+
+    assert load(people, web, tmp_path, congress=117) == {"files": 2, "bills": 2}
+
+    assert people.execute("SELECT body_id, identifier, title, sponsor_id, introduced FROM bill WHERE id = 'us-117-hr-9'").fetchone() == (
+        "us-house", "H.R. 9", "Reserved for the Speaker.", None, "2021-01-03")
+    assert people.execute("SELECT count(*) FROM bill_action WHERE bill_id = 'us-117-hr-9'").fetchone()[0] == 2
+
+
+def test_a_bill_with_no_origin_chamber_fails_the_run_naming_the_file(people, web, tmp_path):
+    publish(web[0], lambda name, xml: xml.replace("<originChamber>House</originChamber>", "") if name == "BILLSTATUS-117hconres1.xml" else xml,
+            congress=117, fixtures=BILLS_117)
+
+    with pytest.raises(ValueError, match="BILLSTATUS-117hconres1.xml"):
+        load(people, web, tmp_path, congress=117)
