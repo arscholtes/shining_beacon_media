@@ -176,14 +176,15 @@ JANE = "ocd-person/11111111-1111-1111-1111-111111111111"
 IN_9 = "ocd-division/country:us/state:in/cd:9"
 
 
-def newcomer(name, pid="H-IN-9", state="IN", district=9):
-    return {"id": pid, "chamber": "house", "name": name, "party": "D", "state": state, "district": district, "status": "new"}
+def newcomer(name, pid="H-IN-9", state="IN", district=9, party="D"):
+    return {"id": pid, "chamber": "house", "name": name, "party": party, "state": state, "district": district, "status": "new"}
 
 
-def mayor_of_carmel(con, pid, name):
+def mayor_of_carmel(con, pid, name, party=None):
     con.execute("INSERT INTO person (id, name) VALUES (%s, %s)", (pid, name))
-    con.execute("INSERT INTO term (person_id, office, jurisdiction_id, start_date, end_date, status)"
-                " VALUES (%s, 'Mayor', 'ocd-division/country:us/state:in/place:carmel', '2024-01-01', '2028-01-01', 'current')", (pid,))
+    con.execute("INSERT INTO term (person_id, office, party, jurisdiction_id, start_date, end_date, status)"
+                " VALUES (%s, 'Mayor', %s, 'ocd-division/country:us/state:in/place:carmel', '2024-01-01', '2028-01-01', 'current')",
+                (pid, party))
 
 
 def test_a_state_legislator_elected_to_congress_stays_one_person(con, tmp_path):
@@ -202,7 +203,7 @@ def test_a_state_legislator_elected_to_congress_stays_one_person(con, tmp_path):
 def test_a_former_member_of_congress_elected_again_stays_one_person(built, tmp_path):
     from sbm_data.loaders import congress_watch
 
-    congress_watch.load(built, roster(tmp_path, newcomer("Otis Oldmember")), "2026-11-23")
+    congress_watch.load(built, roster(tmp_path, newcomer("Otis Oldmember", party="R")), "2026-11-23")
     assert person_for(built, "congress-watch", "H-IN-9") == "O000001"
     assert built.execute("SELECT person_id FROM term WHERE status = 'elect' AND jurisdiction_id = %s", (IN_9,)).fetchall() == [("O000001",)]
 
@@ -220,6 +221,52 @@ def test_a_namesake_in_another_state_is_not_matched(built, tmp_path):
 
     congress_watch.load(built, roster(tmp_path, newcomer("Jane Doe", pid="H-WY-1", state="WY", district=1)), "2026-11-23")
     assert person_for(built, "congress-watch", "H-WY-1") == "H-WY-1"
+
+
+def test_a_namesake_of_the_other_party_in_the_state_is_not_matched(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    congress_watch.load(built, roster(tmp_path, newcomer("Jane Doe", party="R")), "2026-11-23")
+    assert person_for(built, "congress-watch", "H-IN-9") == "H-IN-9"
+    assert built.execute("SELECT count(*) FROM term WHERE person_id = %s AND status = 'elect'", (JANE,)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("label", ["Democratic-Farmer-Labor", "Democratic/Working Families", "Progressive/Democratic"])
+def test_a_namesake_whose_party_label_names_the_member_elect_s_party_is_matched(built, tmp_path, label):
+    from sbm_data.loaders import congress_watch
+
+    mayor_of_carmel(built, "ocd-person/pat-later", "Pat Later", party=label)
+    congress_watch.load(built, roster(tmp_path, newcomer("Pat Later")), "2026-11-23")
+    assert person_for(built, "congress-watch", "H-IN-9") == "ocd-person/pat-later"
+
+
+def test_a_namesake_in_a_nonpartisan_office_is_matched(built, tmp_path):
+    from sbm_data.loaders import congress_watch
+
+    mayor_of_carmel(built, "ocd-person/pat-later", "Pat Later", party="Nonpartisan")
+    congress_watch.load(built, roster(tmp_path, newcomer("Pat Later")), "2026-11-23")
+    assert person_for(built, "congress-watch", "H-IN-9") == "ocd-person/pat-later"
+
+
+def test_a_match_the_sources_no_longer_support_is_undone_before_the_congress_convenes(built, tmp_path):
+    from sbm_data import db
+    from sbm_data.loaders import congress_watch
+
+    congress_watch.load(built, roster(tmp_path, newcomer("Jane Doe")), "2026-11-23")
+    assert person_for(built, "congress-watch", "H-IN-9") == JANE
+    own = built.execute("SELECT id FROM term WHERE person_id = %s AND status <> 'elect' ORDER BY id", (JANE,)).fetchall()
+    assert own
+
+    path = roster(tmp_path, newcomer("Jane Doe", party="R"))
+    congress_watch.load(built, path, "2026-11-23")
+
+    assert person_for(built, "congress-watch", "H-IN-9") == "H-IN-9"
+    assert built.execute("SELECT person_id FROM term WHERE status = 'elect' AND jurisdiction_id = %s", (IN_9,)).fetchall() == [("H-IN-9",)]
+    assert built.execute("SELECT id FROM term WHERE person_id = %s ORDER BY id", (JANE,)).fetchall() == own
+
+    db.changed.clear()
+    congress_watch.load(built, path, "2026-11-23")
+    assert dict(db.changed) == {}
 
 
 def test_a_member_elect_we_come_to_hold_later_is_moved_onto_that_person(built, tmp_path):
