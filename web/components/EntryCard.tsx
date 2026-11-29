@@ -1,11 +1,13 @@
+import type { Position } from "../lib/db/foryou.ts";
 import type { BillEntry, VoteEntry } from "../lib/db/home.ts";
+import { optionTone } from "../lib/tone.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (date: string | null) => (date ? DATE.format(new Date(date)) : null);
 const STEPS = 5;
 
-/** One roll call from the record: the question, the source's own result, and the count. */
-export function VoteCard({ vote }: { vote: VoteEntry }) {
+/** One roll call from the record: the question, the source's own result, the count, and how any named members voted. */
+export function VoteCard({ vote, positions = [] }: { vote: VoteEntry; positions?: Position[] }) {
   const counted = vote.yea !== null && vote.nay !== null;
   const total = (vote.yea ?? 0) + (vote.nay ?? 0) + (vote.notVoting ?? 0);
   return (
@@ -23,6 +25,13 @@ export function VoteCard({ vote }: { vote: VoteEntry }) {
           </div>
           <p className="tally mono"><span className="yea-text">Yea {vote.yea}</span><span className="nay-text">Nay {vote.nay}</span><span>Not voting {vote.notVoting ?? 0}</span></p>
         </>
+      )}
+      {positions.length > 0 && (
+        <ul className="positions">
+          {positions.map((p) => (
+            <li key={p.personId}><a href={`/members/${p.personId}`}>{p.name}</a><span className={`option ${optionTone(p.option)}`}>{p.option}</span></li>
+          ))}
+        </ul>
       )}
       <p className="entry-foot small">
         <span>{dated(vote.date)}</span>
