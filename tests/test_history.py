@@ -108,12 +108,14 @@ def test_before_1989_both_chambers_load_from_voteview(people, web, tmp_path):
     assert votes(people, 95, "us-house") == 2 and votes(people, 95, "us-senate") == 1
 
 
-def test_a_part_with_an_unknown_voter_is_recorded_and_the_rest_still_loads(people, web, tmp_path):
-    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
-    publish(web[0], (109, 108), house=unknown)
+CUT_SHORT = lambda congress, session, xml: xml[:300] if (congress, session) == (109, 1) else xml
+
+
+def test_a_part_whose_file_cannot_be_read_is_recorded_and_the_rest_still_loads(people, web, tmp_path):
+    publish(web[0], (109, 108), house=CUT_SHORT)
     result = run(people, web, tmp_path, 109, 108)
 
-    assert list(result["failed"]) == ["109-1 House"] and "Z999999" in result["failed"]["109-1 House"]
+    assert list(result["failed"]) == ["109-1 House"]
     assert votes(people, 109, "us-house") == 2 and votes(people, 109, "us-senate") == 2
     assert votes(people, 108, "us-house") == 4
 
@@ -134,8 +136,7 @@ def test_a_bill_file_the_loader_cannot_read_fails_only_its_congresss_bills(peopl
 
 
 def test_a_part_failing_again_with_the_same_error_is_not_new(people, web, tmp_path):
-    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
-    publish(web[0], (109,), house=unknown)
+    publish(web[0], (109,), house=CUT_SHORT)
     first_run = run(people, web, tmp_path, 109, 109)
     again = run(people, web, tmp_path, 109, 109)
 
@@ -144,18 +145,16 @@ def test_a_part_failing_again_with_the_same_error_is_not_new(people, web, tmp_pa
 
 
 def test_a_part_failing_with_a_different_error_is_new(people, web, tmp_path):
-    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
-    publish(web[0], (109,), house=unknown)
-    run(people, web, tmp_path, 109, 109)
+    publish(web[0], (109,), house=CUT_SHORT)
+    first_run = run(people, web, tmp_path, 109, 109)
     served = web[0] / "evs" / "2005" / "roll001.xml"
-    text = served.read_text()
-    assert "Z999999" in text
-    served.write_text(text.replace("Z999999", "Z888888"))
+    assert len(served.read_text()) == 300
+    served.write_text((VOTES / "evs/2025/roll001.xml").read_text()[:200])
     changed = served.stat().st_mtime + 2
     os.utime(served, (changed, changed))
     again = run(people, web, tmp_path, 109, 109)
 
-    assert "Z888888" in again["new"]["109-1 House"]
+    assert again["new"]["109-1 House"] != first_run["failed"]["109-1 House"]
 
 
 def test_a_network_error_stops_the_run(people, web, tmp_path):
@@ -196,8 +195,7 @@ def test_a_second_run_fetches_nothing_new_and_writes_nothing(people, web, tmp_pa
 def test_status_gives_counts_per_congress_and_the_failures(people, web, tmp_path):
     from sbm_data import history
 
-    unknown = lambda congress, session, xml: xml.replace("H000001", "Z999999") if (congress, session) == (109, 1) else xml
-    publish(web[0], (109, 108), house=unknown)
+    publish(web[0], (109, 108), house=CUT_SHORT)
     run(people, web, tmp_path, 109, 108)
     status = history.status(people, tmp_path / "history.json", 109, 108)
 

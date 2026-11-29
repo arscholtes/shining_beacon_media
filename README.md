@@ -128,10 +128,14 @@ and Luke Sonnet (2026). Voteview: Congressional Roll-Call Votes Database. https:
   House's 1989–2002 votes get the usual id. Voteview leaves out quorum calls and vacated votes, so
   those years have none.
 - **Totals** are counted from the member rows we store, and the vote's source is Voteview, so the
-  site never presents them as the chamber's tally. Voteview's own yea and nay counts disagree with
-  its member rows for many roll calls (110 of 193 in the 85th House, 239 of 1,156 in the 95th
-  Senate), so they are not stored.
-- **Paired and announced** votes are stored as Not Voting, as the chambers' tallies count them.
+  site never presents them as the chamber's tally. Voteview's own yea and nay counts equal those
+  rows for all but 403 of the 84,105 roll calls first loaded, every one in the 103rd House
+  (1993–94), whose rules let the delegates vote on amendments; there Voteview's counts are kept in
+  `stated_totals` beside ours.
+- **Paired and announced** votes keep Voteview's words (Paired Yea, Announced Nay and so on), and
+  the totals count them as not voting, as the chambers' tallies did.
+- **A voter neither id finds** (Voteview's "POE, Washington" in the 29th House and "CHAMBERS,
+  George O." in the 87th) is kept in `vote_listed_voter` as Voteview lists them.
 - **An election for Speaker** is coded yea and nay; Voteview's description says which candidate each
   stands for.
 
@@ -216,6 +220,14 @@ python3 scripts/positions.py approve 1
 A proposal saves a copy of the page it cites and waits in the review queue. Only an approved
 one becomes a stated position. `SCHEMA.md` lists the conditions under which the site may say a
 member voted against what they said.
+
+The same queue holds a note for each odd part of the record, which the loaders keep as published:
+a voter we hold no person for, totals that disagree with the member rows, a source's own note that
+its data is unavailable. Every `collect.py` run adds new ones. Each stays open until a person closes it:
+```bash
+SBM_EDITOR="your name" python3 scripts/positions.py list
+SBM_EDITOR="your name" python3 scripts/positions.py resolve 7 --note "kept as published; reported to the Clerk"
+```
 
 ## Tests
 ```bash

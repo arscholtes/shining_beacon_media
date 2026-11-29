@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Enter and review stated positions. Your name comes from SBM_EDITOR; the store from SBM_DATABASE_URL.
+"""Enter and review stated positions, and close notes on odd parts of the record. Your name comes from SBM_EDITOR; the store
+from SBM_DATABASE_URL.
 
 usage: positions.py propose --person bioguide:S000148 --bill us-119-hr-1 --position nay --stated-at 2025-02-01 \\
                             --source-url https://... --quote "..." [--scope passage] [--source-kind statement]
        positions.py list
        positions.py approve ID
        positions.py reject ID --note "why"
+       positions.py resolve ID --note "what was done"     (a source oddity: kept as published, reported, fixed)
        positions.py correct --entity stated_position:12 --was "..." --now "..."
 """
 import argparse, json, os, sys
@@ -30,6 +32,9 @@ sub.add_parser("approve").add_argument("id", type=int)
 p = sub.add_parser("reject")
 p.add_argument("id", type=int)
 p.add_argument("--note", required=True)
+p = sub.add_parser("resolve")
+p.add_argument("id", type=int)
+p.add_argument("--note", required=True)
 p = sub.add_parser("correct")
 p.add_argument("--entity", required=True, help="type:id")
 p.add_argument("--was", required=True)
@@ -38,8 +43,8 @@ a = ap.parse_args()
 
 con = db.connect(os.environ["SBM_DATABASE_URL"])
 if a.command == "list":
-    for row in con.execute("SELECT id, created_by, source_url, proposed FROM review_item WHERE status = 'pending' ORDER BY id"):
-        print(row[0], row[1], row[2], json.dumps(row[3]))
+    for row in con.execute("SELECT id, kind, created_by, source_url, proposed FROM review_item WHERE status = 'pending' ORDER BY id"):
+        print(row[0], row[1], row[2], row[3], json.dumps(row[4]))
     sys.exit()
 editor = os.environ["SBM_EDITOR"]
 if a.command == "propose":
@@ -56,6 +61,8 @@ elif a.command == "approve":
     con.commit()
 elif a.command == "reject":
     editorial.reject(con, a.id, editor, a.note)
+elif a.command == "resolve":
+    editorial.resolve(con, a.id, editor, a.note)
 else:
     entity_type, entity_id = a.entity.split(":", 1)
     editorial.correct(con, entity_type, entity_id, a.was, a.now, editor)
