@@ -1,11 +1,11 @@
 // The site map: which addresses have a page today, and which are designed but not built. docs/BUILD_BRIEF.md lists the artboard for each.
 
-const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you"];
+// `:name` stands for one path segment, here and in PLANNED.
+const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id"];
 
 // `:name` stands for one path segment.
 const PLANNED: [pattern: string, title: string][] = [
   ["/floor", "The Floor"],
-  ["/members/:id", "Member"],
   ["/bills/:id", "Bill"],
   ["/votes/:id", "Roll call"],
   ["/votes/:id/preview", "Vote preview"],
@@ -42,9 +42,12 @@ const MATCHERS = PLANNED.map(([pattern, title]) => ({
 
 const pathOf = (href: string) => href.split(/[?#]/)[0]!;
 
+const BUILT_MATCHERS = BUILT.map((pattern) => new RegExp(`^${pattern.replace(/:[a-z]+/g, "[^/]+")}$`));
+
 /** @return [boolean] whether an address has a page that works today */
 export function isBuilt(href: string): boolean {
-  return BUILT.includes(pathOf(href));
+  const path = pathOf(href);
+  return BUILT_MATCHERS.some((m) => m.test(path));
 }
 
 /** @return [{ title: string } | null] what a designed page will be called, or null when the site map has no such address */

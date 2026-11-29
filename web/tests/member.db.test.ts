@@ -83,11 +83,11 @@ describe("a member's voting record", () => {
       hasMore: false,
       rows: [
         { voteId: "us-119-1-h-3", date: "2025-03-03", question: "On Agreeing to the Amendment", bill: null, option: "Not Voting",
-          result: null, brokeWithParty: false, saidNotVoted: false },
+          result: null, brokeWithParty: false, saidNotVoted: false, sourceId: "test-votes" },
         { voteId: "us-119-1-h-2", date: "2025-03-02", question: "On Motion to Recommit", bill: null, option: "Nay",
-          result: "Failed", brokeWithParty: true, saidNotVoted: false },
+          result: "Failed", brokeWithParty: true, saidNotVoted: false, sourceId: "test-votes" },
         { voteId: "us-119-1-h-1", date: "2025-03-01", question: "On Passage", bill: { id: "us-119-hr-1", identifier: "H.R. 1" },
-          option: "Yea", result: "Passed", brokeWithParty: false, saidNotVoted: false },
+          option: "Yea", result: "Passed", brokeWithParty: false, saidNotVoted: false, sourceId: "test-votes" },
       ],
     });
   }));
