@@ -32,3 +32,17 @@ def test_each_lookup_is_served_by_an_index_leading_with_its_column(con, purpose,
     con.execute("SET LOCAL enable_seqscan = off")
     plan = con.execute("EXPLAIN (FORMAT JSON) " + query).fetchone()[0][0]
     assert column in leading_columns(con, plan, table), f"{purpose}: no index on {table} leads with {column}"
+
+
+def test_a_members_votes_and_answers_are_read_from_an_index_alone(con):
+    con.execute("SET LOCAL enable_seqscan = off")
+    con.execute("SET LOCAL enable_bitmapscan = off")
+    plan = con.execute("EXPLAIN (FORMAT JSON) SELECT vote_event_id, option FROM vote_position WHERE person_id = 'X'").fetchone()[0][0]
+    scans = []
+    def walk(node):
+        if node.get("Relation Name") == "vote_position":
+            scans.append(node["Node Type"])
+        for child in node.get("Plans", []):
+            walk(child)
+    walk(plan["Plan"])
+    assert scans == ["Index Only Scan"], f"a member's votes are read by {scans}, which visits the table"
