@@ -2,12 +2,14 @@ import { notFound } from "next/navigation";
 import { VoteCard } from "../../../components/EntryCard.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
-import { congressName, partySplit, summaryBlocks } from "../../../lib/bill.ts";
+import { congressName, partySplit, summaryBlocks, type SummaryBlock } from "../../../lib/bill.ts";
 import { billActions, billPage, billVotes } from "../../../lib/db/bill.ts";
 
 const STEPS = ["Introduced", "Passed one chamber", "Passed both chambers", "Sent to the President", "Became law"];
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (date: string | null) => (date ? DATE.format(new Date(date)) : "—");
+// A long summary shows its opening paragraphs and folds the rest away, so the roll calls and actions stay in reach.
+const SUMMARY_LEAD = 3;
 
 /** A bill's page: the bill as its source gives it, how far it has got, its summary, the roll calls on it, and every action. */
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
@@ -59,7 +61,13 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             {bill.plainSummary ? <p>{bill.plainSummary}</p>
               : summary.length > 0 ? (
                 <>
-                  {summary.map((b, i) => (b.kind === "li" ? <p key={i} className="summary-item">• {b.text}</p> : <p key={i}>{b.text}</p>))}
+                  {summary.slice(0, SUMMARY_LEAD).map((b, i) => <SummaryLine key={i} block={b} />)}
+                  {summary.length > SUMMARY_LEAD && (
+                    <details className="more-summary">
+                      <summary>Read the whole summary ({summary.length - SUMMARY_LEAD} more paragraph{summary.length - SUMMARY_LEAD === 1 ? "" : "s"})</summary>
+                      {summary.slice(SUMMARY_LEAD).map((b, i) => <SummaryLine key={i} block={b} />)}
+                    </details>
+                  )}
                   <p className="small source-line">The Congressional Research Service’s summary, as the bill’s status file gives it. Our own short version is not written yet.</p>
                 </>
               ) : <p className="small">No summary has been published for this bill yet.</p>}
@@ -111,4 +119,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       <Sources ids={[bill.sourceId, ...votes.map((v) => v.sourceId)]} />
     </div>
   );
+}
+
+/** One paragraph or list item of the source's summary, as plain text. */
+function SummaryLine({ block }: { block: SummaryBlock }) {
+  return block.kind === "li" ? <p className="summary-item">• {block.text}</p> : <p>{block.text}</p>;
 }

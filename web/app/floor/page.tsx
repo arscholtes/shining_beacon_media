@@ -21,6 +21,7 @@ const CHAMBERS = [
 const MODES = [["party", "Party"], ["vote", "Latest vote"], ["said", "Said vs. voted"]] as const;
 const VIEWS = [["map", "Map"], ["list", "List"]] as const;
 const PARTY_LEGEND = [["dem", "Democrat"], ["other", "Independent or other party"], ["rep", "Republican"]] as const;
+const SHORT: Record<string, string> = { dem: "D", other: "other", rep: "R" };
 const VOTE_LEGEND = [["yea", "Yea"], ["nay", "Nay"], ["nv", "Not voting, present or paired"], ["answer", "Another answer"], ["none", "No answer on record"]] as const;
 const STEPS = 5;
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -68,7 +69,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
     : [{ key: "none", label: "No stated positions on record yet", count: seats.length }];
   const level = chamber.level === "congress" ? congressName(congress) : chamber.level;
   const idle: Readout = mode === "party"
-    ? { kicker: `${chamber.full} · ${level}`.toUpperCase(), big: legend.map((l) => `${l.count} ${l.label.split(" ")[0]}`).join(" · "), small: `${ordered.length} members hold a seat today` }
+    ? { kicker: `${chamber.full} · ${level}`.toUpperCase(), big: legend.map((l) => `${l.count} ${SHORT[l.key]}`).join(" · "), small: `${ordered.length} members hold a seat today` }
     : mode === "vote" && latest
       ? { kicker: `LATEST ROLL CALL · ${dated(latest.date).toUpperCase()}`, big: latest.result ?? "Result not in our source", small: latest.question ?? "" }
       : mode === "vote" ? { kicker: chamber.full.toUpperCase(), big: "No roll call on record", small: "We hold no roll calls for this chamber yet" }
@@ -131,7 +132,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section aria-labelledby="week-h" className="member-section">
-        <div className="section-head"><h2 id="week-h">This week on the House floor</h2>{week && <span className="mono small">WEEK OF {dated(week.week).toUpperCase()}</span>}</div>
+        <div className="section-head"><h2 id="week-h">On the House floor</h2>{week && <span className="mono small">WEEK OF {dated(week.week).toUpperCase()}</span>}</div>
         {week && week.items.length > 0 ? (
           <ul className="week-list">
             {week.items.map((item, i) => (

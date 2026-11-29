@@ -6,7 +6,7 @@ import { resultText, voteTone } from "../../../lib/member.ts";
 import { answerGroups, rollLabel, statedTotalsText } from "../../../lib/vote.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
-const PARTIES = ["Democrat", "Republican", "Independent"];
+const NO_PARTY = "No party on record";
 
 /** A roll call's page, built from the designed vote card, bill page and vote colours: the vote as its source gives it, and
  * every member's answer. There is no artboard for it yet. */
@@ -17,16 +17,19 @@ export default async function VotePage({ params }: { params: Promise<{ id: strin
   const [members, listed] = await Promise.all([voteMembers(id), listedVoters(id)]);
   const groups = answerGroups(members);
   const counted = vote.yea !== null && vote.nay !== null;
-  const byParty = PARTIES.map((party) => {
-    const of = members.filter((m) => m.party === party);
-    return { party, yea: of.filter((m) => voteTone(m.option) === "yea").length, nay: of.filter((m) => voteTone(m.option) === "nay").length,
+  // Every party on the roll, largest first: a vote from 1845 has Whigs, and they are counted like anyone else.
+  const parties = [...new Set(members.map((m) => m.party ?? NO_PARTY))];
+  const byParty = parties.map((party) => {
+    const of = members.filter((m) => (m.party ?? NO_PARTY) === party);
+    return { party, size: of.length, yea: of.filter((m) => voteTone(m.option) === "yea").length, nay: of.filter((m) => voteTone(m.option) === "nay").length,
       other: of.filter((m) => !["yea", "nay"].includes(voteTone(m.option))).length };
-  }).filter((p) => p.yea + p.nay + p.other > 0);
+  }).sort((a, b) => b.size - a.size || a.party.localeCompare(b.party));
 
   return (
-    <div className="wide bill vote">
+    <div className="wide bill vote-page">
       <nav aria-label="Breadcrumb" className="small crumbs"><a href="/floor">The Floor</a>{vote.chamber && <> / {vote.chamber}</>} / Roll call</nav>
-      <header className="bill-id">
+      <header className="bill-head">
+        <div className="bill-id">
         <span className="eyebrow blue">{rollLabel(vote)}</span>
         <h1>{vote.question ?? vote.motion ?? "Roll call"}</h1>
         {vote.question && vote.motion && <p className="service">{vote.motion}</p>}
@@ -35,6 +38,7 @@ export default async function VotePage({ params }: { params: Promise<{ id: strin
           {vote.voteType && ` · ${vote.voteType}`}{vote.threshold && ` · ${vote.threshold} needed`}
           {vote.bill && <> · On <a href={`/bills/${vote.bill.id}`}>{vote.bill.identifier}</a> {vote.bill.title}</>}
         </p>
+        </div>
       </header>
 
       <section aria-label="Result" className="panel vote-result">
