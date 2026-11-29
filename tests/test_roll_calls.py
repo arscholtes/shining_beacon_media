@@ -28,7 +28,7 @@ def site(web):
 def load(con, site, tmp_path):
     from sbm_data.loaders import roll_calls
 
-    return roll_calls.load(con, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1], delay=0)
+    return roll_calls.load(con, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1], delay=0, senate_delay=0)
 
 
 def test_a_house_vote_is_loaded_with_the_sources_own_result(people, site, tmp_path):
@@ -186,3 +186,13 @@ def test_a_second_run_past_999_asks_only_for_what_could_be_new(past_999, site, t
     asked = [r[0].rsplit("/", 1)[1] for r in past_999.execute("SELECT url FROM fetch_log WHERE id > %s ORDER BY id", (before,))]
     assert asked == ["roll1002.xml", "20071002"]
     assert dict(db.changed) == {}
+
+
+def test_the_senate_gets_five_seconds_between_requests_and_the_house_one(people, site, tmp_path, monkeypatch):
+    from sbm_data.loaders import roll_calls
+
+    pauses = []
+    monkeypatch.setattr(roll_calls.time, "sleep", pauses.append)
+    roll_calls.load(people, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1])
+
+    assert pauses == [1.0, 1.0, 5.0]
