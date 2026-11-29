@@ -78,6 +78,14 @@ def test_a_vote_from_1989_keeps_the_clerks_number_session_and_result(people, sit
         1, 1, 0, 0, "voteview")
 
 
+def test_a_session_and_roll_number_written_as_decimals_are_read_as_whole_numbers(people, site, tmp_path):
+    assert ",2.0,3.0," in (VOTEVIEW / "static/data/out/rollcalls/H101_rollcalls.csv").read_text()
+
+    load(people, site, tmp_path, 101, "house")
+
+    assert event(people, "us-101-2-h-3")[:4] == ("us-house", 101, 2, 3)
+
+
 def test_a_senate_vote_before_1989_is_loaded(people, site, tmp_path):
     assert load(people, site, tmp_path, 95, "senate") == {"roll calls": 1}
 
