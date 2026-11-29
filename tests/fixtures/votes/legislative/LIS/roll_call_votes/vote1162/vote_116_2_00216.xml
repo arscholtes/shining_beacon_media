@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><roll_call_vote> 
+  <congress>116</congress>
+  <session>2</session>
+  <congress_year>2020</congress_year>
+  <vote_number>216</vote_number>
+  <vote_date>October 23, 2020,  01:03 PM</vote_date>
+  <modify_date>October 23, 2020,  03:52 PM</modify_date>
+  <vote_question_text>On the Motion (Motion to Open the Doors)</vote_question_text>
+  <vote_document_text>A bill to amend the Health Insurance Portability and Accountability Act.</vote_document_text>
+  <vote_result_text>Motion Agreed to (0-0)</vote_result_text>
+  <question>On the Motion</question>
+  <vote_title>Motion to Open the Doors</vote_title>
+  <majority_requirement>1/2</majority_requirement>
+  <vote_result>Motion Agreed to</vote_result>
+  <document>
+    <document_congress>116</document_congress>
+    <document_type>S.</document_type>
+    <document_number>4675</document_number>
+    <document_name>S. 4675</document_name>
+    <document_title>A bill to amend the Health Insurance Portability and Accountability Act.</document_title>
+    <document_short_title>Protect Act</document_short_title>
+  </document>
+  <amendment>
+    <amendment_number/>
+    <amendment_to_amendment_number/>
+    <amendment_to_amendment_to_amendment_number/>
+    <amendment_to_document_number/>
+    <amendment_to_document_short_title/>
+    <amendment_purpose>No Statement of Purpose on File.</amendment_purpose>
+  </amendment>
+  <count>
+    <yeas>0</yeas>
+    <nays>0</nays>
+    <present/>
+    <absent/>
+  </count>
+  <tie_breaker>
+    <by_whom/>
+    <tie_breaker_vote/>
+  </tie_breaker>
+  <members>
+    <member>
+      <member_full>Senator (R-IN)</member_full>
+      <last_name>Senator</last_name>
+      <first_name>Sam</first_name>
+      <party>R</party>
+      <state>IN</state>
+      <vote_cast>Not Voting</vote_cast>
+      <lis_member_id>S900</lis_member_id>
+    </member>
+  </members>
+</roll_call_vote>

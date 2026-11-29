@@ -59,6 +59,14 @@ def test_vote_participation_counts_every_answer_but_not_voting(people):
     assert rows == [("D1", "us-house", 119, 4, 2, 50.0), ("R1", "us-house", 119, 4, 3, 75.0)]
 
 
+def test_vote_participation_does_not_count_a_paired_or_announced_position_as_answering(people):
+    member(people, "R1", "Republican")
+    for n, option in enumerate(("Paired Yea", "Paired Nay", "Announced Yea", "Announced Nay", "Yea"), start=1):
+        vote(people, f"v{n}", f"2025-02-0{n}", {"R1": option})
+    rows = people.execute("SELECT person_id, roll_calls, answered FROM vote_participation").fetchall()
+    assert rows == [("R1", 5, 1)]
+
+
 IN_1 = "ocd-division/country:us/state:in/cd:1"
 
 

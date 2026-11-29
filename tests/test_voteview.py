@@ -54,10 +54,10 @@ def test_members_are_found_by_our_icpsr_id_or_by_voteviews_bioguide_id(people, s
     assert positions(people, "us-95-h-v2") == [("H000001", "Nay"), ("R000001", "Not Voting"), ("S000001", "Yea")]
 
 
-def test_paired_and_announced_votes_are_stored_as_not_voting(people, site, tmp_path):
+def test_paired_and_announced_votes_keep_their_own_words_and_count_as_not_voting(people, site, tmp_path):
     load(people, site, tmp_path, 95, "house")
 
-    assert positions(people, "us-95-h-v9") == [("H000001", "Present"), ("R000001", "Not Voting"), ("S000001", "Not Voting")]
+    assert positions(people, "us-95-h-v9") == [("H000001", "Present"), ("R000001", "Paired Nay"), ("S000001", "Paired Yea")]
     assert event(people, "us-95-h-v9")[9:13] == (0, 0, 1, 2)
 
 
@@ -111,15 +111,29 @@ def test_an_icpsr_id_and_a_bioguide_id_naming_different_people_fail_the_load(peo
     assert people.execute("SELECT count(*) FROM vote_event").fetchone()[0] == 0
 
 
-def test_a_voter_we_hold_no_person_for_fails_the_load_before_anything_is_written(people, site, tmp_path):
+def test_a_voter_we_hold_no_person_for_is_kept_as_voteview_lists_them(people, site, tmp_path):
     path = site[0] / "static/data/out/members/H095_members.csv"
-    path.write_text(path.read_text().replace('"REPRESENTATIVE, Rita",R000001', '"REPRESENTATIVE, Rita",Z999999'))
-    assert "Z999999" in path.read_text()
+    path.write_text(path.read_text().replace('"REPRESENTATIVE, Rita",R000001', '"REPRESENTATIVE, Rita",'))
+    assert '"REPRESENTATIVE, Rita",,' in path.read_text()
 
-    with pytest.raises(ValueError, match="icpsr 49003.*Z999999"):
-        load(people, site, tmp_path, 95, "house")
-    people.rollback()
-    assert people.execute("SELECT count(*) FROM vote_event").fetchone()[0] == 0
+    assert load(people, site, tmp_path, 95, "house") == {"roll calls": 2}
+
+    rows = people.execute("SELECT vote_event_id, scheme, value, name, party, state, option FROM vote_listed_voter ORDER BY 1").fetchall()
+    assert rows == [("us-95-h-v2", "icpsr", "49003", "REPRESENTATIVE, Rita", None, "IN", "Not Voting"),
+                    ("us-95-h-v9", "icpsr", "49003", "REPRESENTATIVE, Rita", None, "IN", "Paired Nay")]
+    assert event(people, "us-95-h-v2")[9:13] == (1, 1, 0, 1)
+
+
+def test_voteviews_own_counts_that_differ_from_its_rows_are_kept_beside_them(people, site, tmp_path):
+    path = site[0] / "static/data/out/rollcalls/H095_rollcalls.csv"
+    path.write_text(path.read_text().replace("95,House,2,1977-01-04,,,,1,1,", "95,House,2,1977-01-04,,,,2,1,"))
+    assert "95,House,2,1977-01-04,,,,2,1," in path.read_text()
+
+    load(people, site, tmp_path, 95, "house")
+
+    stated = lambda vote_id: people.execute("SELECT stated_totals FROM vote_event WHERE id = %s", (vote_id,)).fetchone()[0]
+    assert stated("us-95-h-v2") == {"yea": 2, "nay": 1} and event(people, "us-95-h-v2")[9:11] == (1, 1)
+    assert stated("us-95-h-v9") is None
 
 
 def test_a_second_run_downloads_nothing_and_writes_nothing(people, site, tmp_path):
