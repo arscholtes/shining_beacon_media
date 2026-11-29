@@ -57,11 +57,12 @@ def _not_there(error):
 
 
 def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, govinfo_url=govinfo_bills.GOVINFO,
-        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, voteview_url=voteview.VOTEVIEW, delay=1.0):
+        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, voteview_url=voteview.VOTEVIEW, delay=1.0, senate_delay=roll_calls.SENATE_DELAY):
     """Loads the parts of Congresses `newest` down to `oldest` until `clock()` reaches `until`.
 
     Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now,
     "new": the parts in "failed" that were not already failing with the same error when the run began}.
+    delay: seconds between requests to the Clerk; senate_delay: the same for the Senate.
     Raises the error of a request that got no answer, or that the server could not serve: the next run tries again.
     """
     record = _record(record_path)
@@ -79,7 +80,7 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
                 voteview.load(con, archive, congress, kind.split()[1], base_url=voteview_url, until=until, clock=clock)
             else:
                 roll_calls.load(con, archive, congress, session, house_url, senate_url, delay,
-                                chambers=(kind,), until=until, clock=clock)
+                                chambers=(kind,), until=until, clock=clock, senate_delay=senate_delay)
             con.commit()
         except urllib.error.HTTPError as error:
             if not _not_there(error):
