@@ -31,9 +31,10 @@ describe("a link on the site", () => {
 
 describe("a page that is not built yet", () => {
   test("is named for what it will be", () => {
-    expect(plannedPage("/floor")).toEqual({ title: "The Floor" });
-    expect(plannedPage("/bills/us-119-hr-1")).toEqual({ title: "Bill" });
-    expect(plannedPage("/votes/us-119-1-h-31")).toEqual({ title: "Roll call" });
+    // pages outside the legislature, which is being built
+    expect(plannedPage("/white-house")).toEqual({ title: "White House" });
+    expect(plannedPage("/courts/cases/22-451")).toEqual({ title: "Case" });
+    expect(plannedPage("/wiki")).toEqual({ title: "Congressional Wiki" });
   });
 
   test("is not offered for an address the site map does not have", () => {
