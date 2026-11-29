@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Libre_Caslon_Display, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
+import { Footer } from "../components/Footer.tsx";
+import { Header } from "../components/Header.tsx";
 import "./globals.css";
 
 const display = Libre_Caslon_Display({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -14,11 +16,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body>
-        <header className="masthead">
-          <span className="wordmark">Shining Beacon</span>
-          <span className="motto">MEDIA · E PLURIBUS UNUM</span>
-        </header>
+        <Header />
         <main>{children}</main>
+        <Footer />
       </body>
     </html>
   );

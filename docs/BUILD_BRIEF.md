@@ -23,12 +23,13 @@ Each artboard on the canvas is one screen or one reusable component. Link any ar
 ## 2. Site map (route → artboard)
 | Route | Artboard | Notes |
 |---|---|---|
-| `/` (signed out) | Main | ticker, top story, Vote Board, Article I §5 band, coverage by body, Yea or Nay band, Legislature 101, ZIP lookup, NutriDex ad |
+| `/` (signed out) | Main | floor-status ticker (in Header), top story, the docket, three explainers, Article I §5 epigraph, latest entries, By branch directory, six shows, find your representatives, Wiki feature, sources |
 | `/` (signed in) | ForYou | reader's delegation strip, Everything/Federal/State/Local feed |
 | `/floor` | Legislature | chamber tabs (U.S. House, U.S. Senate, state chambers), **seat map = navigation**, list view option, color by party/vote/said≠voted, calendar, bill tracker |
 | `/floor` + seat click | MemberModal | near-full-screen modal; prev/next seat; stances; activity feed of EntryCards |
 | `/members/:id` | Profile | record table, stances over time, flips, coverage |
 | `/bills/:id` | Bill | progress, short version, said vs voted, every action, StatusTracker |
+| `/votes/:id` | (none yet) | one decided roll call; EntryCard vote cards link here |
 | `/votes/:id/preview` | VotePreview | live whip count vs threshold, undecided members |
 | `/committees/:id` | Committee | |
 | `/white-house` | Executive | veto watch, executive action tracker, nominations pipeline |
@@ -49,6 +50,7 @@ Each artboard on the canvas is one screen or one reusable component. Link any ar
 | `/my-reps` | MyReps | |
 | `/settings` | Settings | profile, **location → districts**, alerts matrix, follows, feed, privacy |
 | `/about` | About | mission, standards (draft), corrections log, funding, contact |
+| `/sources` · `/entries` | Sources · EntryTypes | sources and methods; every entry type |
 | mobile | Mobile, MobileFloor | bottom tabs; seat map + bottom-sheet member |
 
 ## 3. Shared components (build these first)
