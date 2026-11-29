@@ -1,15 +1,11 @@
 // The site map: which addresses have a page today, and which are designed but not built. docs/BUILD_BRIEF.md lists the artboard for each.
 
 // `:name` stands for one path segment, here and in PLANNED.
-const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id"];
+const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id", "/bills/:id", "/votes/:id", "/floor", "/committees/:id"];
 
 // `:name` stands for one path segment.
 const PLANNED: [pattern: string, title: string][] = [
-  ["/floor", "The Floor"],
-  ["/bills/:id", "Bill"],
-  ["/votes/:id", "Roll call"],
   ["/votes/:id/preview", "Vote preview"],
-  ["/committees/:id", "Committee"],
   ["/white-house", "White House"],
   ["/white-house/cabinet", "The Cabinet"],
   ["/white-house/actions/:id", "Executive action"],
@@ -55,4 +51,9 @@ export function plannedPage(href: string): { title: string } | null {
   const path = pathOf(href);
   const hit = MATCHERS.find((m) => m.test.test(path));
   return hit ? { title: hit.title } : null;
+}
+
+/** @return [string] a committee's address; an Open States id holds a slash, so the id is encoded as one path segment */
+export function committeeHref(id: string): string {
+  return `/committees/${encodeURIComponent(id)}`;
 }
