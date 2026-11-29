@@ -7,8 +7,9 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 |---|---|
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
-| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor` |
-| `positions.py` | Proposes, lists, approves and rejects stated positions |
+| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor`; or past Congresses, `history` |
+| `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
+| `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
 
 ## Rules
 
@@ -17,7 +18,10 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 - Every script is safe to run again at any time, because the scheduler will do exactly that.
 - Print what changed: counts per step and "changed rows". A run that changed nothing says so.
 - A failure exits non-zero with the error. Do not catch an error to keep a job green.
-- `collect.py` runs `events.detect` after loading, then commits once.
+- `collect.py history` is the one exception, and only for a failure already reported: a part that
+  fails again with the error it already had is printed and kept in its record, but does not exit
+  non-zero again. A part newly failing, or failing differently, does.
+- `collect.py` runs `events.detect` and `editorial.note_oddities` after loading, then commits once.
 - An editor's name comes from `SBM_EDITOR`. No script approves anything without one.
 - A new online source is a new choice in `collect.py`, not a new script. Add its command
   and its schedule to the README in the same change.

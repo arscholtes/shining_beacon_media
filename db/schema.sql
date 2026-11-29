@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS public_record.contact (
   person_id TEXT REFERENCES public_record.person(id), kind TEXT, value TEXT, note TEXT,
   UNIQUE NULLS NOT DISTINCT (person_id, kind, value, note)
 );
+-- The source that gave the contact. A build removes a contact its source no longer gives, and any with no source.
+ALTER TABLE public_record.contact ADD COLUMN IF NOT EXISTS source_id TEXT REFERENCES public_record.source(id);
 
 CREATE TABLE IF NOT EXISTS public_record.social_account (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -151,6 +153,7 @@ CREATE TABLE IF NOT EXISTS public_record.committee_membership (
   role TEXT, party TEXT, rank INTEGER, start_date TEXT, end_date TEXT,
   PRIMARY KEY (committee_id, person_id)
 );
+CREATE INDEX IF NOT EXISTS ix_committee_membership_person ON public_record.committee_membership(person_id);  -- a member's committees
 
 CREATE TABLE IF NOT EXISTS public_record.bill (
   id TEXT PRIMARY KEY,            -- 'us-120-hr-1234', 'in-2027-hb-1001'
@@ -161,9 +164,12 @@ CREATE TABLE IF NOT EXISTS public_record.bill (
   source_id TEXT REFERENCES public_record.source(id)
 );
 ALTER TABLE public_record.bill DROP COLUMN IF EXISTS status_step;
+CREATE INDEX IF NOT EXISTS ix_bill_sponsor ON public_record.bill(sponsor_id);                    -- a member's bills
+CREATE INDEX IF NOT EXISTS ix_bill_session ON public_record.bill(session, introduced);          -- a Congress's bills, newest first
 CREATE TABLE IF NOT EXISTS public_record.bill_cosponsor (bill_id TEXT REFERENCES public_record.bill(id), person_id TEXT REFERENCES public_record.person(id), date TEXT, withdrawn TEXT);
 ALTER TABLE public_record.bill_cosponsor ADD COLUMN IF NOT EXISTS original BOOLEAN;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_cosponsor ON public_record.bill_cosponsor(bill_id, person_id);
+CREATE INDEX IF NOT EXISTS ix_bill_cosponsor_person ON public_record.bill_cosponsor(person_id);  -- a member's cosponsorships
 CREATE TABLE IF NOT EXISTS public_record.bill_action (bill_id TEXT REFERENCES public_record.bill(id), date TEXT, actor TEXT, description TEXT, classification TEXT);
 ALTER TABLE public_record.bill_action
   ADD COLUMN IF NOT EXISTS action_key TEXT,       -- hash of the action's fields; the source gives actions no id
@@ -183,11 +189,27 @@ ALTER TABLE public_record.vote_event
   ADD COLUMN IF NOT EXISTS time TEXT,             -- HH:MM, Eastern
   ADD COLUMN IF NOT EXISTS vote_type TEXT,        -- House only, e.g. '2/3 YEA-AND-NAY'
   ADD COLUMN IF NOT EXISTS url TEXT;
+-- When a source's own totals differ from its member rows, both are kept: yea, nay, present and not_voting count the rows,
+-- and stated_totals holds the source's totals as it states them. Empty when they agree.
+ALTER TABLE public_record.vote_event
+  ADD COLUMN IF NOT EXISTS stated_totals JSONB,
+  ADD COLUMN IF NOT EXISTS source_note TEXT;      -- the source's own words about the vote, e.g. that its data is unavailable
 CREATE INDEX IF NOT EXISTS ix_vote_event_bill ON public_record.vote_event(bill_id);
+CREATE INDEX IF NOT EXISTS ix_vote_event_body_date ON public_record.vote_event(body_id, date);  -- a chamber's latest votes
+CREATE INDEX IF NOT EXISTS ix_vote_event_congress ON public_record.vote_event(congress, body_id, session);  -- a Congress's votes; what a loader holds
+-- A voter a source lists whom we hold no person for, kept as the source prints them so the vote stays whole.
+CREATE TABLE IF NOT EXISTS public_record.vote_listed_voter (
+  vote_event_id TEXT NOT NULL REFERENCES public_record.vote_event(id),
+  scheme TEXT NOT NULL, value TEXT NOT NULL,      -- the source's id for them: 'bioguide', 'lis' or 'icpsr', and the id
+  name TEXT, party TEXT, state TEXT, option TEXT,
+  PRIMARY KEY (vote_event_id, scheme, value)
+);
 CREATE TABLE IF NOT EXISTS public_record.vote_position (
   vote_event_id TEXT REFERENCES public_record.vote_event(id), person_id TEXT REFERENCES public_record.person(id), option TEXT,
   PRIMARY KEY (vote_event_id, person_id)
 );
+-- A member's votes. The key leads with the vote, so without this a member's record reads all 25 million rows.
+CREATE INDEX IF NOT EXISTS ix_vote_position_person ON public_record.vote_position(person_id);
 
 CREATE TABLE IF NOT EXISTS public_record.executive_action (
   id TEXT PRIMARY KEY, kind TEXT, number TEXT, title TEXT, president_id TEXT REFERENCES public_record.person(id),
@@ -268,11 +290,34 @@ FROM (
   GROUP BY b.id
 ) steps;
 
--- How often a member's yea or nay matched the side most of their party took. A vote counts only
--- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats
--- only: an independent has no party side to compare with.
-CREATE OR REPLACE VIEW public_record.votes_with_party AS
-WITH cast_vote AS (
+-- For each roll call, whether each Republican and Democrat voted with the side most of their party took. A member's party
+-- comes from their term in that chamber on the vote's date. Yea and Aye are yea; Nay and No are nay. A row exists only
+-- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats only: an independent
+-- has no party side to compare with. Each party's side comes from party_side, below.
+-- Kept, one row per roll call and party: the side most of the party took (yea, nay, or none when evenly split). Working it
+-- out reads every member vote, about 29 s over the whole record, so Postgres stores the result. sbm_data.db.refresh_judgments
+-- refreshes it after any load that writes votes or terms; until then a new vote is missing from party_line_vote, never wrong.
+-- It is dropped and made again whenever this file changes, so its rule is always the one written here.
+DROP MATERIALIZED VIEW IF EXISTS public_record.party_side CASCADE;
+CREATE MATERIALIZED VIEW public_record.party_side AS
+SELECT vote_event_id, party,
+       CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
+            WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
+FROM (
+  SELECT vp.vote_event_id, t.party,
+         CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
+  FROM public_record.vote_event ve
+  JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+  JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
+                           AND t.start_date <= ve.date AND ve.date < t.end_date
+  WHERE t.party IN ('Republican', 'Democrat')
+) cast_vote
+GROUP BY vote_event_id, party;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_party_side ON public_record.party_side(vote_event_id, party);  -- also what a refresh that does not block readers needs
+
+CREATE OR REPLACE VIEW public_record.party_line_vote AS
+SELECT c.vote_event_id, c.congress, c.person_id, c.party, c.side, p.side AS party_side, c.side = p.side AS with_party
+FROM (
   SELECT ve.id AS vote_event_id, ve.congress, vp.person_id, t.party,
          CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
   FROM public_record.vote_event ve
@@ -280,18 +325,63 @@ WITH cast_vote AS (
   JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
                            AND t.start_date <= ve.date AND ve.date < t.end_date
   WHERE t.party IN ('Republican', 'Democrat')
-), party_side AS (
-  SELECT vote_event_id, party,
-         CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
-              WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
-  FROM cast_vote GROUP BY vote_event_id, party
+) c
+JOIN public_record.party_side p USING (vote_event_id, party)
+WHERE c.side IS NOT NULL AND p.side IS NOT NULL;
+
+-- How often a member voted with their party in a Congress: the rows of party_line_vote, counted.
+CREATE OR REPLACE VIEW public_record.votes_with_party AS
+SELECT person_id, congress, count(*)::int AS votes_counted,
+       (count(*) FILTER (WHERE with_party))::int AS with_party,
+       round(100.0 * count(*) FILTER (WHERE with_party) / count(*), 1)::float AS percent
+FROM public_record.party_line_vote
+GROUP BY person_id, congress;
+
+-- How many of a chamber's roll calls in a Congress a member answered. A roll call counts for a member when it lists
+-- them: the House Clerk and the Senate list every member sitting that day, with Not Voting for those who did not answer.
+-- Every answer but Not Voting counts as answered: Yea, Aye, Nay, No, Present, and a candidate's name in an election for
+-- Speaker. A paired or announced position (Voteview's Paired Yea, Paired Nay, Announced Yea, Announced Nay) is a member
+-- who did not vote, and the chambers counted them as not voting, so it is not an answer.
+CREATE OR REPLACE VIEW public_record.vote_participation AS
+SELECT vp.person_id, ve.body_id, ve.congress, count(*)::int AS roll_calls,
+       (count(*) FILTER (WHERE vp.option NOT IN ('Not Voting', 'Paired Yea', 'Paired Nay', 'Announced Yea', 'Announced Nay')))::int AS answered,
+       round(100.0 * count(*) FILTER (WHERE vp.option NOT IN ('Not Voting', 'Paired Yea', 'Paired Nay', 'Announced Yea', 'Announced Nay'))
+             / count(*), 1)::float AS percent
+FROM public_record.vote_event ve
+JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+GROUP BY vp.person_id, ve.body_id, ve.congress;
+
+-- One row per sitting member of the House or Senate.
+-- serving_since: the start of their unbroken run of terms in that chamber. A term starting more than 31 days after the one
+--   before it ended begins a new run; the legislator files often start a term the day after the last one ended, or on the
+--   first day of a session, and those small gaps are not breaks in service.
+-- next_election: the year of the November before the term ends.
+-- next_result: decided once that election's results are in, meaning some term in the chamber starts on the day this one
+--   ends. 'reelected' when the member holds that next term; 'leaving' when someone else holds this seat next; otherwise
+--   'uncalled'. Empty before results are in, and for delegates and the Resident Commissioner, whose races the
+--   congress-watch roster does not cover.
+CREATE OR REPLACE VIEW public_record.member_service AS
+WITH chamber_term AS (
+  SELECT person_id, body_id, start_date,
+         start_date::date - lag(end_date::date) OVER (PARTITION BY person_id, body_id ORDER BY start_date) AS gap_days
+  FROM public_record.term
+  WHERE body_id IN ('us-house', 'us-senate') AND status <> 'elect'
 )
-SELECT c.person_id, c.congress, count(*)::int AS votes_counted,
-       (count(*) FILTER (WHERE c.side = p.side))::int AS with_party,
-       round(100.0 * count(*) FILTER (WHERE c.side = p.side) / count(*), 1)::float AS percent
-FROM cast_vote c JOIN party_side p USING (vote_event_id, party)
-WHERE c.side IS NOT NULL AND p.side IS NOT NULL
-GROUP BY c.person_id, c.congress;
+SELECT c.person_id, c.body_id, c.office, c.jurisdiction_id,
+       (SELECT max(r.start_date) FROM chamber_term r
+        WHERE r.person_id = c.person_id AND r.body_id = c.body_id AND r.start_date <= c.start_date
+          AND (r.gap_days IS NULL OR r.gap_days > 31)) AS serving_since,
+       c.end_date AS term_ends,
+       extract(year FROM c.end_date::date - interval '2 months')::int AS next_election,
+       CASE WHEN c.office NOT IN ('Representative', 'Senator')
+              OR NOT EXISTS (SELECT 1 FROM public_record.term n WHERE n.body_id = c.body_id AND n.start_date = c.end_date) THEN NULL
+            WHEN EXISTS (SELECT 1 FROM public_record.term n
+                         WHERE n.person_id = c.person_id AND n.body_id = c.body_id AND n.start_date = c.end_date) THEN 'reelected'
+            WHEN EXISTS (SELECT 1 FROM public_record.term n
+                         WHERE n.body_id = c.body_id AND n.jurisdiction_id = c.jurisdiction_id AND n.start_date = c.end_date) THEN 'leaving'
+            ELSE 'uncalled' END AS next_result
+FROM public_record.term c
+WHERE c.status = 'current' AND c.body_id IN ('us-house', 'us-senate');
 
 -- ── editorial ───────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS editorial.stated_position (     -- the "said" half of said ≠ voted
@@ -318,6 +408,9 @@ CREATE TABLE IF NOT EXISTS editorial.review_item (
   decided_by TEXT, decided_at TIMESTAMPTZ, decision_note TEXT,
   CHECK (status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL))
 );
+-- A source oddity (kind 'source_oddity') carries a fixed key, e.g. 'totals_differ:us-108-1-h-2', so it is noted once.
+ALTER TABLE editorial.review_item ADD COLUMN IF NOT EXISTS key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_review_item_key ON editorial.review_item(key);
 ALTER TABLE editorial.stated_position
   DROP COLUMN IF EXISTS verified_by,
   ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'passage',  -- passage | cloture | amendment | nomination
@@ -429,4 +522,6 @@ CREATE TABLE IF NOT EXISTS editorial.event (
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_event_entity ON editorial.event(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS ix_event_occurred ON editorial.event(occurred_at);                  -- the feed, newest first
+CREATE INDEX IF NOT EXISTS ix_event_type_occurred ON editorial.event(event_type, occurred_at);  -- the feed of one kind, newest first
 

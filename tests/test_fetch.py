@@ -120,3 +120,30 @@ def test_identical_bytes_from_a_server_with_no_change_headers_count_as_unchanged
     assert first.changed and not second.changed and second.id == first.id
     assert third.changed and third.id != first.id
     assert [row[1] for row in log(con)] == [200, 200, 200]
+
+
+class _RecordsAgent(__import__("http.server").server.SimpleHTTPRequestHandler):
+    """Serves files and keeps the User-Agent of every request in `agents`."""
+    agents = []
+
+    def do_GET(self):
+        self.agents.append(self.headers["User-Agent"])
+        super().do_GET()
+
+
+def test_every_request_names_the_project_and_links_its_website(con, source, tmp_path):
+    import functools, http.server, threading
+
+    from sbm_data.fetch import fetch
+
+    served = tmp_path / "served"
+    served.mkdir()
+    (served / "list.xml").write_bytes(b"<votes/>")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_RecordsAgent, directory=str(served)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        fetch(con, source, f"http://127.0.0.1:{server.server_port}/list.xml", tmp_path / "archive")
+    finally:
+        server.shutdown()
+
+    assert _RecordsAgent.agents == ["civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"]

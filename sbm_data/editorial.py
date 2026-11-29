@@ -1,5 +1,6 @@
-"""What Shining Beacon's own people write: proposals awaiting review, approved stated positions, corrections.
-Nothing a tool or an agent proposes is published until a named reviewer approves it."""
+"""What Shining Beacon's own people write: proposals awaiting review, approved stated positions, corrections, and notes
+on odd parts of the record for a person to close. Nothing a tool or an agent proposes is published until a named reviewer
+approves it."""
 from datetime import date
 
 from psycopg.types.json import Jsonb
@@ -10,6 +11,30 @@ from .fetch import fetch
 SOURCE = "editorial-sources"
 POSITIONS = ("yea", "nay", "leaning_yea", "leaning_nay", "undecided")
 SCOPES = ("passage", "cloture", "amendment", "nomination")
+SAVED_COPY = "(SELECT max(f.id) FROM public_record.fetch_log f WHERE f.url = ve.url AND f.status = 200)"  # our copy of a vote's file
+# Each rule finds one kind of oddity the loaders keep as published, and selects (key, source_url, source_fetch_id, proposed)
+# for one note. The key never changes for the same oddity, so finding it again notes nothing new.
+ODDITIES = {
+    "totals_differ": f"""SELECT 'totals_differ:' || ve.id, ve.url, {SAVED_COPY},
+        jsonb_build_object('what', 'The file''s own totals differ from its member rows. Both are kept: the rows in the totals columns, the file''s in stated_totals.',
+                           'vote_event_id', ve.id, 'stated_totals', ve.stated_totals)
+        FROM public_record.vote_event ve WHERE ve.stated_totals IS NOT NULL AND ve.source_id <> 'voteview'""",
+    # One Voteview file holds a whole Congress and chamber, so its differing counts are one note.
+    "voteview_counts_differ": """SELECT 'voteview_counts_differ:' || ve.congress || ':' || ve.body_id, min(ve.url), NULL::bigint,
+        jsonb_build_object('what', 'Voteview''s own yea and nay counts differ from its member rows on these roll calls. Both are kept.',
+                           'congress', ve.congress, 'body_id', ve.body_id, 'vote_event_ids', jsonb_agg(ve.id ORDER BY ve.id))
+        FROM public_record.vote_event ve WHERE ve.stated_totals IS NOT NULL AND ve.source_id = 'voteview'
+        GROUP BY ve.congress, ve.body_id""",
+    "listed_voter": """SELECT 'listed_voter:' || lv.scheme || ':' || lv.value, NULL, NULL::bigint,
+        jsonb_build_object('what', 'A source lists a voter we hold no person for. They are kept as listed.',
+                           'scheme', lv.scheme, 'value', lv.value, 'name', min(lv.name), 'state', min(lv.state),
+                           'vote_event_ids', jsonb_agg(lv.vote_event_id ORDER BY lv.vote_event_id))
+        FROM public_record.vote_listed_voter lv GROUP BY lv.scheme, lv.value""",
+    "source_note": f"""SELECT 'source_note:' || ve.id, ve.url, {SAVED_COPY},
+        jsonb_build_object('what', 'The source says this about its own data. The vote is kept with the note.',
+                           'vote_event_id', ve.id, 'note', ve.source_note)
+        FROM public_record.vote_event ve WHERE ve.source_note IS NOT NULL""",
+}
 
 
 def propose_position(con, archive_dir, proposed, source_url, created_by):
@@ -35,20 +60,22 @@ def propose_position(con, archive_dir, proposed, source_url, created_by):
     return item
 
 
-def _decide(con, item_id, status, reviewer, note=None):
+def _decide(con, item_id, status, reviewer, note=None, kind=None):
     if not reviewer:
         raise ValueError("a decision needs a named reviewer")
-    row = con.execute("SELECT status, source_url, source_fetch_id, proposed FROM review_item WHERE id = %s FOR UPDATE", (item_id,)).fetchone()
+    row = con.execute("SELECT status, source_url, source_fetch_id, proposed, kind FROM review_item WHERE id = %s FOR UPDATE", (item_id,)).fetchone()
+    if kind and row[4] != kind:
+        raise ValueError(f"review item {item_id} is a {row[4]}, not a {kind}")
     if row[0] != "pending":
         raise ValueError(f"review item {item_id} is already {row[0]}")
     con.execute("UPDATE review_item SET status = %s, decided_by = %s, decided_at = now(), decision_note = %s WHERE id = %s",
                 (status, reviewer, note, item_id))
-    return row
+    return row[:4]
 
 
 def approve(con, item_id, reviewer):
     """Approve a queued stated position. Returns the id of the stated_position it becomes."""
-    _, source_url, source_fetch_id, p = _decide(con, item_id, "approved", reviewer)
+    _, source_url, source_fetch_id, p = _decide(con, item_id, "approved", reviewer, kind="stated_position")
     position = con.execute(
         """INSERT INTO stated_position (person_id, bill_id, position, stated_at, quote, scope, source_kind,
                                         source_url, source_fetch_id, review_item_id)
@@ -62,6 +89,26 @@ def approve(con, item_id, reviewer):
 def reject(con, item_id, reviewer, note):
     """Reject a queued proposal, with the reason."""
     _decide(con, item_id, "rejected", reviewer, note)
+    con.commit()
+
+
+def note_oddities(con):
+    """Put every oddity the store now shows, and the queue does not yet hold, in the review queue. Returns {kind: new notes}."""
+    found = {}
+    for kind, select in ODDITIES.items():
+        new = con.execute(f"""INSERT INTO editorial.review_item (key, source_url, source_fetch_id, proposed, kind, created_by)
+                              SELECT k, u, f, p, 'source_oddity', 'collector' FROM ({select}) AS found (k, u, f, p)
+                              ON CONFLICT (key) DO NOTHING""").rowcount
+        if new:
+            found[kind] = new
+    return found
+
+
+def resolve(con, item_id, reviewer, note):
+    """Close a source oddity, saying what was done (kept as published, reported to the source, fixed by the source)."""
+    if not note:
+        raise ValueError("closing an oddity needs a note of what was done")
+    _decide(con, item_id, "approved", reviewer, note, kind="source_oddity")
     con.commit()
 
 

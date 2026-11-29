@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-USER_AGENT = "civic-data-collector/0.1"
+USER_AGENT = "civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"  # names the project, so a site can reach us
 SECRET = re.compile(r"(?i)\b(api_key|apikey|key|token)=[^&\s]+")
 
 

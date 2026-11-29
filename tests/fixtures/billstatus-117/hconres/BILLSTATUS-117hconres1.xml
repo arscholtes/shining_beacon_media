@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<billStatus>
+  <version>3.0.0</version>
+  <bill>
+    <number>1</number>
+    <updateDate>2023-01-11T13:43:44Z</updateDate>
+    <originChamber>House</originChamber>
+    <type>HCONRES</type>
+    <introducedDate>2021-01-04</introducedDate>
+    <congress>117</congress>
+    <actions>
+      <item>
+        <actionDate>2021-01-06</actionDate>
+        <sourceSystem>
+          <name>Senate</name>
+        </sourceSystem>
+        <text>Received in the Senate.</text>
+        <type>IntroReferral</type>
+      </item>
+      <item>
+        <actionDate>2021-01-04</actionDate>
+        <actionTime>16:54:03</actionTime>
+        <text>Passed/agreed to in House: On agreeing to the resolution Agreed to without objection.(text: CR H37)</text>
+        <type>Floor</type>
+        <actionCode>8000</actionCode>
+        <sourceSystem>
+          <code>9</code>
+          <name>Library of Congress</name>
+        </sourceSystem>
+      </item>
+      <item>
+        <actionDate>2021-01-04</actionDate>
+        <text>Introduced in House</text>
+        <type>IntroReferral</type>
+        <actionCode>1000</actionCode>
+        <sourceSystem>
+          <code>9</code>
+          <name>Library of Congress</name>
+        </sourceSystem>
+      </item>
+    </actions>
+    <sponsors>
+      <item><bioguideId>H000001</bioguideId><fullName>Rep. Housemember, Hal [R-IN-7]</fullName><isByRequest>N</isByRequest></item>
+    </sponsors>
+    <summaries>
+      <summary>
+        <versionCode>00</versionCode>
+        <actionDate>2021-01-04</actionDate>
+        <actionDesc>Introduced in House</actionDesc>
+        <updateDate>2021-01-08T11:49:40Z</updateDate>
+        <text><![CDATA[ <p>This concurrent resolution authorizes the Speaker of the House and the Majority Leader of the Senate to assemble the House and the Senate outside the District of Columbia whenever the public interest warrants it.</p>]]></text>
+      </summary>
+    </summaries>
+    <title>Regarding consent to assemble outside the seat of government.</title>
+    <titles>
+      <item>
+        <titleType>Display Title</titleType>
+        <title>Regarding consent to assemble outside the seat of government.</title>
+      </item>
+    </titles>
+    <latestAction>
+      <actionDate>2021-01-06</actionDate>
+      <text>Received in the Senate.</text>
+    </latestAction>
+  </bill>
+</billStatus>

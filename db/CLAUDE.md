@@ -26,13 +26,18 @@ So every statement must be safe to run again:
 - A natural key gets a unique index, because the loaders upsert on it.
 - A judgment (status, kind, flip, in session) is a view, with a comment above it saying in
   plain words how it decides. Change the rule there and nowhere else.
+- A judgment too slow to work out per request is a materialized view (`party_side`), listed in
+  `STORED_JUDGMENTS` in `sbm_data/db.py` with the tables it reads. It is dropped and made again
+  whenever this file changes, so its rule is always the one written here, and a load that writes
+  one of those tables refreshes it with `db.refresh_judgments`.
 - `reader` holds the least we can: districts and never street addresses, and no record of
   how a reader answered a poll.
 - Name no person in a table, column or comment.
 
 ## Before changing a view that decides something
 
-`editorial.said_not_voted`, `public_record.bill_status`, `public_record.vote_event_kind` and
-`public_record.votes_with_party` each have tests that state their rule
-(`tests/test_positions.py`, `tests/test_views.py`). Write the failing test for the new
-rule first.
+`editorial.said_not_voted`, `public_record.bill_status`, `public_record.vote_event_kind`,
+`public_record.party_line_vote` (and `votes_with_party`, which counts its rows),
+`public_record.vote_participation` and `public_record.member_service` each have tests that
+state their rule (`tests/test_positions.py`, `tests/test_views.py`). Write the failing test
+for the new rule first.

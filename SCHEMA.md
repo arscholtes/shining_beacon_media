@@ -23,21 +23,26 @@ so running the build again rewrites nothing that has not changed.
 | `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
-| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover | congress_legislators, congress_watch, openstates_people, federal_structure |
+| `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover. A person a source stops listing keeps their row and ids, and the build counts them. The one person row a build removes is a placeholder the roster made for a member-elect, once it finds them already held under another id. | congress_legislators, congress_watch, openstates_people, federal_structure |
 | `person_identifier` | scheme, value | Every id an outside source uses for a person: Bioguide, Senate (`lis`), GovTrack, FEC, ICPSR, Open States and others. The only place such an id is stored. | congress_legislators, congress_watch, openstates_people |
-| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office | same |
+| `term` | person, body, office, jurisdiction, district, start date, end date | One stint in an office. A member of Congress's party is spelled as the legislator files spell it (`Democrat`, `Republican`, `Independent`), members-elect included. A build removes a term its source no longer gives, with its `term_congress` rows; a corrected date is therefore one term, not two. | same |
 | `term_congress` | term, congress | Which Congresses a federal term overlapped | congress_legislators, congress_watch |
-| `contact` | person, kind, value, note | Office phone, website, address, email | congress_legislators, openstates_people |
-| `social_account` | person, platform, handle | Accounts we list for a person | congress_legislators, openstates_people |
+| `contact` | person, kind, value, note | Office phone, website, address, email, with the source that gave it. A build removes a contact its source no longer gives, and any contact no source gives. | congress_legislators, openstates_people |
+| `social_account` | person, platform, handle | Accounts we list for a person. A build removes an account its source no longer lists, unless a stored post points at it. | congress_legislators, openstates_people |
 | `social_post` | `id` (`platform:post_id`) | Posts from those accounts. A post its author deleted is removed. | not yet loaded |
-| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them | congress_legislators, openstates_people |
+| `committee`, `committee_membership` | `id`; committee, person | Committees and who sits on them. A build removes a seat the committee's source no longer lists. | congress_legislators, openstates_people |
 | `bill` | `id` (`us-119-hr-1`) | Federal bills and resolutions | govinfo_bills |
 | `bill_status` (view) | bill | How far a bill has got, in five steps, worked out from the action codes in its history. The only place this is decided. | — |
-| `votes_with_party` (view) | person, Congress | How often a member's yea or nay matched the side most of their party took. Republicans and Democrats only; votes where the party split evenly are left out. | — |
+| `party_line_vote` (view) | roll call, person | Whether a member's yea or nay matched the side most of their party took on one roll call. Republicans and Democrats only; votes where the party split evenly are left out. The one place a party-line vote is decided. Each party's side comes from `party_side`. | — |
+| `party_side` (materialized view) | roll call, party | The side most of each party took on each roll call: yea, nay, or none when evenly split. Stored because working it out reads every member vote (about 29 s); `sbm_data.db.refresh_judgments` refreshes it, without blocking readers, after any load that writes votes or terms. Until then a new vote is missing from `party_line_vote`, never shown with a wrong side. | — |
+| `votes_with_party` (view) | person, Congress | How often a member voted with their party: the rows of `party_line_vote`, counted. | — |
+| `vote_participation` (view) | person, chamber, Congress | How many of the roll calls that list a member they answered. Every answer but Not Voting counts, a candidate's name in an election for Speaker included; a paired or announced position (Paired Yea, Paired Nay, Announced Yea, Announced Nay) does not, since the chambers counted those members as not voting. | — |
+| `member_service` (view) | person, chamber | For each sitting member of Congress: the start of their unbroken service in that chamber (a gap of a month or less between terms is not a break), the year of their next election, and once its results are in, whether they were re-elected, are leaving, or the race is uncalled. Nothing is said of the result for delegates and the Resident Commissioner, whose races the roster does not cover. | — |
 | `bill_action` | bill, `action_key` (hash of the action's fields) | Each step in a bill's history, with the source's action code and the roll-call link when there was a recorded vote | govinfo_bills |
 | `bill_cosponsor` | bill, person | Cosponsors, with date, whether original, and withdrawal date | govinfo_bills |
-| `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) has no yea or nay totals. | roll_calls |
-| `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name | roll_calls |
+| `vote_event` | `id` (`us-119-1-h-31`: Congress, session, chamber, roll number; before 1989, `us-95-h-v2`: Congress, chamber, Voteview's number) | One roll call: question, the source's own result, totals, the bill it was on when it was on one. An election (the Speaker) from the chambers' files has no yea or nay totals. A vote from Voteview (`source_id` `voteview`) has its totals counted from its member rows, not the chamber's tally, and no result where Voteview has none. When a source's own totals differ from its member rows, `yea`, `nay`, `present` and `not_voting` count the rows and `stated_totals` keeps the source's totals as it states them; it is empty when they agree. `source_note` holds the source's own words about the vote, such as the Senate's "Vote data is unavailable due to secret session.", whose vote is kept with no totals and no member rows. | roll_calls, voteview |
+| `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name. Voteview's codes are stored in its own words: Yea, Nay, Present, Not Voting, Paired Yea, Announced Yea, Announced Nay, Paired Nay; totals count the paired and announced as not voting, as the chambers did. | roll_calls, voteview |
+| `vote_listed_voter` | vote, scheme, value | A voter a source lists whom we hold no person for, kept as printed (the source's id, name, party, state and answer), so the vote stays whole and its totals match the source's. No person is made up for them. | roll_calls, voteview |
 | `floor_day` | chamber, time convened | One sitting of the House or Senate: convened, adjourned (empty while sitting), next convening, whether that is pro forma | floor |
 | `floor_action` | chamber, the Clerk's action id | What happened on the House floor today, in the Clerk's words, with the bill when it names one | floor |
 | `schedule_item` | chamber, the House's item id | A measure the House listed for a week, with when it was added and removed. `gone_from_file` marks a removal the House gave no date for. | floor |
@@ -46,6 +51,12 @@ so running the build again rewrites nothing that has not changed.
 | `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
 | `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
 | `election`, `finance_summary` | `id`; none yet | Election dates; campaign money totals | not yet loaded |
+
+Indexes beyond each natural key serve the lookups the pages and loaders make, each leading with the column
+looked up: a member's votes (`vote_position.person_id`), bills, cosponsorships and committees; a chamber's
+latest votes and a Congress's votes; a Congress's newest bills; the feed newest first, all of it or one
+kind. `tests/test_indexes.py` lists them. Measured on the dev store (Nov. 29, 2026): a 19th-century
+member's newest 50 votes went from 4.2 s to 10 ms, a member's participation from 2.3 s to 16 ms.
 
 Raw downloads are kept under `data/archive/<source>/<host>/<path>`, latest copy only; `fetch_log`
 records the checksum of every copy that was ever fetched.
@@ -60,6 +71,12 @@ Known limits:
 - A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
   is not picked up.
 - Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.
+- From Voteview: before 1989 a vote has no question, result, session or chamber's roll number, and its
+  motion is Voteview's description from historical sources. Voteview leaves out quorum calls and
+  vacated votes, so the House's 1989–2002 record has none. It codes an election for Speaker as yea
+  and nay, and its description says which candidate each stands for. Its own yea and nay counts
+  equal the member rows except in the 103rd House (1993–94), whose rules let the delegates vote on
+  amendments; there they are kept in `stated_totals`.
 
 - A person's `id` is usually the first id we met them under (a Bioguide id, an ocd-person id,
   or a roster placeholder for a member-elect). It is not updated when they gain other ids.
@@ -82,7 +99,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when |
+| `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when Also the notes on odd parts of the record (kind `source_oddity`): each has a fixed `key`, such as `totals_differ:us-108-1-h-2`, so it is noted once, links the source file and our saved copy, and stays pending until a named person closes it with what was done. |
 | `stated_position` | `id` | What an official said they would do. Created only by approving a review item; carries the source link, our saved copy, and what kind of vote it is about |
 | `event` | `key` (`vote_result:us-119-1-h-31`) | The site's feed: a bill introduced, a bill became law, a roll call decided, a member voted against a stated position. Each real-world event is one row, with the source's date and when we first saw it. Written by `sbm_data/events.py`. |
 | `correction` | `id` | The public corrections log: what we had wrong, what is right, who recorded it |

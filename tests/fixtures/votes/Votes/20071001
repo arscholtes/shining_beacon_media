@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+   <meta charset="utf-8">
+   <title>Office of the Clerk, U.S. House of Representatives</title>
+</head>
+<body>
+         <div id="legislative-main-content" class="col-md-12 col-sm-12">
+            <div class="back-link">
+                     <a tabindex="0" href="">
+                        <span class="fa fa-chevron-left"></span>
+&nbsp;Back to Previous Page                     </a>
+            </div>
+            <section class="content" id="accordion">
+                  <div class="library-h1-wrap">
+                     <h1 id="pageDetail">
+                        Roll Call 1001
+ | Bill Number: <span tabindex="0" class="legisNum" aria-label="Roll call number 998, Bill Number H. Res. 1" hidden>H. Res. 1</span>                     </h1>
+                     <hr />
+                  <div style="text-align: right;"><a target="_blank" href="/evs/2007/roll1001.xml">XML View</a> | <a target="_blank" href="/evs/2007/roll1001">HTML View</a></div>
+                  <div class="panel library-panel">
+                     
+<div class="bottom-none detailPage role-call-vote">
+    <div class="row">
+            <div class="col-md-9 roll-call-first-col">
+                <div class="first-row heading" tabindex="0">
+
+                            Oct 24, 2007, 01:11 PM 
+                         | 
+110th Congress, 1st Session                </div>
+                    <p class="roll-call-first-row" tabindex="0" aria-label="Vote Question, On Agreeing to the Resolution"><label>Vote Question:</label> On Agreeing to the Resolution</p>
+                <p class="roll-call-description">
+                        <label tabindex="0" aria-label="Bill Title & Description, Example Rule"></label>Example Rule                </p>
+                    <p class="roll-call-description" tabindex="0" aria-label="Vote Type, RECORDED VOTE"><label>Vote Type:</label> Recorded Vote</p>
+                    <p class="roll-call-description" tabindex="0" aria-label="Status, Passed"><label>Status:</label> Passed</p>
+            </div>
+            <div class="col-md-3 roll-call-second-col">
+                <div class="first-row heading" tabindex="0">
+                    VOTES
+                </div>
+                                <div class="capitalize roll-call-starred">
+                                    <p tabindex="0" aria-label="Aye, 1">
+                                        <span class="roll-call-star">
+                                            
+                                        </span><label>Aye:</label> 1
+                                    </p>
+                                </div>
+                                <div class="capitalize">
+                                    <p tabindex="0" aria-label="No, 1"><label>No:</label> 1</p>
+                                </div>
+                                <div class="capitalize">
+                                    <p tabindex="0" aria-label="present, 0"><label>present:</label> 0</p>
+                                </div>
+                                <div class="capitalize">
+                                    <p tabindex="0" aria-label="not voting, 0"><label>not voting:</label> 0</p>
+                                </div>
+                <div class="capitalize" id="proxyvote" style="visibility:hidden">
+                    <p tabindex="0" aria-label="Remote Voting by Proxy"><label><a id="proxyurl" href="" target="_blank">Remote Voting by Proxy</a></label></p>
+                </div>
+            </div>
+       
+    </div>
+</div>
+
+<div class="all-votes">
+   <div class="table-responsive">
+      <table data-limit="10" data-ordering="true" data-searching="false" class="allvotes-table library-table table no-footer table-striped load-more-paging">
+         <caption class="sr-only">All votes</caption>
+         <thead>
+            <tr>
+               <th scope="col" style="width:30%;">Representative</th>
+               <th scope="col" style="width:25%;">Party</th>
+               <th scope="col" style="width:30%;">State</th>
+               <th scope="col" style="width:15%;">Vote</th>
+            </tr>
+         </thead>
+         <tbody id="member-votes">
+                  <tr>
+                     <td data-label="member">
+                              <a href="http://bioguide.congress.gov/scripts/biodisplay.pl?index=H000001" title="View Profile" target="_blank" class="library-link" tabindex="0" aria-label="Representative Housemember of Republican from Indiana Voted Aye">Housemember</a>
+                     </td>
+                     <td data-label="member" hidden>Housemember</td>
+                     <td data-label="party">Republican</td>
+                     <td data-label="state" class="hidden-sm hidden-xs">Indiana</td>
+                     <td data-label="state" class="visible-sm visible-xs">IN</td>
+                     <td data-label="vote">Aye</td>
+                  </tr>
+                  <tr>
+                     <td data-label="member">
+                              <a href="http://bioguide.congress.gov/scripts/biodisplay.pl?index=R000001" title="View Profile" target="_blank" class="library-link" tabindex="0" aria-label="Representative Representative of Democratic from Indiana Voted No">Representative</a>
+                     </td>
+                     <td data-label="member" hidden>Representative</td>
+                     <td data-label="party">Democratic</td>
+                     <td data-label="state" class="hidden-sm hidden-xs">Indiana</td>
+                     <td data-label="state" class="visible-sm visible-xs">IN</td>
+                     <td data-label="vote">No</td>
+                  </tr>
+               <tr class="odd" tabindex="0">
+                  <td id="nomatch" style="display:none;" colspan="4" class="text-center">No data found</td>
+               </tr>
+         </tbody>
+      </table>
+   </div>
+</div>
+                  </div>
+            </section>
+         </div>
+</body>
+</html>
