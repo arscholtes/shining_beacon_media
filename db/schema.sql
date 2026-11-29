@@ -208,8 +208,11 @@ CREATE TABLE IF NOT EXISTS public_record.vote_position (
   vote_event_id TEXT REFERENCES public_record.vote_event(id), person_id TEXT REFERENCES public_record.person(id), option TEXT,
   PRIMARY KEY (vote_event_id, person_id)
 );
--- A member's votes. The key leads with the vote, so without this a member's record reads all 25 million rows.
-CREATE INDEX IF NOT EXISTS ix_vote_position_person ON public_record.vote_position(person_id);
+-- A member's votes and answers, read from the index alone. The key leads with the vote, and the table is stored in
+-- roll-call order, so without the roll call and the answer held here a member's record visits a page per vote.
+CREATE INDEX IF NOT EXISTS ix_vote_position_person_vote ON public_record.vote_position(person_id, vote_event_id) INCLUDE (option);
+-- The person-only index it replaces: every lookup that one served, this one serves.
+DROP INDEX IF EXISTS public_record.ix_vote_position_person;
 
 CREATE TABLE IF NOT EXISTS public_record.executive_action (
   id TEXT PRIMARY KEY, kind TEXT, number TEXT, title TEXT, president_id TEXT REFERENCES public_record.person(id),

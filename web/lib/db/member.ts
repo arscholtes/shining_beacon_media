@@ -80,28 +80,37 @@ export async function memberNumbers(id: string, q: Sql = sql): Promise<MemberNum
 export async function votingRecord(
   id: string, { filter, page, limit }: { filter: RecordFilter; page: number; limit: number }, q: Sql = sql,
 ): Promise<{ rows: RecordRow[]; hasMore: boolean }> {
-  // Their own votes are gathered first (at most some thousands): left to itself, Postgres walks every roll call from the
-  // newest back looking for them, which for a member of the 1840s took 3.3 s.
+  // Their own votes are gathered first, from ix_vote_position_person_vote alone: left to itself, Postgres walks every
+  // roll call from the newest back looking for them, which for a member of the 1840s took 3.3 s. The page is chosen
+  // before the views judge each row, because judging all of a long record (18,558 votes) first took 2.7-4.0 s; a
+  // filter on a judgment still has to judge every vote to know which are on the page.
   const rows = await q<RecordRow[]>`
     with theirs as materialized (
       select vote_event_id, person_id, option from public_record.vote_position where person_id = ${id}
+    ),
+    chosen as materialized (
+      select vp.vote_event_id, vp.person_id, vp.option
+      from theirs vp
+      join public_record.vote_event ve on ve.id = vp.vote_event_id
+      where (${filter} = 'all'
+             or (${filter} = 'broke' and exists (select 1 from public_record.party_line_vote plv
+                                                 where plv.vote_event_id = vp.vote_event_id and plv.person_id = vp.person_id and not plv.with_party))
+             or (${filter} = 'flip' and exists (select 1 from editorial.said_not_voted s
+                                                where s.person_id = vp.person_id and s.vote_event_id = vp.vote_event_id)))
+      order by ve.date desc nulls last, ve.time desc nulls last, ve.roll_number desc nulls last, ve.id desc
+      limit ${limit + 1} offset ${(page - 1) * limit}
     )
     select ve.id as "voteId", ve.date, ve.question,
            case when b.id is null then null else json_build_object('id', b.id, 'identifier', b.identifier) end as bill,
-           vp.option, ve.result,
-           coalesce(not plv.with_party, false) as "brokeWithParty",
-           exists (select 1 from editorial.said_not_voted s where s.person_id = vp.person_id and s.vote_event_id = ve.id)
+           c.option, ve.result,
+           exists (select 1 from public_record.party_line_vote plv
+                   where plv.vote_event_id = c.vote_event_id and plv.person_id = c.person_id and not plv.with_party) as "brokeWithParty",
+           exists (select 1 from editorial.said_not_voted s where s.person_id = c.person_id and s.vote_event_id = c.vote_event_id)
              as "saidNotVoted",
            ve.source_id as "sourceId"
-    from theirs vp
-    join public_record.vote_event ve on ve.id = vp.vote_event_id
+    from chosen c
+    join public_record.vote_event ve on ve.id = c.vote_event_id
     left join public_record.bill b on b.id = ve.bill_id
-    left join public_record.party_line_vote plv on plv.vote_event_id = ve.id and plv.person_id = vp.person_id
-    where (${filter} = 'all'
-           or (${filter} = 'broke' and plv.with_party = false)
-           or (${filter} = 'flip' and exists (select 1 from editorial.said_not_voted s
-                                              where s.person_id = vp.person_id and s.vote_event_id = ve.id)))
-    order by ve.date desc nulls last, ve.time desc nulls last, ve.roll_number desc nulls last, ve.id desc
-    limit ${limit + 1} offset ${(page - 1) * limit}`;
+    order by ve.date desc nulls last, ve.time desc nulls last, ve.roll_number desc nulls last, ve.id desc`;
   return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
 }
