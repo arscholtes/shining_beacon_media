@@ -50,6 +50,12 @@ so running the build again rewrites nothing that has not changed.
 | `court_case`, `case_vote`, `case_link` | `id` | Court cases and how each judge voted | not yet loaded |
 | `election`, `finance_summary` | `id`; none yet | Election dates; campaign money totals | not yet loaded |
 
+Indexes beyond each natural key serve the lookups the pages and loaders make, each leading with the column
+looked up: a member's votes (`vote_position.person_id`), bills, cosponsorships and committees; a chamber's
+latest votes and a Congress's votes; a Congress's newest bills; the feed newest first, all of it or one
+kind. `tests/test_indexes.py` lists them. Measured on the dev store (Nov. 29, 2026): a 19th-century
+member's newest 50 votes went from 4.2 s to 10 ms, a member's participation from 2.3 s to 16 ms.
+
 Raw downloads are kept under `data/archive/<source>/<host>/<path>`, latest copy only; `fetch_log`
 records the checksum of every copy that was ever fetched.
 

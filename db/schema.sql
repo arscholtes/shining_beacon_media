@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS public_record.committee_membership (
   role TEXT, party TEXT, rank INTEGER, start_date TEXT, end_date TEXT,
   PRIMARY KEY (committee_id, person_id)
 );
+CREATE INDEX IF NOT EXISTS ix_committee_membership_person ON public_record.committee_membership(person_id);  -- a member's committees
 
 CREATE TABLE IF NOT EXISTS public_record.bill (
   id TEXT PRIMARY KEY,            -- 'us-120-hr-1234', 'in-2027-hb-1001'
@@ -163,9 +164,12 @@ CREATE TABLE IF NOT EXISTS public_record.bill (
   source_id TEXT REFERENCES public_record.source(id)
 );
 ALTER TABLE public_record.bill DROP COLUMN IF EXISTS status_step;
+CREATE INDEX IF NOT EXISTS ix_bill_sponsor ON public_record.bill(sponsor_id);                    -- a member's bills
+CREATE INDEX IF NOT EXISTS ix_bill_session ON public_record.bill(session, introduced);          -- a Congress's bills, newest first
 CREATE TABLE IF NOT EXISTS public_record.bill_cosponsor (bill_id TEXT REFERENCES public_record.bill(id), person_id TEXT REFERENCES public_record.person(id), date TEXT, withdrawn TEXT);
 ALTER TABLE public_record.bill_cosponsor ADD COLUMN IF NOT EXISTS original BOOLEAN;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_cosponsor ON public_record.bill_cosponsor(bill_id, person_id);
+CREATE INDEX IF NOT EXISTS ix_bill_cosponsor_person ON public_record.bill_cosponsor(person_id);  -- a member's cosponsorships
 CREATE TABLE IF NOT EXISTS public_record.bill_action (bill_id TEXT REFERENCES public_record.bill(id), date TEXT, actor TEXT, description TEXT, classification TEXT);
 ALTER TABLE public_record.bill_action
   ADD COLUMN IF NOT EXISTS action_key TEXT,       -- hash of the action's fields; the source gives actions no id
@@ -186,10 +190,14 @@ ALTER TABLE public_record.vote_event
   ADD COLUMN IF NOT EXISTS vote_type TEXT,        -- House only, e.g. '2/3 YEA-AND-NAY'
   ADD COLUMN IF NOT EXISTS url TEXT;
 CREATE INDEX IF NOT EXISTS ix_vote_event_bill ON public_record.vote_event(bill_id);
+CREATE INDEX IF NOT EXISTS ix_vote_event_body_date ON public_record.vote_event(body_id, date);  -- a chamber's latest votes
+CREATE INDEX IF NOT EXISTS ix_vote_event_congress ON public_record.vote_event(congress, body_id, session);  -- a Congress's votes; what a loader holds
 CREATE TABLE IF NOT EXISTS public_record.vote_position (
   vote_event_id TEXT REFERENCES public_record.vote_event(id), person_id TEXT REFERENCES public_record.person(id), option TEXT,
   PRIMARY KEY (vote_event_id, person_id)
 );
+-- A member's votes. The key leads with the vote, so without this a member's record reads all 25 million rows.
+CREATE INDEX IF NOT EXISTS ix_vote_position_person ON public_record.vote_position(person_id);
 
 CREATE TABLE IF NOT EXISTS public_record.executive_action (
   id TEXT PRIMARY KEY, kind TEXT, number TEXT, title TEXT, president_id TEXT REFERENCES public_record.person(id),
@@ -481,4 +489,6 @@ CREATE TABLE IF NOT EXISTS editorial.event (
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_event_entity ON editorial.event(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS ix_event_occurred ON editorial.event(occurred_at);                  -- the feed, newest first
+CREATE INDEX IF NOT EXISTS ix_event_type_occurred ON editorial.event(event_type, occurred_at);  -- the feed of one kind, newest first
 
