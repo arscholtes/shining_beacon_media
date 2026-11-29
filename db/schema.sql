@@ -185,7 +185,19 @@ ALTER TABLE public_record.vote_event
   ADD COLUMN IF NOT EXISTS time TEXT,             -- HH:MM, Eastern
   ADD COLUMN IF NOT EXISTS vote_type TEXT,        -- House only, e.g. '2/3 YEA-AND-NAY'
   ADD COLUMN IF NOT EXISTS url TEXT;
+-- When a source's own totals differ from its member rows, both are kept: yea, nay, present and not_voting count the rows,
+-- and stated_totals holds the source's totals as it states them. Empty when they agree.
+ALTER TABLE public_record.vote_event
+  ADD COLUMN IF NOT EXISTS stated_totals JSONB,
+  ADD COLUMN IF NOT EXISTS source_note TEXT;      -- the source's own words about the vote, e.g. that its data is unavailable
 CREATE INDEX IF NOT EXISTS ix_vote_event_bill ON public_record.vote_event(bill_id);
+-- A voter a source lists whom we hold no person for, kept as the source prints them so the vote stays whole.
+CREATE TABLE IF NOT EXISTS public_record.vote_listed_voter (
+  vote_event_id TEXT NOT NULL REFERENCES public_record.vote_event(id),
+  scheme TEXT NOT NULL, value TEXT NOT NULL,      -- the source's id for them: 'bioguide', 'lis' or 'icpsr', and the id
+  name TEXT, party TEXT, state TEXT, option TEXT,
+  PRIMARY KEY (vote_event_id, scheme, value)
+);
 CREATE TABLE IF NOT EXISTS public_record.vote_position (
   vote_event_id TEXT REFERENCES public_record.vote_event(id), person_id TEXT REFERENCES public_record.person(id), option TEXT,
   PRIMARY KEY (vote_event_id, person_id)
@@ -304,11 +316,13 @@ GROUP BY person_id, congress;
 -- How many of a chamber's roll calls in a Congress a member answered. A roll call counts for a member when it lists
 -- them: the House Clerk and the Senate list every member sitting that day, with Not Voting for those who did not answer.
 -- Every answer but Not Voting counts as answered: Yea, Aye, Nay, No, Present, and a candidate's name in an election for
--- Speaker.
+-- Speaker. A paired or announced position (Voteview's Paired Yea, Paired Nay, Announced Yea, Announced Nay) is a member
+-- who did not vote, and the chambers counted them as not voting, so it is not an answer.
 CREATE OR REPLACE VIEW public_record.vote_participation AS
 SELECT vp.person_id, ve.body_id, ve.congress, count(*)::int AS roll_calls,
-       (count(*) FILTER (WHERE vp.option <> 'Not Voting'))::int AS answered,
-       round(100.0 * count(*) FILTER (WHERE vp.option <> 'Not Voting') / count(*), 1)::float AS percent
+       (count(*) FILTER (WHERE vp.option NOT IN ('Not Voting', 'Paired Yea', 'Paired Nay', 'Announced Yea', 'Announced Nay')))::int AS answered,
+       round(100.0 * count(*) FILTER (WHERE vp.option NOT IN ('Not Voting', 'Paired Yea', 'Paired Nay', 'Announced Yea', 'Announced Nay'))
+             / count(*), 1)::float AS percent
 FROM public_record.vote_event ve
 JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
 GROUP BY vp.person_id, ve.body_id, ve.congress;

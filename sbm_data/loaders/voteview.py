@@ -6,6 +6,8 @@ import csv
 import time
 from collections import Counter, defaultdict
 
+from psycopg.types.json import Jsonb
+
 from ..db import add_source, person_for, upsert
 from ..fetch import fetch
 
@@ -14,11 +16,12 @@ VOTEVIEW = "https://voteview.com"
 CITATION = ("Lewis, Jeffrey B., Keith Poole, Howard Rosenthal, Adam Boche, Aaron Rudkin, and Luke Sonnet (2026). "
             "Voteview: Congressional Roll-Call Votes Database. https://voteview.com/")
 CHAMBERS = {"house": ("H", "House", "us-house"), "senate": ("S", "Senate", "us-senate")}
-# Voteview's cast codes. Paired and announced members (2 to 5) did not vote, and the chambers' own tallies count them as not
-# voting. 0, not a member when the vote was taken, gives no position.
-CAST = {"1": "Yea", "2": "Not Voting", "3": "Not Voting", "4": "Not Voting", "5": "Not Voting", "6": "Nay",
+# Voteview's cast codes, in its own words. A paired or announced member (2 to 5) declared a side but did not vote, and the
+# chambers' own tallies count them as not voting. 0, not a member when the vote was taken, gives no position.
+CAST = {"1": "Yea", "2": "Paired Yea", "3": "Announced Yea", "4": "Announced Nay", "5": "Paired Nay", "6": "Nay",
         "7": "Present", "8": "Present", "9": "Not Voting"}
-TOTAL = {"Yea": "yea", "Nay": "nay", "Present": "present", "Not Voting": "not_voting"}
+TOTAL = {"Yea": "yea", "Nay": "nay", "Present": "present", "Not Voting": "not_voting", "Paired Yea": "not_voting",
+         "Announced Yea": "not_voting", "Announced Nay": "not_voting", "Paired Nay": "not_voting"}
 
 
 def _read(path):
@@ -27,8 +30,8 @@ def _read(path):
 
 
 def _people(con, members, voters):
-    """Returns {ICPSR id: our person id} for every ICPSR id in `voters`. Raises ValueError naming each voter whose ICPSR id
-    and Voteview's Bioguide id for them lead to two different people, or who matches no person by either."""
+    """Returns {ICPSR id: our person id, or None when neither id finds anyone} for every ICPSR id in `voters`. Raises
+    ValueError naming each voter whose ICPSR id and Voteview's Bioguide id for them lead to two different people."""
     bioguide = {m["icpsr"]: m["bioguide_id"] or None for m in members}
     found, problems = {}, []
     for icpsr in sorted(voters, key=int):
@@ -36,8 +39,6 @@ def _people(con, members, voters):
         theirs = person_for(con, "bioguide", bioguide.get(icpsr)) if bioguide.get(icpsr) else None
         if ours and theirs and ours != theirs:
             problems.append(f"icpsr {icpsr} is {ours}, but Voteview's Bioguide id for it, {bioguide[icpsr]}, is {theirs}")
-        elif not (ours or theirs):
-            problems.append(f"icpsr {icpsr} (Bioguide id {bioguide.get(icpsr)}) matches no person")
         found[icpsr] = ours or theirs
     if problems:
         raise ValueError("; ".join(problems))
@@ -73,9 +74,11 @@ def load(con, archive_dir, congress, chamber, base_url=VOTEVIEW, until=None, clo
     chamber: "house" or "senate".
     until: a time on `clock` after which no further roll call is stored; the ones stored so far are kept. None: no limit.
     Returns {"roll calls": Voteview roll calls stored for that Congress and chamber}.
-    Raises ValueError, before writing, naming any voter who matches no person or whose two ids lead to different people;
-    and naming a roll call that gives a person twice or a cast code Voteview does not document. The President's position,
-    which the vote files also give, is not a member's vote and is left out.
+    A voter who matches no person is kept in vote_listed_voter as Voteview lists them. Where Voteview's own yea and nay
+    counts differ from the rows, they are kept in stated_totals.
+    Raises ValueError, before writing, naming any voter whose two ids lead to different people; and naming a roll call that
+    gives a person twice or a cast code Voteview does not document. The President's position, which the vote files also
+    give, is not a member's vote and is left out.
     """
     add_source(con, SOURCE, "Voteview: Congressional Roll-Call Votes Database", f"{VOTEVIEW}/data", f"no licence stated; cite as: {CITATION}")
     letter, name, body = CHAMBERS[chamber]
@@ -88,7 +91,8 @@ def load(con, archive_dir, congress, chamber, base_url=VOTEVIEW, until=None, clo
     for v in votes:
         if v["cast_code"] != "0" and v["icpsr"] not in presidents:
             cast[v["rollnumber"]].append((v["icpsr"], v["cast_code"]))
-    people = _people(con, [m for m in members if m["chamber"] == name], {icpsr for rows in cast.values() for icpsr, _ in rows})
+    chamber_members = {m["icpsr"]: m for m in members if m["chamber"] == name}
+    people = _people(con, chamber_members.values(), {icpsr for rows in cast.values() for icpsr, _ in rows})
     stored = lambda: {r[0] for r in con.execute(
         "SELECT id FROM vote_event WHERE source_id = %s AND congress = %s AND body_id = %s", (SOURCE, congress, body))}
 
@@ -99,17 +103,26 @@ def load(con, archive_dir, congress, chamber, base_url=VOTEVIEW, until=None, clo
             continue
         if until is not None and clock() >= until:
             break
-        options = []
+        options, listed = [], []
         for icpsr, code in cast[row["rollnumber"]]:
             if code not in CAST:
                 raise ValueError(f"{event['id']}: cast code {code!r} for icpsr {icpsr} is not one Voteview documents")
-            options.append((people[icpsr], CAST[code]))
+            if people[icpsr]:
+                options.append((people[icpsr], CAST[code]))
+            else:
+                member = chamber_members.get(icpsr, {})
+                listed.append({"scheme": "icpsr", "value": icpsr, "name": member.get("bioname") or None, "party": None,
+                               "state": member.get("state_abbrev") or None, "option": CAST[code]})
         if len({pid for pid, _ in options}) != len(options):  # a member who changed party has a second ICPSR id; one vote each
             raise ValueError(f"{event['id']}: a person is named twice")
-        counted = Counter(TOTAL[option] for _, option in options)
-        event.update({column: counted[column] for column in TOTAL.values()})
+        counted = Counter(TOTAL[option] for option in [o for _, o in options] + [v["option"] for v in listed])
+        event.update({column: counted[column] for column in ("yea", "nay", "present", "not_voting")})
+        stated = {"yea": int(row["yea_count"]), "nay": int(row["nay_count"])}
+        event["stated_totals"] = Jsonb(stated) if (counted["yea"], counted["nay"]) != (stated["yea"], stated["nay"]) else None
         upsert(con, "vote_event", event, ("id",))
         for pid, option in options:
             upsert(con, "vote_position", {"vote_event_id": event["id"], "person_id": pid, "option": option}, ("vote_event_id", "person_id"))
+        for voter in listed:
+            upsert(con, "vote_listed_voter", {"vote_event_id": event["id"], **voter}, ("vote_event_id", "scheme", "value"))
         con.commit()
     return {"roll calls": len(stored())}

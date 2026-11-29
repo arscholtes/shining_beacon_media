@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><vote_summary>
+  <congress>116</congress>
+  <session>2</session>
+  <congress_year>2020</congress_year>
+  <votes>
+    <vote data_available="no">
+      <vote_number>00216</vote_number>
+      <vote_date>23-Oct</vote_date>
+      <issue/>
+      <question/>
+      <result/>
+      <vote_tally>
+        <yeas/>
+        <nays/>
+      </vote_tally>
+      <title>Vote data is unavailable due to secret session.</title>
+    </vote>
+  </votes>
+</vote_summary>

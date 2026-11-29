@@ -8,6 +8,8 @@ from collections import Counter
 from datetime import datetime
 from html.parser import HTMLParser
 
+from psycopg.types.json import Jsonb
+
 from ..db import add_source, bill_for, person_for, upsert
 from ..fetch import fetch
 
@@ -15,6 +17,7 @@ HOUSE, SENATE = "house-clerk-votes", "senate-votes"
 HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
 TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay", "Not Guilty": "nay",
          "Present": "present", "Present, Giving Live Pair": "present", "Not Voting": "not_voting"}
+TOTALS = ("yea", "nay", "present", "not_voting")
 LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
 SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which refused about 1,600 an hour on Nov. 29, 2026
 PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
@@ -47,7 +50,9 @@ def _house_vote(con, congress, session, url, root):
         event.update(expected)
     else:  # an election: members name a candidate
         expected = {name: n for name, n in by_candidate.items() if n}
-    cast = [("bioguide", v.find("legislator").get("name-id"), _text(v, "vote")) for v in root.findall("vote-data/recorded-vote")]
+    cast = [("bioguide", v.find("legislator").get("name-id"), _text(v, "vote"),
+             (_text(v, "legislator"), v.find("legislator").get("party"), v.find("legislator").get("state")))
+            for v in root.findall("vote-data/recorded-vote")]
     return event, cast, expected, totals is not None
 
 
@@ -72,7 +77,11 @@ class _VotePage(HTMLParser):
         css = (a.get("class") or "").split()
         part = ("title" if tag == "h1" and a.get("id") == "pageDetail" else "bill" if "legisNum" in css
                 else "heading" if "heading" in css and "heading" not in self.text
-                else "vote" if a.get("data-label") == "vote" else None)
+                else "vote" if a.get("data-label") == "vote"
+                else "name" if tag == "a" and self.members is not None
+                else "party" if a.get("data-label") == "party" and self.members is not None
+                else "state" if a.get("data-label") == "state" and "visible-sm" in css and self.members is not None
+                else None)
         if part:
             self.text[part] = ""
             self._open.append((tag, part))
@@ -81,7 +90,8 @@ class _VotePage(HTMLParser):
         if self._open and self._open[-1][0] == tag:
             _, part = self._open.pop()
             if part == "vote":
-                self.members.append((_bioguide(self._link), self.text.pop("vote").strip()))
+                self.members.append((_bioguide(self._link), self.text.pop("vote").strip(),
+                                     *(self.text.pop(k, "").strip() or None for k in ("name", "party", "state"))))
 
     def handle_data(self, data):
         for _, part in self._open:
@@ -111,7 +121,7 @@ def _house_page(con, congress, session, url, html):
         "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
         "question": page.labels.get("vote question"), "motion": page.labels.get("bill title & description"),
         "vote_type": page.labels.get("vote type"), "result": page.labels.get("status"), "url": url, "source_id": HOUSE, **expected}
-    return event, [("bioguide", member, vote) for member, vote in page.members], expected, True
+    return event, [("bioguide", member, vote, (name, party, state)) for member, vote, name, party, state in page.members], expected, True
 
 
 def _senate_vote(con, congress, session, url, root):
@@ -127,25 +137,28 @@ def _senate_vote(con, congress, session, url, root):
         "question": _text(root, "question"), "motion": _text(root, "vote_title"),
         "threshold": _text(root, "majority_requirement"), "result": _text(root, "vote_result"), "url": url,
         "source_id": SENATE, **expected}
-    cast = [("lis", _text(v, "lis_member_id"), _text(v, "vote_cast")) for v in root.findall("members/member")]
+    cast = [("lis", _text(v, "lis_member_id"), _text(v, "vote_cast"), (_text(v, "member_full"), _text(v, "party"), _text(v, "state")))
+            for v in root.findall("members/member")]
     return event, cast, expected, True
 
 
 def _store(con, event, cast, expected, tallied):
-    """Check the member rows against the file's own totals, then write and commit the vote."""
-    options = Counter(option for _, _, option in cast)
-    counted = Counter()
-    for option, n in options.items():
-        counted[TALLY[option] if tallied else option] += n
-    if {k: v for k, v in counted.items() if v} != {k: v for k, v in expected.items() if v}:
-        raise ValueError(f"{event['id']}: the file's totals {expected} do not match its member rows {dict(counted)}")
-    voters = [(person_for(con, scheme, value), f"{scheme} {value}", option) for scheme, value, option in cast]
-    unknown = sorted(label for pid, label, _ in voters if not pid)
-    if unknown:
-        raise ValueError(f"{event['id']}: no person for voters: {', '.join(unknown)}")
+    """Write and commit a vote as its file gives it: every row it lists, its totals, and, when the file's own totals differ
+    from its rows, both. A voter we hold no person for is kept in vote_listed_voter as the file lists them."""
+    counted = Counter(TALLY[option] if tallied else option for _, _, option, _ in cast)
+    differ = {k: v for k, v in counted.items() if v} != {k: v for k, v in expected.items() if v}
+    if differ and tallied:
+        event.update({total: counted[total] for total in TOTALS})
+    event["stated_totals"] = Jsonb(expected) if differ else None
+    event.setdefault("source_note", None)
     upsert(con, "vote_event", event, ("id",))
-    for pid, _, option in voters:
-        upsert(con, "vote_position", {"vote_event_id": event["id"], "person_id": pid, "option": option}, ("vote_event_id", "person_id"))
+    for scheme, value, option, (name, party, state) in cast:
+        pid = person_for(con, scheme, value)
+        if pid:
+            upsert(con, "vote_position", {"vote_event_id": event["id"], "person_id": pid, "option": option}, ("vote_event_id", "person_id"))
+        else:
+            upsert(con, "vote_listed_voter", {"vote_event_id": event["id"], "scheme": scheme, "value": value, "name": name, "party": party,
+                                              "state": state, "option": option}, ("vote_event_id", "scheme", "value"))
     con.commit()
 
 
@@ -157,7 +170,8 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     chambers: which of "house" and "senate" to load.
     until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
     Returns {"house": votes stored for the session, "senate": the same}.
-    Raises ValueError naming any voter who matches no person, or any vote whose totals disagree with its rows.
+    Every vote is kept as its file gives it; see _store for a voter we hold no person for and totals that disagree.
+    A vote the Senate's list marks as having no data is kept with the Senate's note and no totals or rows.
     """
     add_source(con, HOUSE, "Clerk of the House: roll call votes", f"{HOUSE_URL}/Votes", "public domain")
     add_source(con, SENATE, "U.S. Senate: roll call votes", f"{SENATE_URL}/legislative/votes_new.htm", "public domain")
@@ -188,11 +202,18 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     if "senate" not in chambers or late():
         return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
     menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
-    listed = {int(v.text) for v in ET.parse(menu.path).getroot().findall("votes/vote/vote_number")}
+    entries = ET.parse(menu.path).getroot().findall("votes/vote")
+    listed = {int(v.findtext("vote_number")) for v in entries}
+    # The Senate marks a vote held in secret session data_available="no"; that vote's file has placeholder totals and rows.
+    unavailable = {int(v.findtext("vote_number")): v.findtext("title").strip() for v in entries if v.get("data_available") == "no"}
     for number in sorted(listed - stored("us-senate")):
         if late():
             break
         url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
-        _store(con, *_senate_vote(con, congress, session, url, ET.parse(fetch(con, SENATE, url, archive_dir).path).getroot()))
+        event, cast, expected, tallied = _senate_vote(con, congress, session, url, ET.parse(fetch(con, SENATE, url, archive_dir).path).getroot())
+        if number in unavailable:
+            event.update({total: None for total in TOTALS}, source_note=unavailable[number])
+            cast, expected = [], {}
+        _store(con, event, cast, expected, tallied)
         time.sleep(senate_delay)
     return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
