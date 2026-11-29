@@ -221,6 +221,14 @@ A proposal saves a copy of the page it cites and waits in the review queue. Only
 one becomes a stated position. `SCHEMA.md` lists the conditions under which the site may say a
 member voted against what they said.
 
+The same queue holds a note for each odd part of the record, which the loaders keep as published:
+a voter we hold no person for, totals that disagree with the member rows, a source's own note that
+its data is unavailable. Every `collect.py` run adds new ones. Each stays open until a person closes it:
+```bash
+SBM_EDITOR="your name" python3 scripts/positions.py list
+SBM_EDITOR="your name" python3 scripts/positions.py resolve 7 --note "kept as published; reported to the Clerk"
+```
+
 ## Tests
 ```bash
 pip install -r requirements-dev.txt

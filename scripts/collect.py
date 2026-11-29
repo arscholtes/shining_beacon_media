@@ -12,7 +12,7 @@ import argparse, os, sys, time
 from datetime import date
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sbm_data import db, events, history
+from sbm_data import db, editorial, events, history
 from sbm_data.loaders import floor, govinfo_bills, roll_calls
 
 today = date.today()
@@ -47,9 +47,11 @@ elif a.only_if_in_session and not con.execute("SELECT 1 FROM chamber_status WHER
 else:
     result = roll_calls.load(con, Path(a.archive), congress, a.session)
 new_events = events.detect(con)
+new_oddities = editorial.note_oddities(con)
 con.commit()
 print(result)
 print("new events:", new_events)
+print("new oddities:", new_oddities)
 print("changed rows:", sum(db.changed.values()))
 for table, n in sorted(db.changed.items()):
     print(f"  {table:22s} {n:>8,}")
