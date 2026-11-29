@@ -304,3 +304,9 @@ td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap
 .pips span:not(.small) { width: 18px; height: 6px; border-radius: 3px; background: var(--not-voting); }
 .pips span.on { background: var(--yea); }
 .pips .small { margin-left: 8px; white-space: nowrap; }
+
+/* A committee's page, from the Committee design board. Sides are majority and minority, never party colours. */
+.sides { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }
+.sidebar { display: flex; gap: 3px; height: 14px; border-radius: 7px; overflow: hidden; }
+.sidebar .majority { background: var(--accent-soft); } .sidebar .minority { background: var(--not-voting); }
+.member .chips a { color: inherit; text-decoration: none; } .member .chips a:hover { text-decoration: underline; }

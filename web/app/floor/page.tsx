@@ -4,10 +4,12 @@ import { Epigraph } from "../../components/Epigraph.tsx";
 import { SeatMap, type LegendItem, type MapSeat, type Readout } from "../../components/SeatMap.tsx";
 import { Sources } from "../../components/Sources.tsx";
 import { congressName } from "../../lib/bill.ts";
+import { chamberCommittees } from "../../lib/db/committee.ts";
 import { latestVote, seatedMembers, trackedBills, weekOnTheFloor } from "../../lib/db/floor.ts";
 import { latestVotes, nextCongress } from "../../lib/db/home.ts";
 import { chamberShape, hemicycle, seatOrder } from "../../lib/floor.ts";
 import { voteTone } from "../../lib/member.ts";
+import { committeeHref } from "../../lib/routes.ts";
 import { partyRing } from "../../lib/tone.ts";
 
 const CHAMBERS = [
@@ -40,9 +42,9 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
   if (!next) throw new Error("public_record.congress holds no Congress that begins after today, so the current one is unknown");
   const congress = next.number - 1;
 
-  const [members, latest, week, bills, recent] = await Promise.all([
+  const [members, latest, week, bills, recent, committees] = await Promise.all([
     seatedMembers(chamber.id, today), latestVote(chamber.id), weekOnTheFloor(today),
-    trackedBills({ congress, search, limit: 25 }), latestVotes(4),
+    trackedBills({ congress, search, limit: 25 }), latestVotes(4), chamberCommittees(chamber.id),
   ]);
 
   const ordered = seatOrder(members);
@@ -111,6 +113,21 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
       <section aria-labelledby="votes-h" id="votes" className="member-section">
         <div className="section-head"><h2 id="votes-h">Latest roll calls</h2></div>
         <div className="entries">{recent.map((v) => <VoteCard key={v.id} vote={v} />)}</div>
+      </section>
+
+      <section aria-labelledby="com-h" id="committees" className="member-section">
+        <div className="section-head"><h2 id="com-h">{chamber.full} committees</h2><span className="mono small">{committees.length} COMMITTEES</span></div>
+        {committees.length > 0 ? (
+          <ul className="week-list">
+            {committees.map((c) => (
+              <li key={c.id}>
+                <a href={committeeHref(c.id)}>{c.name}</a>
+                <span className="small">{c.members} member{c.members === 1 ? "" : "s"}{c.subcommittees > 0 && ` · ${c.subcommittees} subcommittee${c.subcommittees === 1 ? "" : "s"}`}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="small">We hold no committees for the {chamber.full}.</p>}
+        <p className="small source-line">Committees and their members as {chamber.source === "openstates" ? "Open States" : "the congress-legislators project"} lists them.</p>
       </section>
 
       <section aria-labelledby="week-h" className="member-section">

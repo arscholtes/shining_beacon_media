@@ -3,6 +3,7 @@ import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { memberNumbers, memberProfile, type RecordFilter, votingRecord } from "../../../lib/db/member.ts";
 import { flagOf, initials, resultText, serviceLine, voteTone } from "../../../lib/member.ts";
+import { committeeHref } from "../../../lib/routes.ts";
 
 const FILTERS: [RecordFilter, string][] = [["all", "All votes"], ["flip", "Said ≠ voted"], ["broke", "Broke with party"]];
 const PAGE_SIZE = 50;
@@ -37,7 +38,7 @@ export default async function MemberPage({ params, searchParams }: {
           <p className="service">{serviceLine(profile)}</p>
           {profile.committees.length > 0 && (
             <ul className="chips" aria-label="Committees">
-              {profile.committees.map((c) => <li key={c.id}>{c.name}</li>)}
+              {profile.committees.map((c) => <li key={c.id}><a href={committeeHref(c.id)}>{c.name}</a></li>)}
             </ul>
           )}
         </div>
