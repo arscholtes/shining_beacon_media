@@ -112,6 +112,20 @@ def unlisted(con, source_id, people):
     return len(unread(con, "person", ("id",), [(p,) for p in people], "source_id = %s", (source_id,)))
 
 
+STORED_JUDGMENTS = {"public_record.party_side": ("vote_event", "vote_position", "term")}  # a materialized view -> the tables it is worked out from
+
+
+def refresh_judgments(con, changed):
+    """Refreshes each stored judgment (a materialized view in db/schema.sql) worked out from a table that `changed` counts
+    writes to, without blocking readers. Returns the views refreshed."""
+    refreshed = []
+    for view, tables in STORED_JUDGMENTS.items():
+        if any(changed.get(table) for table in tables):
+            con.execute(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {view}")
+            refreshed.append(view)
+    return refreshed
+
+
 def person_for(con, scheme, value):
     """Returns the id of the person an outside id belongs to, or None."""
     row = con.execute("SELECT person_id FROM person_identifier WHERE scheme = %s AND value = %s", (scheme, str(value))).fetchone()

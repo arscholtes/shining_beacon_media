@@ -293,9 +293,31 @@ FROM (
 -- For each roll call, whether each Republican and Democrat voted with the side most of their party took. A member's party
 -- comes from their term in that chamber on the vote's date. Yea and Aye are yea; Nay and No are nay. A row exists only
 -- when the member voted yea or nay and their party was not evenly split. Republicans and Democrats only: an independent
--- has no party side to compare with.
+-- has no party side to compare with. Each party's side comes from party_side, below.
+-- Kept, one row per roll call and party: the side most of the party took (yea, nay, or none when evenly split). Working it
+-- out reads every member vote, about 29 s over the whole record, so Postgres stores the result. sbm_data.db.refresh_judgments
+-- refreshes it after any load that writes votes or terms; until then a new vote is missing from party_line_vote, never wrong.
+-- It is dropped and made again whenever this file changes, so its rule is always the one written here.
+DROP MATERIALIZED VIEW IF EXISTS public_record.party_side CASCADE;
+CREATE MATERIALIZED VIEW public_record.party_side AS
+SELECT vote_event_id, party,
+       CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
+            WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
+FROM (
+  SELECT vp.vote_event_id, t.party,
+         CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
+  FROM public_record.vote_event ve
+  JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+  JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
+                           AND t.start_date <= ve.date AND ve.date < t.end_date
+  WHERE t.party IN ('Republican', 'Democrat')
+) cast_vote
+GROUP BY vote_event_id, party;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_party_side ON public_record.party_side(vote_event_id, party);  -- also what a refresh that does not block readers needs
+
 CREATE OR REPLACE VIEW public_record.party_line_vote AS
-WITH cast_vote AS (
+SELECT c.vote_event_id, c.congress, c.person_id, c.party, c.side, p.side AS party_side, c.side = p.side AS with_party
+FROM (
   SELECT ve.id AS vote_event_id, ve.congress, vp.person_id, t.party,
          CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
   FROM public_record.vote_event ve
@@ -303,14 +325,8 @@ WITH cast_vote AS (
   JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
                            AND t.start_date <= ve.date AND ve.date < t.end_date
   WHERE t.party IN ('Republican', 'Democrat')
-), party_side AS (
-  SELECT vote_event_id, party,
-         CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
-              WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
-  FROM cast_vote GROUP BY vote_event_id, party
-)
-SELECT c.vote_event_id, c.congress, c.person_id, c.party, c.side, p.side AS party_side, c.side = p.side AS with_party
-FROM cast_vote c JOIN party_side p USING (vote_event_id, party)
+) c
+JOIN public_record.party_side p USING (vote_event_id, party)
 WHERE c.side IS NOT NULL AND p.side IS NOT NULL;
 
 -- How often a member voted with their party in a Congress: the rows of party_line_vote, counted.

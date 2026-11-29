@@ -7,7 +7,7 @@ import argparse, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sbm_data import build
-from sbm_data.db import connect
+from sbm_data.db import connect, refresh_judgments
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--sources", default="data/raw")
@@ -15,11 +15,13 @@ ap.add_argument("--congress-watch", help="120th Congress roster; left out of the
 a = ap.parse_args()
 con = connect(os.environ["SBM_DATABASE_URL"])
 result = build.run(con, Path(a.sources), a.congress_watch)
+refreshed = refresh_judgments(con, result["changed"])
 con.commit()
 for name, (loaded, seconds) in result["steps"].items():
     print(f"{name:34s} {loaded}  ({seconds:.1f}s)")
 for t in ("jurisdiction", "body", "person", "term", "social_account", "committee", "committee_membership", "congress"):
     print(f"  {t:22s} {con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0]:>8,}")
+print("refreshed:", refreshed)
 print("changed rows:", sum(result["changed"].values()))
 for table, n in sorted(result["changed"].items()):
     print(f"  {table:22s} {n:>8,}")
