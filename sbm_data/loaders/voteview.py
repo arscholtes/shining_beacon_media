@@ -44,14 +44,23 @@ def _people(con, members, voters):
     return found
 
 
+def _whole(text):
+    """Returns the whole number `text` holds, whether written "3" or "3.0". Raises ValueError for anything else."""
+    number = float(text)
+    if not number.is_integer():
+        raise ValueError(f"{text!r} is not a whole number")
+    return int(number)
+
+
 def _event(row, congress, letter, body, url):
     """Returns the vote_event row for one roll call in Voteview's roll-call file, without its totals."""
     official = row["session"] and row["clerk_rollnumber"]  # from 1989 Voteview has the chamber's own number and session
+    session, roll = (_whole(row["session"]), _whole(row["clerk_rollnumber"])) if official else (None, None)
     return {
-        "id": f"us-{congress}-{row['session']}-{letter}-{row['clerk_rollnumber']}" if official
+        "id": f"us-{congress}-{session}-{letter}-{roll}" if official
               else f"us-{congress}-{letter}-v{row['rollnumber']}",
-        "body_id": body, "congress": congress, "session": int(row["session"]) if official else None,
-        "roll_number": int(row["clerk_rollnumber"]) if official else None, "date": row["date"],
+        "body_id": body, "congress": congress, "session": session,
+        "roll_number": roll, "date": row["date"],
         "question": row["vote_question"] or None,
         "motion": row["vote_desc"] or row["dtl_desc"] or None,
         "threshold": row["majority_requirement"] or None, "result": row["vote_result"] or None,
