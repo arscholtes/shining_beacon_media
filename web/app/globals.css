@@ -165,3 +165,45 @@ body { background: transparent; position: relative; z-index: 0; }
 .top-story { background: linear-gradient(180deg, rgba(16, 26, 58, 0.3) 0%, rgba(10, 16, 32, 0.78) 70%); }
 /* Cards let a little of the picture through, enough to see the statue and still read the text. */
 .panel, .entry, .rep { background: rgba(13, 19, 34, 0.72); }
+
+/* A member's page, from the Profile design board. Party colours only on the avatar ring; votes in vote colours. */
+.member { display: flex; flex-direction: column; gap: 48px; }
+.member h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
+.member-hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding: 36px 28px; border: 1px solid var(--line); border-radius: 16px;
+  background: radial-gradient(60% 120% at 15% 0%, rgba(61, 109, 242, 0.22) 0%, rgba(61, 109, 242, 0) 70%), var(--panel); }
+.avatar { width: 132px; height: 132px; flex: none; border-radius: 50%; border: 4px solid var(--line-strong); background: #16224a;
+  display: flex; align-items: center; justify-content: center; font-family: var(--font-serif), Georgia, serif; font-size: 42px; color: #c9d5ff; }
+.avatar.dem { border-color: #3d6df2; } .avatar.rep { border-color: #e04848; } .avatar.ind { border-color: #9a7bf0; }
+.member-id { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.member-id h1 { font-size: clamp(40px, 5vw, 64px); line-height: 1; margin: 0; }
+.member-id .service { font-family: var(--font-sans), sans-serif; font-size: 17px; margin: 0; color: var(--body); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 6px 0 0; }
+.chips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong);
+  font-family: var(--font-sans), sans-serif; font-size: 12px; color: var(--body); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.tile .figure { font-family: var(--font-mono), monospace; font-size: 34px; font-weight: 600; color: var(--text); }
+.tile.warn { border-color: #8e4e1a; background: rgba(242, 140, 56, 0.08); } .tile.warn .figure { color: #f6a867; }
+.source-line { grid-column: 1 / -1; margin: 0; }
+.member-section { display: flex; flex-direction: column; gap: 12px; }
+.member .section-head { border-top: 2px solid var(--accent); } .member .section-head.said { border-top-color: var(--nay); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong);
+  color: #b4bfd8; font-size: 13px; font-weight: 500; text-decoration: none; }
+.filters a[aria-current] { border-color: var(--yea); background: #16224a; color: #fff; font-weight: 600; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+table.record { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+table.record th { padding: 14px 18px; text-align: left; background: var(--card); font-family: var(--font-mono), monospace; font-size: 11px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+table.record td { padding: 12px 18px; border-top: 1px solid var(--line); color: var(--body); vertical-align: top; }
+table.record tr:hover td { background: #111a30; }
+table.record td.mono { white-space: nowrap; color: var(--muted); }
+table.record .question { display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; font-weight: 600; min-height: 44px; justify-content: center; }
+table.record .question .mono { color: var(--accent-soft); font-weight: 400; }
+table.record td.faint { color: var(--faint); font-style: italic; }
+.vote { display: inline-flex; min-width: 64px; justify-content: center; padding: 5px 10px; border-radius: 8px; font-family: var(--font-mono), monospace;
+  font-size: 13px; font-weight: 600; white-space: nowrap; }
+.vote.yea { background: rgba(79, 123, 255, 0.16); color: #9db2ff; } .vote.nay { background: rgba(242, 140, 56, 0.16); color: #f6a867; }
+.vote.nv { background: var(--line); color: var(--muted); } .vote.other { background: transparent; border: 1px solid var(--line-strong); color: var(--text); }
+td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap; } td.flag.said { color: #f6a867; } td.flag.broke { color: #c3b4ff; }
+.pager { display: flex; gap: 24px; margin: 0; }
