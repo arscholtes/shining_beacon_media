@@ -209,6 +209,16 @@ person: a failed step (with the end of the log), or a "large removal" line when 
 more than 1% of a table's rows. A scheduler that sends what a job prints therefore stays silent on
 an ordinary morning.
 
+Three more things the other jobs need from whatever registers them:
+
+- **Only the morning job moves the checkout to the latest `main`.** The others run what it left,
+  so code never changes under a job that runs every five minutes.
+- **The two vote jobs share one lock.** On the hour they can start together and would load the
+  same roll calls at once. A run that finds the lock taken leaves the work to the run holding it.
+- **`collect.py` prints a summary on every run** (rows changed, new events). Send that to a log,
+  such as `data/logs/floor-<date>.log`, and pass on only a failed run with the end of its log, as
+  `daily.sh` does, or a five-minute job messages a person 288 times a day.
+
 ## Stated positions
 ```bash
 export SBM_EDITOR="your name"
