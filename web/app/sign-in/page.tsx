@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
+import { PasskeySignIn } from "../../components/PasskeySignIn.tsx";
 import { viewer } from "../../lib/viewer.ts";
 import { emailLink } from "./actions.ts";
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string }> }) {
-  if (await viewer()) redirect("/you");
+  if (await viewer()) redirect("/");
   const { sent, expired } = await searchParams;
   return (
     <>
@@ -31,6 +32,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
             <input id="email" name="email" type="email" required autoComplete="email" inputMode="email" />
             <button className="primary" type="submit">Email me a sign-in link</button>
           </form>
+          <PasskeySignIn />
           <p className="small">New here? The same link sets up your account.</p>
         </>
       )}

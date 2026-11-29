@@ -47,5 +47,5 @@ export async function saveShows(form: FormData): Promise<void> {
   const { userId } = await requireViewer();
   const real = new Set((await shows()).map((s) => s.id));
   await setFollows(userId, "show", ticked(form, "show").filter((id) => real.has(id)));
-  redirect("/you");
+  redirect("/");
 }
