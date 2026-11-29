@@ -46,10 +46,12 @@ elif a.only_if_in_session and not con.execute("SELECT 1 FROM chamber_status WHER
     sys.exit(0)
 else:
     result = roll_calls.load(con, Path(a.archive), congress, a.session)
+refreshed = db.refresh_judgments(con, db.changed)
 new_events = events.detect(con)
 new_oddities = editorial.note_oddities(con)
 con.commit()
 print(result)
+print("refreshed:", refreshed)
 print("new events:", new_events)
 print("new oddities:", new_oddities)
 print("changed rows:", sum(db.changed.values()))

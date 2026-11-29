@@ -30,6 +30,8 @@ def four_votes(con):
     vote(con, "v2", "2025-02-02", {"R1": "Yea", "R2": "Nay", "R3": "Not Voting", "D1": "Yea"})         # Republicans split evenly
     vote(con, "v3", "2025-02-03", {"R1": "Nay", "R2": "Nay", "R3": "Present", "D1": "Yea"})            # Republicans: nay
     vote(con, "v4", "2024-02-03", {"R1": "Yea"})                                                       # before the term began
+    from sbm_data import db
+    db.refresh_judgments(con, {"vote_position": 13})
 
 
 def test_votes_with_party_counts_only_votes_where_the_party_had_a_side(people):
@@ -46,6 +48,39 @@ def test_party_line_vote_says_for_each_vote_whether_a_member_sided_with_their_pa
                     ("v1", "R3", "nay", "yea", False),
                     ("v2", "D1", "yea", "yea", True),
                     ("v3", "D1", "yea", "yea", True), ("v3", "R1", "nay", "nay", True), ("v3", "R2", "nay", "nay", True)]
+
+
+def test_a_new_vote_appears_in_party_line_vote_once_the_party_sides_are_refreshed(people):
+    from sbm_data import db
+
+    four_votes(people)
+    vote(people, "v5", "2025-02-04", {"R1": "Nay", "R2": "Nay", "D1": "Yea"})
+    in_view = lambda: people.execute("SELECT person_id, side, party_side FROM party_line_vote WHERE vote_event_id = 'v5' ORDER BY 1").fetchall()
+    assert in_view() == []
+
+    assert db.refresh_judgments(people, {"vote_position": 3}) == ["public_record.party_side"]
+    assert in_view() == [("D1", "yea", "yea"), ("R1", "nay", "nay"), ("R2", "nay", "nay")]
+
+
+def test_the_party_sides_are_refreshed_only_after_votes_or_terms_change(people):
+    from sbm_data import db
+
+    assert db.refresh_judgments(people, {}) == []
+    assert db.refresh_judgments(people, {"bill": 5, "bill_action": 9}) == []
+    assert db.refresh_judgments(people, {"term": 1}) == ["public_record.party_side"]
+    assert db.refresh_judgments(people, {"vote_event": 1}) == ["public_record.party_side"]
+
+
+def test_collect_says_which_stored_judgments_it_refreshed(database_url, tmp_path):
+    import os, subprocess, sys
+
+    from conftest import ROOT
+
+    result = subprocess.run([sys.executable, "scripts/collect.py", "history", "--congress", "102", "--oldest", "101", "--minutes", "0",
+                             "--record", str(tmp_path / "history.json")],
+                            cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "refreshed: []" in result.stdout
 
 
 def test_vote_participation_counts_every_answer_but_not_voting(people):
