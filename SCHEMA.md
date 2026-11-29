@@ -57,6 +57,9 @@ looked up: a member's votes (`vote_position.person_id`), bills, cosponsorships a
 latest votes and a Congress's votes; a Congress's newest bills; the feed newest first, all of it or one
 kind. `tests/test_indexes.py` lists them. Measured on the dev store (Nov. 29, 2026): a 19th-century
 member's newest 50 votes went from 4.2 s to 10 ms, a member's participation from 2.3 s to 16 ms.
+A member's votes are read from `ix_vote_position_person_vote` alone, which holds the roll call and the
+answer beside the member (1.2 GB). The table is stored in roll-call order, so reading it visited a page
+per vote: for a member with 18,558 votes, 1.1–2.3 s, against 3 ms from the index.
 
 Raw downloads are kept under `data/archive/<source>/<host>/<path>`, latest copy only; `fetch_log`
 records the checksum of every copy that was ever fetched.
