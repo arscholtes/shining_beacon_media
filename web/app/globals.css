@@ -151,3 +151,17 @@ button.wide-button { width: 100%; margin-top: 12px; }
 ul.passkeys { list-style: none; padding: 0; }
 ul.passkeys li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); font-family: var(--font-sans), sans-serif; font-size: 14px; }
 ul.passkeys button { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+
+/* The Lincoln statue behind every page. It stays put while the page scrolls. Photo: Historic American Buildings Survey, 1995, public domain. */
+html { background: var(--ink); }
+body { background: transparent; position: relative; z-index: 0; }
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.backdrop img { position: absolute; top: 0; right: -3%; width: 78%; height: 118%; object-fit: cover; object-position: 100% 0%; filter: grayscale(1) contrast(1.15) brightness(0.62); }
+.backdrop .tint { position: absolute; inset: 0; background: #1b3bb5; mix-blend-mode: color; }
+.backdrop .fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, 0.95) 0%, rgba(7, 11, 22, 0.6) 48%, rgba(7, 11, 22, 0.05) 80%), linear-gradient(180deg, rgba(7, 11, 22, 0.45) 0%, rgba(7, 11, 22, 0) 30%, rgba(7, 11, 22, 0.85) 100%); }
+@media (max-width: 800px) { .backdrop img { width: 150%; right: -35%; } .backdrop .fade { background: rgba(7, 11, 22, 0.8); } }
+.site-header { background: rgba(10, 16, 32, 0.55); }
+.ticker { background: rgba(5, 8, 18, 0.6); }
+.top-story { background: linear-gradient(180deg, rgba(16, 26, 58, 0.3) 0%, rgba(10, 16, 32, 0.78) 70%); }
+/* Cards let a little of the picture through, enough to see the statue and still read the text. */
+.panel, .entry, .rep { background: rgba(13, 19, 34, 0.72); }
