@@ -1,11 +1,10 @@
 // The site map: which addresses have a page today, and which are designed but not built. docs/BUILD_BRIEF.md lists the artboard for each.
 
 // `:name` stands for one path segment, here and in PLANNED.
-const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id", "/bills/:id", "/votes/:id"];
+const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id", "/bills/:id", "/votes/:id", "/floor"];
 
 // `:name` stands for one path segment.
 const PLANNED: [pattern: string, title: string][] = [
-  ["/floor", "The Floor"],
   ["/votes/:id/preview", "Vote preview"],
   ["/committees/:id", "Committee"],
   ["/white-house", "White House"],

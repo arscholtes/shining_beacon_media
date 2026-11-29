@@ -1,4 +1,6 @@
-// The words for a chamber's floor status. Whether it is sitting is decided by public_record.chamber_status; this only phrases it.
+// The words for a chamber's floor status, and the floor's seat map. Whether a chamber is sitting is decided by
+// public_record.chamber_status; this only phrases it.
+import { partyRing, type Ring } from "./tone.ts";
 
 export type ChamberStatus = {
   body: string; inSession: boolean;
@@ -27,4 +29,46 @@ export function statusLine(s: ChamberStatus): string {
  */
 export function daysUntil(date: string, today: string): number {
   return Math.max(0, Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000));
+}
+
+export type Seat = { x: number; y: number };
+export type Seated = { personId: string; name: string; party: string | null; place: string | null };
+
+// The design's drawing area for the half circle, in its own units.
+const MAP_WIDTH = 960;
+const MAP_HEIGHT = 520;
+const RING_ORDER: Ring[] = ["dem", "other", "rep"];
+
+/** @return [{ rows: number; seat: number }] the design's rows and seat size for a chamber of `members` */
+export function chamberShape(members: number): { rows: number; seat: number } {
+  if (members > 200) return { rows: 12, seat: 15 };
+  if (members > 75) return { rows: 6, seat: 32 };
+  return { rows: 4, seat: 42 };
+}
+
+/**
+ * @param count [number] seats to place
+ * @param rows [number] rows of the half circle
+ * @param size [number] a seat's width
+ * @return [Seat[]] each seat's top-left corner, left to right around the half circle, front row first at each angle
+ */
+export function hemicycle(count: number, rows: number, size: number): Seat[] {
+  const cx = MAP_WIDTH / 2, cy = MAP_HEIGHT - 80;
+  const outer = Math.min(MAP_WIDTH / 2 - size, cy - size), inner = outer * 0.4;
+  const radii = Array.from({ length: rows }, (_, i) => inner + ((outer - inner) * i) / (rows - 1));
+  const total = radii.reduce((a, b) => a + b, 0);
+  // Each row holds seats in proportion to its length; the back row takes what rounding leaves over.
+  const perRow = radii.map((r) => Math.round((count * r) / total));
+  perRow[rows - 1]! += count - perRow.reduce((a, b) => a + b, 0);
+  const seats = radii.flatMap((r, i) => Array.from({ length: perRow[i]! }, (_, j) => {
+    const angle = Math.PI * (1 - j / Math.max(1, perRow[i]! - 1));
+    return { x: cx + r * Math.cos(angle) - size / 2, y: cy - r * Math.sin(angle) - size / 2, angle };
+  }));
+  return seats.sort((a, b) => b.angle - a.angle || a.y - b.y).map(({ x, y }) => ({ x, y }));
+}
+
+/** @return [T[]] members in seat order: Democrats from the left, every other party, then Republicans, each by seat */
+export function seatOrder<T extends Seated>(members: T[]): T[] {
+  return [...members].sort((a, b) => RING_ORDER.indexOf(partyRing(a.party)) - RING_ORDER.indexOf(partyRing(b.party))
+    || (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
 }
