@@ -175,6 +175,13 @@ failing with the same error, so a failed run in the scheduler always means somet
 that keeps failing is printed by every run and listed by `--status`. A request that gets
 no answer, a 429 or a server error stops the run; the next slice tries again.
 
+**Pace, and who we say we are.** The loaders wait one second between requests to the Clerk and
+five between requests to the Senate's vote files. On Nov. 29, 2026 the Senate's vote files began
+refusing the collector (403) after about 1,600 requests an hour, while its home page still
+answered; five seconds is about 720 an hour. Every request's User-Agent is
+`civic-data-collector/0.1 (+https://shiningbeaconmedia.com)`, so a site's staff can see who is
+asking and reach the project.
+
 ## Floor status and the House week
 ```bash
 python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list

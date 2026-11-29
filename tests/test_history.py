@@ -54,7 +54,7 @@ def run(con, web, tmp_path, newest, oldest, until=float("inf"), clock=lambda: 0)
     from sbm_data import history
 
     return history.run(con, tmp_path / "archive", newest, oldest, until, tmp_path / "history.json", clock=clock,
-                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1], delay=0)
+                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1], delay=0, senate_delay=0)
 
 
 def requested(con):
@@ -204,6 +204,19 @@ def test_status_gives_counts_per_congress_and_the_failures(people, web, tmp_path
     assert status["congresses"] == [(109, 3, 2, 2), (108, 3, 4, 2)]
     assert list(status["failed"]) == ["109-1 House"]
     assert len(status["done"]) == 9 and status["parts"] == 10
+
+
+def test_the_history_runner_gives_the_senate_its_longer_pause(people, web, tmp_path, monkeypatch):
+    from sbm_data import history
+    from sbm_data.loaders import roll_calls
+
+    publish(web[0], (109,))
+    pauses = []
+    monkeypatch.setattr(roll_calls.time, "sleep", pauses.append)
+    history.run(people, tmp_path / "archive", 109, 109, float("inf"), tmp_path / "history.json",
+                govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1])
+
+    assert pauses == [1.0, 1.0, 5.0, 1.0, 1.0, 5.0]
 
 
 def test_collect_history_status_prints_the_table(database_url, tmp_path):

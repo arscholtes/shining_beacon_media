@@ -16,6 +16,7 @@ HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
 TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay", "Not Guilty": "nay",
          "Present": "present", "Present, Giving Live Pair": "present", "Not Voting": "not_voting"}
 LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
+SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which refused about 1,600 an hour on Nov. 29, 2026
 PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
 
 
@@ -149,10 +150,10 @@ def _store(con, event, cast, expected, tallied):
 
 
 def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0,
-         chambers=("house", "senate"), until=None, clock=time.monotonic):
+         chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY):
     """Fetch and load every roll call of one session that is not yet in the store.
 
-    delay: seconds to wait between requests. The Senate's site refused a run at about two a second.
+    delay: seconds to wait between requests to the Clerk. senate_delay: the same for the Senate, which refuses a faster pace.
     chambers: which of "house" and "senate" to load.
     until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
     Returns {"house": votes stored for the session, "senate": the same}.
@@ -193,5 +194,5 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
             break
         url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
         _store(con, *_senate_vote(con, congress, session, url, ET.parse(fetch(con, SENATE, url, archive_dir).path).getroot()))
-        time.sleep(delay)
+        time.sleep(senate_delay)
     return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
