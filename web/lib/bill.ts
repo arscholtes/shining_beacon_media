@@ -30,10 +30,15 @@ export function summaryBlocks(html: string | null): SummaryBlock[] {
     .filter((block) => block.text);
 }
 
+/** @return [string] "1st", "22nd", "113th" */
+export function ordinal(n: number): string {
+  const suffix = [11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${suffix}`;
+}
+
 /** @return [string] "119th Congress" */
 export function congressName(n: number): string {
-  const suffix = [11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-  return `${n}${suffix} Congress`;
+  return `${ordinal(n)} Congress`;
 }
 
 const SHORT: [string, string][] = [["Democrat", "D"], ["Republican", "R"], ["Independent", "I"]];
