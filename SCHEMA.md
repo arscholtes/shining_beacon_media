@@ -92,7 +92,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when |
+| `review_item` | `id` | The review queue: a proposal (from the entry tool or, later, an agent), the page it cites, our saved copy of that page, and who approved or rejected it and when Also the notes on odd parts of the record (kind `source_oddity`): each has a fixed `key`, such as `totals_differ:us-108-1-h-2`, so it is noted once, links the source file and our saved copy, and stays pending until a named person closes it with what was done. |
 | `stated_position` | `id` | What an official said they would do. Created only by approving a review item; carries the source link, our saved copy, and what kind of vote it is about |
 | `event` | `key` (`vote_result:us-119-1-h-31`) | The site's feed: a bill introduced, a bill became law, a roll call decided, a member voted against a stated position. Each real-world event is one row, with the source's date and when we first saw it. Written by `sbm_data/events.py`. |
 | `correction` | `id` | The public corrections log: what we had wrong, what is right, who recorded it |

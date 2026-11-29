@@ -384,6 +384,9 @@ CREATE TABLE IF NOT EXISTS editorial.review_item (
   decided_by TEXT, decided_at TIMESTAMPTZ, decision_note TEXT,
   CHECK (status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL))
 );
+-- A source oddity (kind 'source_oddity') carries a fixed key, e.g. 'totals_differ:us-108-1-h-2', so it is noted once.
+ALTER TABLE editorial.review_item ADD COLUMN IF NOT EXISTS key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_review_item_key ON editorial.review_item(key);
 ALTER TABLE editorial.stated_position
   DROP COLUMN IF EXISTS verified_by,
   ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'passage',  -- passage | cloture | amendment | nomination
