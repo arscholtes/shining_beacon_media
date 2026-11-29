@@ -3,7 +3,7 @@ import { viewer } from "../../lib/viewer.ts";
 import { emailLink } from "./actions.ts";
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string }> }) {
-  if (await viewer()) redirect("/you");
+  if (await viewer()) redirect("/");
   const { sent, expired } = await searchParams;
   return (
     <>
