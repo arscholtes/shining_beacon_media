@@ -25,8 +25,13 @@ Each module loads one public source into `public_record`.
   or `No` as published, and `vote_event.result` is the source's field. Deciding what those
   mean belongs to a view.
 - Look people up with `person_for` and bills with `bill_for`. When a source names a person
-  we do not hold, raise an error that names them, as `govinfo_bills` and `roll_calls` do.
-  Do not invent a row for them.
+  we do not hold, raise an error that names them, as `govinfo_bills` does.
+  Do not invent a row for them. A vote is the one exception to raising: it keeps a voter we hold no
+  person for in `vote_listed_voter` as the file lists them, so the vote stays whole.
+- Keep what the source published. When a file disagrees with itself (totals against member rows),
+  keep both: the rows' counts in the totals columns, the file's totals in `vote_event.stated_totals`.
+  When it says its own data is unavailable, keep the vote with its words in `source_note`. Never fill
+  a gap by working something out.
 - Dates are ISO text as the source gives them. Floor times are Eastern, as published.
 - `fetch` commits. Do every download before the writes that must be one transaction, as
   `govinfo_bills.load` does. `roll_calls` commits one vote at a time so a rerun resumes
