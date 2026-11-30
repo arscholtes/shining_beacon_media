@@ -7,15 +7,17 @@ import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
 
-/** Two shows, three episodes (two of one show), and three House floor actions over two days. */
+/** Two shows after the six the schema lists, three episodes (two of one show), and three House floor actions over two days. */
 async function seedOnAir(q: typeof sql): Promise<void> {
   await seedIndiana(q);
   await q`insert into editorial.show (id, name, covers, slot, position) values
-    ('show-a', 'Show A', 'One bill per episode', 'Tue 7 PM', 1), ('show-b', 'Show B', 'The courts', 'Fri noon', 2)`;
+    ('show-a', 'Show A', 'One bill per episode', 'Tue 7 PM', 101), ('show-b', 'Show B', 'The courts', 'Fri noon', 102)`;
+  // media_item.show holds the show's name, as SCHEMA.md and db/schema.sql say.
   await q`insert into editorial.media_item (id, kind, show, segment, branch, title, dek, published, url, youtube_id) values
-    ('ep-1', 'video', 'show-a', 'Bill Breakdown', 'legislative', 'First episode', 'What the first bill does', '2026-10-01', 'https://example.org/1', 'yt1'),
-    ('ep-2', 'video', 'show-a', null, 'legislative', 'Second episode', null, '2026-11-01', 'https://example.org/2', null),
-    ('ep-3', 'video', 'show-b', null, 'judicial', 'A court episode', null, '2026-11-02', null, null)`;
+    ('ep-1', 'episode', 'Show A', 'Bill Breakdown', 'legislative', 'First episode', 'What the first bill does', '2026-10-01', 'https://example.org/1', 'yt1'),
+    ('ep-2', 'episode', 'Show A', null, 'legislative', 'Second episode', null, '2026-11-01', 'https://example.org/2', null),
+    ('ar-1', 'article', 'Show A', null, 'legislative', 'An article', null, '2026-11-03', null, null),
+    ('ep-3', 'episode', 'Show B', null, 'judicial', 'A court episode', null, '2026-11-02', null, null)`;
   await q`insert into public_record.source (id, name, url) values ('test-floor', 'Test floor', null)`;
   await q`insert into public_record.floor_action (body_id, source_action_id, acted_at, action_code, legis_num, bill_id, description, url, source_id) values
     ('us-house', 'f1', '2026-11-26T12:00:00', 'H11100', null, null, 'The House convened.', null, 'test-floor'),
@@ -24,9 +26,9 @@ async function seedOnAir(q: typeof sql): Promise<void> {
 }
 
 describe("a show's episodes", () => {
-  test("are its published items, newest first", () => inRolledBackTransaction(async (tx) => {
+  test("are its published episodes, newest first, not its articles", () => inRolledBackTransaction(async (tx) => {
     await seedOnAir(tx);
-    expect(await episodes("show-a", tx)).toEqual([
+    expect(await episodes("Show A", tx)).toEqual([
       { id: "ep-2", title: "Second episode", dek: null, segment: null, published: "2026-11-01", url: "https://example.org/2", youtubeId: null },
       { id: "ep-1", title: "First episode", dek: "What the first bill does", segment: "Bill Breakdown", published: "2026-10-01", url: "https://example.org/1", youtubeId: "yt1" },
     ]);
@@ -34,7 +36,7 @@ describe("a show's episodes", () => {
 
   test("are none for a show with nothing published", () => inRolledBackTransaction(async (tx) => {
     await seedOnAir(tx);
-    expect(await episodes("show-z", tx)).toEqual([]);
+    expect(await episodes("Show Z", tx)).toEqual([]);
   }));
 });
 

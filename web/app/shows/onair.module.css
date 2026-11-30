@@ -1,0 +1,26 @@
+/* The On air pages, from the Watch, Episode, Live and CapitolLive design boards. */
+.page { display: flex; flex-direction: column; gap: 48px; }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
+.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); text-decoration: none; }
+.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.show { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--line-strong); border-radius: 18px; text-decoration: none; color: var(--text);
+  background: radial-gradient(100% 80% at 100% 0%, rgba(46, 91, 255, 0.22) 0%, rgba(46, 91, 255, 0) 60%), #0a1022; }
+.show strong { font-family: var(--font-serif), Georgia, serif; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.show span { font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); }
+.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.empty p { margin: 0; }
+.episodes { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.episodes li { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-family: var(--font-sans), sans-serif; }
+.two { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.two > :first-child { flex: 999 1 560px; min-width: 0; }
+.feeds { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.feed { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72); }
+.feed strong { font-family: var(--font-serif), Georgia, serif; font-size: 22px; }
+.aside { flex: 1 1 320px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.aside ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans), sans-serif; font-size: 13px; color: var(--body); }
+.aside li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; }
+.aside li, .aside li * { font-family: var(--font-sans), sans-serif; font-size: 13px; line-height: 1.4; }
+.aside li > span:last-child { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

@@ -31,10 +31,10 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   // Amendment X: the statehouses
   ["/statehouse", "Statehouses", "planned"],
   // On air
-  ["/shows", "Shows", "planned"],
-  ["/shows/:id", "Show", "planned"],
-  ["/live", "Live", "planned"],
-  ["/capitol-live", "Capitol live", "planned"],
+  ["/shows", "Shows", "built"],
+  ["/shows/:id", "Show", "built"],
+  ["/live", "Live", "built"],
+  ["/capitol-live", "Capitol live", "built"],
   // The record: the Congressional Wiki
   ["/wiki", "Congressional Wiki", "planned"],
   ["/wiki/:slug", "Wiki entry", "planned"],
