@@ -95,6 +95,19 @@ def test_each_commons_image_keeps_the_licence_and_author_commons_gives(people, w
     assert portraits(people, "S000001")[0][6] == "World Economic Forum from Cologny, Switzerland"
 
 
+def test_a_licence_link_that_is_not_a_web_address_is_not_kept(people, web, tmp_path):
+    def script_link(answer):
+        page = next(p for p in answer["query"]["pages"] if p["title"] == "File:Fisher Ames.jpg")
+        page["imageinfo"][0]["extmetadata"]["LicenseUrl"]["value"] = "javascript:alert(document.cookie)"
+
+    serve(web, commons=script_link)
+    load_commons(people, web, tmp_path)
+
+    row = portraits(people, "O000001")[0]
+    assert row[4] == "CC BY 2.0"
+    assert row[5] is None
+
+
 def test_bioguide_ids_wikidata_gives_that_we_hold_no_person_for_are_counted_not_loaded(people, web, tmp_path):
     serve(web)
 
