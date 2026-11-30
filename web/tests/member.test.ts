@@ -1,6 +1,6 @@
 // How a member's page words what the record holds.
 import { describe, expect, test } from "vitest";
-import { flagOf, initials, resultText, serviceLine, voteTone } from "../lib/member.ts";
+import { flagOf, initials, memberIdFrom, resultText, serviceLine, voteTone } from "../lib/member.ts";
 import { isBuilt, plannedPage } from "../lib/routes.ts";
 
 describe("a vote's colour", () => {
@@ -65,5 +65,13 @@ describe("a member's page", () => {
   test("is built, for any member's id", () => {
     expect(isBuilt("/members/Y000064")).toBe(true);
     expect(plannedPage("/members/Y000064")).toBeNull();
+  });
+});
+
+describe("a member's id in the address", () => {
+  test("is read back from its path segments, plain or encoded, slash and all", () => {
+    expect(memberIdFrom(["M001184"])).toBe("M001184");
+    expect(memberIdFrom(["ocd-person", "6143aa75-8c8e"])).toBe("ocd-person/6143aa75-8c8e");
+    expect(memberIdFrom(["ocd-person%2F6143aa75-8c8e"])).toBe("ocd-person/6143aa75-8c8e");
   });
 });

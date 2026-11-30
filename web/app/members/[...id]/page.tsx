@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { memberNumbers, memberProfile, type RecordFilter, votingRecord } from "../../../lib/db/member.ts";
-import { flagOf, initials, resultText, serviceLine, voteTone } from "../../../lib/member.ts";
+import { flagOf, initials, memberIdFrom, resultText, serviceLine, voteTone } from "../../../lib/member.ts";
 import { committeeHref } from "../../../lib/routes.ts";
 
 const FILTERS: [RecordFilter, string][] = [["all", "All votes"], ["flip", "Said ≠ voted"], ["broke", "Broke with party"]];
@@ -18,9 +18,9 @@ const recordHref = (id: string, filter: RecordFilter, page = 1) =>
 
 /** A member's page: who they are, four numbers from the record, and every roll call they appear on. Built to the Profile artboard. */
 export default async function MemberPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+  params: Promise<{ id: string[] }>; searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { id } = await params;
+  const id = memberIdFrom((await params).id);
   const query = await searchParams;
   const filter = FILTERS.find(([f]) => f === query.f)?.[0] ?? "all";
   const page = Math.max(1, Number(query.page) || 1);

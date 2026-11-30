@@ -50,3 +50,8 @@ export function initials(name: string): string {
   const first = words[0]?.[0] ?? "";
   return words.length > 1 ? first + words[words.length - 1]![0] : first;
 }
+
+/** @return [string] a member's id from the path segments of their address; an Open States id carries a slash, plain or encoded */
+export function memberIdFrom(segments: string[]): string {
+  return segments.map(decodeURIComponent).join("/");
+}
