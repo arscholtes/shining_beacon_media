@@ -5,7 +5,7 @@ https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/tec
 import json
 import time
 from html.parser import HTMLParser
-from urllib.parse import quote, unquote, urlencode
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from .. import db
 from ..db import add_source, person_for, upsert
@@ -84,10 +84,13 @@ def _portrait(con, person, name, info, fetch_id):
     meta = info["extmetadata"]
     value = lambda field: meta[field]["value"] if field in meta else None
     required = value("AttributionRequired")
+    # A file's page is open to editing, so its licence link is kept only when it is a web address a page can link.
+    link = value("LicenseUrl")
+    link = link if link and urlsplit(link).scheme in ("http", "https") else None
     upsert(con, "portrait", {
         "person_id": person, "source_id": SOURCE, "file": name,
         "url": f"{COMMONS_URL}/w/index.php?title=Special:Redirect/file/{quote(name, safe='')}&width={WIDTH}",
-        "page_url": info["descriptionurl"], "license": value("LicenseShortName"), "license_url": value("LicenseUrl"),
+        "page_url": info["descriptionurl"], "license": value("LicenseShortName"), "license_url": link,
         "author": _text(value("Artist")), "attribution_required": None if required is None else required == "true",
         "fetch_id": fetch_id,
     }, KEY)
