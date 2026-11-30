@@ -26,28 +26,23 @@ export type BillAction = { date: string | null; time: string | null; recordedBy:
 /** @return [Promise<BillPage | null>] the bill, its sponsor and cosponsors, and how far it has got, or null for an id no bill has */
 export async function billPage(id: string, q: Sql = sql): Promise<BillPage | null> {
   const [row] = await q<BillPage[]>`
-    with party_on as (
-      -- a person's party in this bill's chamber on a given day, from their term then
-      select t.person_id, t.party, t.start_date, t.end_date, j.name as place
-      from public_record.term t
-      left join public_record.jurisdiction j on j.id = t.jurisdiction_id
-      where t.body_id = (select body_id from public_record.bill where id = ${id})
-    ), cosponsors as (
-      select c.withdrawn, (select p.party from party_on p where p.person_id = c.person_id
-                            and p.start_date <= coalesce(c.date, b.introduced) and coalesce(c.date, b.introduced) < p.end_date
-                            order by p.start_date desc limit 1) as party
+    with cosponsors as materialized (
+      -- each cosponsor's party in this bill's chamber on the day they signed on, from their own term then
+      select c.withdrawn, t.party
       from public_record.bill_cosponsor c
       join public_record.bill b on b.id = c.bill_id
+      left join lateral (
+        select t.party from public_record.term t
+        where t.person_id = c.person_id and t.body_id = b.body_id
+          and t.start_date <= coalesce(c.date, b.introduced) and coalesce(c.date, b.introduced) < t.end_date
+        order by t.start_date desc limit 1
+      ) t on true
       where c.bill_id = ${id}
     )
     select b.id, b.identifier, nullif(b.session, '')::int as congress, bd.name as chamber, b.title, b.short_title as "shortTitle",
            b.introduced,
-           case when sp.id is null then null else json_build_object(
-             'id', sp.id, 'name', sp.name,
-             'party', (select p.party from party_on p where p.person_id = sp.id and p.start_date <= b.introduced and b.introduced < p.end_date
-                       order by p.start_date desc limit 1),
-             'place', (select p.place from party_on p where p.person_id = sp.id and p.start_date <= b.introduced and b.introduced < p.end_date
-                       order by p.start_date desc limit 1)) end as sponsor,
+           case when sp.id is null then null
+                else json_build_object('id', sp.id, 'name', sp.name, 'party', st.party, 'place', st.place) end as sponsor,
            (select count(*)::int from cosponsors where withdrawn is null) as cosponsors,
            (select count(*)::int from cosponsors where withdrawn is not null) as withdrawn,
            coalesce((select json_object_agg(party, n) from (select party, count(*)::int as n from cosponsors
@@ -59,6 +54,13 @@ export async function billPage(id: string, q: Sql = sql): Promise<BillPage | nul
     join public_record.bill_status s on s.bill_id = b.id
     left join public_record.body bd on bd.id = b.body_id
     left join public_record.person sp on sp.id = b.sponsor_id
+    left join lateral (
+      -- the sponsor's party and seat in this bill's chamber on the day they introduced it
+      select t.party, j.name as place from public_record.term t
+      left join public_record.jurisdiction j on j.id = t.jurisdiction_id
+      where t.person_id = b.sponsor_id and t.body_id = b.body_id and t.start_date <= b.introduced and b.introduced < t.end_date
+      order by t.start_date desc limit 1
+    ) st on true
     where b.id = ${id}`;
   return row ?? null;
 }
