@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SelectAll } from "../../components/SelectAll.tsx";
 import { ALERT_KINDS } from "../../lib/alerts.ts";
 import { alertsOf, followsOf, locationOf } from "../../lib/db/reader.ts";
 import { peopleFor, shows, type Legislator } from "../../lib/db/record.ts";
@@ -81,6 +82,7 @@ async function People({ userId, location }: { userId: string; location: string[]
               </label>
             </li>
           ))}
+          {people.length > 1 && <li className="select-all"><SelectAll name="person" /></li>}
           {missing.map(({ label }) => (
             <li className="absent" key={label}>We have no one on file for your {label}. That is a gap in our records, not a vacant seat.</li>
           ))}
@@ -111,6 +113,7 @@ async function Alerts({ userId }: { userId: string }) {
               </label>
             </li>
           ))}
+          <li className="select-all"><SelectAll name="alert" /></li>
         </ul>
         <p className="small">Alerts will come by email. We are not sending any yet; your choices are saved for when we do. Text messages are not available yet, so we do not ask for a phone number.</p>
         <Nav back={2} />
@@ -138,6 +141,7 @@ async function Shows({ userId }: { userId: string }) {
               </label>
             </li>
           ))}
+          <li className="select-all"><SelectAll name="show" /></li>
         </ul>
         <Nav back={3} last />
       </form>
