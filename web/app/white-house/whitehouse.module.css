@@ -1,0 +1,39 @@
+/* The White House pages, from the Executive, Cabinet and Rules design boards. */
+.page { display: flex; flex-direction: column; gap: 48px; }
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); text-decoration: none; }
+.subnav a:hover { border-color: #3a4c80; }
+.offices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.office { border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.office strong { font-family: var(--font-serif), Georgia, serif; font-size: 26px; font-weight: 600; }
+.office strong a { color: var(--text); text-decoration: none; }
+.passed { color: #9db2ff; } .failed { color: #f6a867; }
+.overrides { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.empty p { margin: 0; }
+.promo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border: 1px solid var(--line-strong); border-radius: 18px;
+  padding: 24px; background: radial-gradient(100% 80% at 100% 0%, rgba(46, 91, 255, 0.3) 0%, rgba(46, 91, 255, 0) 60%), #0a1022; }
+.promo p { margin: 6px 0 0; max-width: 620px; color: var(--body); }
+/* The Cabinet table: an oval with a seat per department, and the chosen department beside it. */
+.cabinet { display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; }
+.tableWrap { flex: 999 1 640px; min-width: 0; border: 1px solid var(--line); border-radius: 22px; padding: 24px;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(46, 91, 255, 0.14) 0%, rgba(46, 91, 255, 0) 70%), #0a0f1f; }
+.table { position: relative; width: 100%; max-width: 720px; aspect-ratio: 720 / 460; margin: 0 auto; }
+.tableTop { position: absolute; left: 23.6%; top: 30.4%; width: 52.8%; height: 39.2%; border-radius: 50%; border: 2px solid var(--line-strong);
+  background: radial-gradient(ellipse at 50% 35%, #1a2547 0%, #101833 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tableTop strong { font-family: var(--font-serif), Georgia, serif; font-size: 24px; }
+.seat { position: absolute; width: 10%; aspect-ratio: 1; min-width: 44px; transform: translate(-50%, -50%); border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; text-decoration: none; color: #fff; font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700;
+  background: radial-gradient(circle at 35% 30%, #a3adc8 0%, #5a6684 50%, #2a3350 100%); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55); }
+.seat[aria-current] { outline: 3px solid #fff; outline-offset: 2px; }
+.legend { display: flex; justify-content: center; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--body); }
+.legend span:first-child { width: 10px; height: 10px; border-radius: 50%; background: #5a6684; }
+.dept { flex: 1 1 320px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.dept h2 { font-family: var(--font-serif), Georgia, serif; font-size: 32px; margin: 0; line-height: 1.05; }
+.dept dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dept dt { font-size: 11px; color: var(--muted); } .dept dd { margin: 2px 0 0; font-size: 14px; color: var(--faint); }
+.leader { padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
+.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.overrides li { font-family: var(--font-sans), sans-serif; font-size: 14px; line-height: 1.45; }

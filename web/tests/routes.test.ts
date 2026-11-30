@@ -1,12 +1,31 @@
-// Every link the site shows goes somewhere: a page that is built, or one that says it is not built yet.
+// Every link the site shows goes somewhere: a page that is built, or one that says it is not built yet. The site map
+// says which, and it agrees with the pages that exist.
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
-import { isBuilt, plannedPage } from "../lib/routes.ts";
+import { isBuilt, plannedPage, SITE_MAP } from "../lib/routes.ts";
 import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
 
 const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "in-congress-assembled"];
+const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
 const goesSomewhere = (href: string) => isBuilt(href) || plannedPage(href) !== null;
+/** @return [string] an address the pattern matches, with "x" for each `:name` segment */
+const example = (pattern: string) => pattern.replace(/:[a-z]+/g, "x");
+/** @return [string] the page file Next serves for the pattern, `:name` being a `[name]` folder */
+const pageFile = (pattern: string) => `${APP}${pattern.slice(1).replace(/:([a-z]+)/g, "[$1]")}${pattern === "/" ? "" : "/"}page.tsx`;
+
+describe("the site map", () => {
+  test("names each address once", () => {
+    const patterns = SITE_MAP.map(([pattern]) => pattern);
+    expect(new Set(patterns).size).toBe(patterns.length);
+  });
+
+  test.each(SITE_MAP.map(([pattern, , status]) => [pattern, status]))("%s is %s, and a page file exists exactly when it is built", (pattern, status) => {
+    expect(existsSync(pageFile(pattern))).toBe(status === "built");
+  });
+});
 
 describe("a link on the site", () => {
   const shown = [
@@ -25,28 +44,29 @@ describe("a link on the site", () => {
   });
 
   test.each(SHOWS)("to the show %s opens a page", (id) => {
-    expect(plannedPage(`/shows/${id}`)).not.toBeNull();
+    expect(goesSomewhere(`/shows/${id}`)).toBe(true);
   });
 });
 
 describe("a page that is not built yet", () => {
-  test("is named for what it will be", () => {
-    // pages outside the legislature, which is being built
-    expect(plannedPage("/white-house")).toEqual({ title: "White House" });
-    expect(plannedPage("/courts/cases/22-451")).toEqual({ title: "Case" });
-    expect(plannedPage("/wiki")).toEqual({ title: "Congressional Wiki" });
-  });
+  test.each(SITE_MAP.filter(([, , status]) => status === "planned").map(([pattern, title]) => [pattern, title]))(
+    "%s is named %s, and is not built", (pattern, title) => {
+      expect(plannedPage(example(pattern))).toEqual({ title });
+      expect(isBuilt(example(pattern))).toBe(false);
+    });
 
   test("is not offered for an address the site map does not have", () => {
     expect(plannedPage("/nope")).toBeNull();
     expect(plannedPage("/bills")).toBeNull();
     expect(plannedPage("/floor/extra")).toBeNull();
   });
+});
 
-  test("is never a page that is built", () => {
-    for (const path of ["/", "/sign-in", "/sign-in/confirm", "/start", "/you"]) {
-      expect(isBuilt(path)).toBe(true);
-      expect(plannedPage(path)).toBeNull();
-    }
-  });
+describe("a page that is built", () => {
+  test.each(SITE_MAP.filter(([, , status]) => status === "built").map(([pattern]) => [pattern]))(
+    "%s is never offered as not built", (pattern) => {
+      expect(isBuilt(example(pattern))).toBe(true);
+      expect(isBuilt(`${example(pattern)}?a=1#b`)).toBe(true);
+      expect(plannedPage(example(pattern))).toBeNull();
+    });
 });

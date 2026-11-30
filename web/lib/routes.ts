@@ -1,56 +1,75 @@
 // The site map: which addresses have a page today, and which are designed but not built. docs/BUILD_BRIEF.md lists the artboard for each.
 
-// `:name` stands for one path segment, here and in PLANNED.
-const BUILT = ["/", "/sign-in", "/sign-in/confirm", "/start", "/you", "/members/:id", "/bills/:id", "/votes/:id", "/floor", "/committees/:id"];
+type Status = "built" | "planned";
 
-// `:name` stands for one path segment.
-const PLANNED: [pattern: string, title: string][] = [
-  ["/votes/:id/preview", "Vote preview"],
-  ["/white-house", "White House"],
-  ["/white-house/cabinet", "The Cabinet"],
-  ["/white-house/actions/:id", "Executive action"],
-  ["/rules", "Rules and comments"],
-  ["/courts", "Courts"],
-  ["/courts/cases/:id", "Case"],
-  ["/courts/justices/:id", "Justice"],
-  ["/courts/federal", "Federal judiciary"],
-  ["/statehouse", "Statehouses"],
-  ["/shows", "Shows"],
-  ["/shows/:id", "Show"],
-  ["/live", "Live"],
-  ["/capitol-live", "Capitol live"],
-  ["/wiki", "Congressional Wiki"],
-  ["/wiki/:slug", "Wiki entry"],
-  ["/explainers", "Explainers"],
-  ["/search", "Search"],
-  ["/calendar", "Calendar"],
-  ["/money", "Money and elections"],
-  ["/my-reps", "My representatives"],
-  ["/settings", "Alerts and settings"],
-  ["/about", "About and standards"],
-  ["/sources", "Sources and methods"],
-  ["/entries", "Entry types"],
+// `:name` stands for one path segment. One address per line, grouped by the branch of work that builds it, with a
+// comment between groups: a branch changes only its own group's lines, so branches never touch neighbouring lines and
+// can merge in any order. tests/routes.test.ts checks that a page file exists exactly when a line says built.
+export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
+  // The front page and accounts
+  ["/", "Front page", "built"],
+  ["/sign-in", "Sign in", "built"],
+  ["/sign-in/confirm", "Confirm sign-in", "built"],
+  ["/start", "Get started", "built"],
+  ["/you", "For you", "built"],
+  // Article I: the legislature
+  ["/floor", "The Floor", "built"],
+  ["/members/:id", "Member", "built"],
+  ["/bills/:id", "Bill", "built"],
+  ["/votes/:id", "Roll call", "built"],
+  ["/committees/:id", "Committee", "built"],
+  // Article II: the White House
+  ["/white-house", "White House", "built"],
+  ["/white-house/cabinet", "The Cabinet", "built"],
+  ["/white-house/actions/:id", "Executive action", "planned"],
+  ["/rules", "Rules and comments", "built"],
+  // Article III: the courts
+  ["/courts", "Courts", "planned"],
+  ["/courts/cases/:id", "Case", "planned"],
+  ["/courts/justices/:id", "Justice", "planned"],
+  ["/courts/federal", "Federal judiciary", "planned"],
+  // Amendment X: the statehouses
+  ["/statehouse", "Statehouses", "planned"],
+  // On air
+  ["/shows", "Shows", "planned"],
+  ["/shows/:id", "Show", "planned"],
+  ["/live", "Live", "planned"],
+  ["/capitol-live", "Capitol live", "planned"],
+  // The record: the Congressional Wiki
+  ["/wiki", "Congressional Wiki", "planned"],
+  ["/wiki/:slug", "Wiki entry", "planned"],
+  // Civics
+  ["/explainers", "Explainers", "planned"],
+  // Reader tools
+  ["/search", "Search", "planned"],
+  ["/calendar", "Calendar", "planned"],
+  ["/my-reps", "My representatives", "planned"],
+  ["/settings", "Alerts and settings", "planned"],
+  // About and sources
+  ["/about", "About and standards", "planned"],
+  ["/sources", "Sources and methods", "planned"],
+  ["/entries", "Entry types", "planned"],
+  // Money and vote previews
+  ["/money", "Money and elections", "planned"],
+  ["/votes/:id/preview", "Vote preview", "planned"],
 ];
 
-const MATCHERS = PLANNED.map(([pattern, title]) => ({
-  title, test: new RegExp(`^${pattern.replace(/:[a-z]+/g, "[^/]+")}$`),
+const MATCHERS = SITE_MAP.map(([pattern, title, status]) => ({
+  title, status, test: new RegExp(`^${pattern.replace(/:[a-z]+/g, "[^/]+")}$`),
 }));
 
 const pathOf = (href: string) => href.split(/[?#]/)[0]!;
-
-const BUILT_MATCHERS = BUILT.map((pattern) => new RegExp(`^${pattern.replace(/:[a-z]+/g, "[^/]+")}$`));
+const entryFor = (href: string) => MATCHERS.find((m) => m.test.test(pathOf(href)));
 
 /** @return [boolean] whether an address has a page that works today */
 export function isBuilt(href: string): boolean {
-  const path = pathOf(href);
-  return BUILT_MATCHERS.some((m) => m.test(path));
+  return entryFor(href)?.status === "built";
 }
 
-/** @return [{ title: string } | null] what a designed page will be called, or null when the site map has no such address */
+/** @return [{ title: string } | null] what a designed page will be called, or null when it is built or the site map has no such address */
 export function plannedPage(href: string): { title: string } | null {
-  const path = pathOf(href);
-  const hit = MATCHERS.find((m) => m.test.test(path));
-  return hit ? { title: hit.title } : null;
+  const entry = entryFor(href);
+  return entry?.status === "planned" ? { title: entry.title } : null;
 }
 
 /** @return [string] a committee's address; an Open States id holds a slash, so the id is encoded as one path segment */
