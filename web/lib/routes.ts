@@ -2,7 +2,7 @@
 
 type Status = "built" | "planned";
 
-// `:name` stands for one path segment. One address per line, grouped by the branch of work that builds it, with a
+// `:name` stands for one path segment and `:name*` for one or more (a member's Open States id has a slash). One address per line, grouped by the branch of work that builds it, with a
 // comment between groups: a branch changes only its own group's lines, so branches never touch neighbouring lines and
 // can merge in any order. tests/routes.test.ts checks that a page file exists exactly when a line says built.
 export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
@@ -14,7 +14,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/you", "For you", "built"],
   // Article I: the legislature
   ["/floor", "The Floor", "built"],
-  ["/members/:id", "Member", "built"],
+  ["/members/:id*", "Member", "built"],
   ["/bills/:id", "Bill", "built"],
   ["/votes/:id", "Roll call", "built"],
   ["/committees/:id", "Committee", "built"],
@@ -55,7 +55,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
 ];
 
 const MATCHERS = SITE_MAP.map(([pattern, title, status]) => ({
-  title, status, test: new RegExp(`^${pattern.replace(/:[a-z]+/g, "[^/]+")}$`),
+  title, status, test: new RegExp(`^${pattern.replace(/:[a-z]+\*/g, ".+").replace(/:[a-z]+/g, "[^/]+")}$`),
 }));
 
 const pathOf = (href: string) => href.split(/[?#]/)[0]!;
