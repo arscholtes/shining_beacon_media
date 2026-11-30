@@ -211,7 +211,7 @@ that follows `main`, so a schedule only ever runs merged code.
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
-| week | `collect.py portraits` | about 540 requests over 10 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
+| week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
 `daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run
