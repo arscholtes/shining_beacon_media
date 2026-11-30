@@ -11,10 +11,11 @@ const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordere
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
 const goesSomewhere = (href: string) => isBuilt(href) || plannedPage(href) !== null;
-/** @return [string] an address the pattern matches, with "x" for each `:name` segment */
-const example = (pattern: string) => pattern.replace(/:[a-z]+/g, "x");
-/** @return [string] the page file Next serves for the pattern, `:name` being a `[name]` folder */
-const pageFile = (pattern: string) => `${APP}${pattern.slice(1).replace(/:([a-z]+)/g, "[$1]")}${pattern === "/" ? "" : "/"}page.tsx`;
+/** @return [string] an address the pattern matches: "x" for each `:name` segment, "x/y" for each `:name*` run of segments */
+const example = (pattern: string) => pattern.replace(/:[a-z]+\*/g, "x/y").replace(/:[a-z]+/g, "x");
+/** @return [string] the page file Next serves for the pattern, `:name` being a `[name]` folder and `:name*` a `[...name]` one */
+const pageFile = (pattern: string) =>
+  `${APP}${pattern.slice(1).replace(/:([a-z]+)\*/g, "[...$1]").replace(/:([a-z]+)/g, "[$1]")}${pattern === "/" ? "" : "/"}page.tsx`;
 
 describe("the site map", () => {
   test("names each address once", () => {
@@ -69,4 +70,12 @@ describe("a page that is built", () => {
       expect(isBuilt(`${example(pattern)}?a=1#b`)).toBe(true);
       expect(plannedPage(example(pattern))).toBeNull();
     });
+});
+
+describe("a member's page", () => {
+  test("is built for an id with a slash in it, as Open States ids have", () => {
+    expect(isBuilt("/members/ocd-person/6143aa75-8c8e-4e34-9c6c-810169a81333")).toBe(true);
+    expect(isBuilt("/members/M001184")).toBe(true);
+    expect(plannedPage("/members/ocd-person/6143aa75")).toBeNull();
+  });
 });
