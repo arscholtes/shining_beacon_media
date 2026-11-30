@@ -1,0 +1,26 @@
+/* The Congressional Wiki, from the Wiki and WikiArticle design boards, in the wiki's navy, gold and parchment. */
+.page { display: flex; flex-direction: column; gap: 48px; }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: #efe6cc; margin: 0; }
+.page :global(.section-head) { border-top: 2px solid #c9b57e; }
+.masthead { border: 1px solid #c9b57e; border-radius: 22px; padding: 32px; background: radial-gradient(80% 90% at 50% 0%, rgba(201, 181, 126, 0.16) 0%, rgba(201, 181, 126, 0) 70%), #14204a; }
+.masthead h1 { color: #efe6cc; margin: 6px 0; }
+.masthead p { color: #d9cfae; max-width: 720px; margin: 0; }
+.motto { font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: 0.3em; color: #c9b57e; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.grid a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(20, 32, 74, 0.55); color: #efe6cc; text-decoration: none; font-family: var(--font-mono), monospace; }
+.grid a strong { font-size: 16px; } .grid a span { font-size: 10px; color: var(--muted); }
+.grid a:hover { border-color: #c9b57e; }
+.days { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.days li, .rolls li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line);
+  font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); }
+.rolls { list-style: none; padding: 0; margin: 0; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.figure { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: rgba(20, 32, 74, 0.55); display: flex; flex-direction: column; gap: 4px; }
+.figure strong { font-family: var(--font-mono), monospace; font-size: 26px; color: #efe6cc; }
+.figure span { font-family: var(--font-sans), sans-serif; font-size: 12px; color: var(--muted); }
+.members { columns: 3 260px; column-gap: 24px; }
+.members a { display: block; break-inside: avoid; padding: 6px 0; border-top: 1px solid var(--line); text-decoration: none; font-family: var(--font-sans), sans-serif; font-size: 14px; }
+.members a span { color: var(--muted); font-size: 12px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.article p { max-width: 70ch; font-size: 20px; line-height: 1.6; color: #e6dcc0; }
