@@ -1,0 +1,34 @@
+// What search reads: members by name, bills by number or title, and committees by name.
+import { sql } from "./client.ts";
+
+type Sql = typeof sql;
+
+export type SearchResults = {
+  members: { id: string; name: string; office: string | null }[];
+  bills: { id: string; identifier: string; title: string | null; congress: string }[];
+  committees: { id: string; name: string }[];
+};
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** @return [Promise<SearchResults>] up to `limit` of each kind matching the words; a bill whose number matches comes first */
+export async function search(words: string, limit: number, q: Sql = sql): Promise<SearchResults> {
+  const text = words.trim();
+  const like = `%${escapeLike(text)}%`;
+  const number = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const [members, bills, committees] = await Promise.all([
+    q<SearchResults["members"]>`
+      select p.id, p.name,
+             (select t.office from public_record.term t where t.person_id = p.id order by t.start_date desc nulls last limit 1) as office
+      from public_record.person p where p.name ilike ${like}
+      order by lower(p.name) = lower(${text}) desc, p.name, p.id limit ${limit}`,
+    q<SearchResults["bills"]>`
+      select b.id, b.identifier, coalesce(b.short_title, b.title) as title, b.session as congress
+      from public_record.bill b
+      where regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = ${number} or coalesce(b.short_title, b.title) ilike ${like}
+      order by regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = ${number} desc, b.session::int desc, b.id limit ${limit}`,
+    q<SearchResults["committees"]>`
+      select id, name from public_record.committee where name ilike ${like} order by name, id limit ${limit}`,
+  ]);
+  return { members, bills, committees };
+}

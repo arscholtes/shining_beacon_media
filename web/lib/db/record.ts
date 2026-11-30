@@ -4,7 +4,7 @@ import { sql } from "./client.ts";
 type Sql = typeof sql;
 
 export type Legislator = {
-  id: string; name: string; office: string; party: string | null; division: string;
+  id: string; name: string; office: string; party: string | null; bodyId: string; division: string;
   district: string | null; startDate: string | null;
   /** false for someone elected who has not taken the seat yet */
   seated: boolean;
@@ -25,7 +25,7 @@ export async function peopleFor(divisions: string[], today: string, q: Sql = sql
   // A member who won re-election holds the seat and a term that has not begun; the seat they hold is the one row shown.
   return q<Legislator[]>`
     select * from (
-      select distinct on (p.id, t.body_id) p.id, p.name, t.office, t.party, t.body_id, t.jurisdiction_id as division, t.district,
+      select distinct on (p.id, t.body_id) p.id, p.name, t.office, t.party, t.body_id, t.body_id as "bodyId", t.jurisdiction_id as division, t.district,
              t.start_date as "startDate", coalesce(t.start_date <= ${today}, true) as seated
       from public_record.term t
       join public_record.person p on p.id = t.person_id

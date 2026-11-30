@@ -18,11 +18,9 @@ describe("a calendar week", () => {
 });
 
 describe("a representative", () => {
-  test("sits in Congress or in the statehouse, by the office they hold", () => {
-    expect(["Representative", "Senator", "Delegate", "Resident Commissioner"].map((o) => levelOf(o, "us-house"))).toEqual(Array(4).fill("congress"));
-    expect(levelOf("Senator", "us-senate")).toBe("congress");
-    expect(levelOf("Senator", "in-upper")).toBe("statehouse");
-    expect(levelOf("State Representative", "in-lower")).toBe("statehouse");
+  test("sits in Congress or in the statehouse, by the body of their seat, whatever the office is called", () => {
+    expect(["us-house", "us-senate"].map(levelOf)).toEqual(["congress", "congress"]);
+    expect(["in-upper", "in-lower", "ne-legislature", "dc-legislature"].map(levelOf)).toEqual(Array(4).fill("statehouse"));
   });
 });
 
