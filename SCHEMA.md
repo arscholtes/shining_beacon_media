@@ -20,7 +20,7 @@ so running the build again rewrites nothing that has not changed.
 |---|---|---|---|
 | `source` | `id` | Each dataset we load, with its link and licence | every loader |
 | `fetch_log` | `id` | Every request the fetch layer made: address (keys removed), result, size, checksum, where the raw file is kept, when a loader finished reading it, and which earlier download it repeats | `sbm_data/fetch.py` |
-| `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities | geo, congress_legislators, openstates_people |
+| `jurisdiction` | `id` (Open Civic Data division id) | Country, states, DC, territories, counties, districts, cities. A state's `admitted` is the day it joined the Union as Table 1 of CRS report R47747 gives it (for the 13 original states, the day each ratified the Constitution); DC, the territories and every other jurisdiction have none. The floor's seat map seats members state by state in that order. | geo, congress_legislators, openstates_people |
 | `body` | `id` | Chambers, departments, courts, city governments | federal_structure, territories, openstates_people |
 | `congress` | `number` | Congresses 1 to 120 with start and end dates | federal_structure |
 | `person` | `id` (ours; never changes) | Everyone who holds or held an office we cover. A person a source stops listing keeps their row and ids, and the build counts them. The one person row a build removes is a placeholder the roster made for a member-elect, once it finds them already held under another id. | congress_legislators, congress_watch, openstates_people, federal_structure |

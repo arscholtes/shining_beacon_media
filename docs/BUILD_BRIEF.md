@@ -59,6 +59,8 @@ Each artboard on the canvas is one screen or one reusable component. Link any ar
 - **EntryCard** — one card frame, 9 kinds: `video, article, vote, flip, statement, bill, social, event, money` (see artboard EntryTypes). Used by MemberModal, Profile, ForYou, Committee, ExecAction, CaseDetail…
 - **StatusTracker** — "pizza tracker" popover; kinds `bill (7 steps), statebill (6), eo (5), case (5), nomination (5)`. Shows on hover/focus/tap of any status chip.
 - **Seat map** — hemicycle layout algorithm lives in Legislature's script (`layout()`): rows of radii, seats per row ∝ radius, sorted by angle. Reused by VotePreview and MobileFloor; Courts uses a 9-seat arc; Cabinet an ellipse.
+  On `/floor` the House and Senate sit state by state in the order the states joined the Union (`stateOrder`), each
+  seat marked with its state's initials, the delegates after the states; a statehouse chamber sits by party (`seatOrder`).
 - **MemberModal**, **NutriDexAd** (banner/box).
 - **Notifications** — EmailAlerts (15 templates), TextAlerts (SMS, rich card, push). Event types are seeded in the `event_type` table.
 

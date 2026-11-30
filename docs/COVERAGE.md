@@ -7,7 +7,8 @@
 - **Judicial:** Supreme Court (9 justices as of mid-2026 — verify), 13 courts of appeals,
   94 district/territorial courts with the states and territories each covers.
 - **States:** 50 states + DC + Puerto Rico legislators (current and retired), governors,
-  lieutenant governors, AGs, secretaries of state; state committees and memberships.
+  lieutenant governors, AGs, secretaries of state; state committees and memberships. The day each
+  state joined the Union, from Table 1 of CRS report R47747 (no licence stated; cited).
 - **Local:** 1,831 cities from Open States with mayors where listed. Counties as jurisdictions.
 - **Federal bills and roll calls:** bills, actions and cosponsors from GovInfo's bill status files,
   and roll calls from the Clerk of the House and the Senate. The current Congress is collected on a

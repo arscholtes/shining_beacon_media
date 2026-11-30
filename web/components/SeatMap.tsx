@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 export type MapSeat = {
   personId: string; name: string; party: string | null; place: string | null;
+  /** the two-letter code of the seat's state, drawn inside the seat; null draws none */
+  initials: string | null;
   /** the colour the seat is drawn in, one of the legend's keys */
   key: string;
   /** their answer on the chamber's latest roll call, in the source's words; null where none is on record */
@@ -66,7 +68,9 @@ export function SeatMap({ title, seats, size, legendTitle, legend, idle, view, d
               <button key={s.personId} type="button" className={`seat k-${s.key}${found(s) ? "" : " dim"}`}
                 style={{ left: `${s.left}%`, top: `${s.top}%`, width: `${size}%` }}
                 aria-label={`${s.name}${s.place ? `, ${s.place}` : ""}, ${small(s)}. Open member.`}
-                onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setOpen(i)} />
+                onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setOpen(i)}>
+                {s.initials && <span className="initials" aria-hidden="true">{s.initials}</span>}
+              </button>
             ))}
             <div className="readout" aria-live="polite">
               <span className="mono eyebrow">{readout.kicker}</span><span className="big">{readout.big}</span><span className="small">{readout.small}</span>

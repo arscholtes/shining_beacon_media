@@ -7,7 +7,7 @@ import { congressName } from "../../lib/bill.ts";
 import { chamberCommittees } from "../../lib/db/committee.ts";
 import { latestVote, seatedMembers, trackedBills, weekOnTheFloor } from "../../lib/db/floor.ts";
 import { latestVotes, nextCongress } from "../../lib/db/home.ts";
-import { chamberShape, hemicycle, seatOrder } from "../../lib/floor.ts";
+import { chamberShape, hemicycle, stateOrder } from "../../lib/floor.ts";
 import { voteTone } from "../../lib/member.ts";
 import { committeeHref } from "../../lib/routes.ts";
 import { partyRing } from "../../lib/tone.ts";
@@ -49,7 +49,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
     trackedBills({ congress, search, limit: 25 }), latestVotes(4), chamberCommittees(chamber.id),
   ]);
 
-  const ordered = seatOrder(members);
+  const ordered = stateOrder(members);
   const shape = chamberShape(ordered.length);
   const places = hemicycle(ordered.length, shape.rows, shape.seat);
   const keyOf = (personId: string, party: string | null): string => {
@@ -61,7 +61,8 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
     return tone === "other" ? "answer" : tone;
   };
   const seats: MapSeat[] = ordered.map((m, i) => ({
-    ...m, key: keyOf(m.personId, m.party), answer: latest?.answers[m.personId] ?? null,
+    personId: m.personId, name: m.name, party: m.party, place: m.place, initials: m.state,
+    key: keyOf(m.personId, m.party), answer: latest?.answers[m.personId] ?? null,
     left: (places[i]!.x / 960) * 100, top: (places[i]!.y / 520) * 100,
   }));
   const tally = (key: string) => seats.filter((s) => s.key === key).length;
