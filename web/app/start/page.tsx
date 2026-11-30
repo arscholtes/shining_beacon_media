@@ -70,7 +70,6 @@ async function People({ userId, location }: { userId: string; location: string[]
       <p>We follow them for you. Untick anyone you would rather not hear about.</p>
       <form action={savePeople}>
         <ul className="choices">
-          <li className="select-all"><SelectAll name="person" /></li>
           {people.map((person) => (
             <li key={`${person.id}-${person.startDate}`}>
               <label>
@@ -82,6 +81,7 @@ async function People({ userId, location }: { userId: string; location: string[]
               </label>
             </li>
           ))}
+          {people.length > 1 && <li className="select-all"><SelectAll name="person" /></li>}
           {missing.map(({ label }) => (
             <li className="absent" key={label}>We have no one on file for your {label}. That is a gap in our records, not a vacant seat.</li>
           ))}
@@ -101,7 +101,6 @@ async function Alerts({ userId }: { userId: string }) {
       <p>Pick what is worth an interruption. Nothing is ticked for you.</p>
       <form action={saveAlerts}>
         <ul className="choices">
-          <li className="select-all"><SelectAll name="alert" /></li>
           {ALERT_KINDS.map((kind) => (
             <li key={kind.id}>
               <label>
@@ -113,6 +112,7 @@ async function Alerts({ userId }: { userId: string }) {
               </label>
             </li>
           ))}
+          <li className="select-all"><SelectAll name="alert" /></li>
         </ul>
         <p className="small">Alerts will come by email. We are not sending any yet; your choices are saved for when we do. Text messages are not available yet, so we do not ask for a phone number.</p>
         <Nav back={2} />
@@ -129,7 +129,6 @@ async function Shows({ userId }: { userId: string }) {
       <p>Follow a show and we will tell you when it goes live.</p>
       <form action={saveShows}>
         <ul className="choices">
-          <li className="select-all"><SelectAll name="show" /></li>
           {all.map((show) => (
             <li key={show.id}>
               <label>
@@ -141,6 +140,7 @@ async function Shows({ userId }: { userId: string }) {
               </label>
             </li>
           ))}
+          <li className="select-all"><SelectAll name="show" /></li>
         </ul>
         <Nav back={3} last />
       </form>
