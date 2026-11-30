@@ -9,6 +9,7 @@ const FILTERS: [RecordFilter, string][] = [["all", "All votes"], ["flip", "Said 
 const PAGE_SIZE = 50;
 // Party colours appear only on the avatar ring, never on a vote.
 const RING: Record<string, string> = { Democrat: "dem", Democratic: "dem", D: "dem", Republican: "rep", R: "rep", Independent: "ind", I: "ind" };
+const PORTRAIT_SOURCE: Record<string, string> = { "unitedstates-images": "official photo via unitedstates/images", "wikimedia-commons": "Wikimedia Commons" };
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
@@ -31,11 +32,21 @@ export default async function MemberPage({ params, searchParams }: {
   return (
     <div className="wide member">
       <section className="member-hero" aria-labelledby="p-name">
-        <div className={`avatar ${RING[profile.party ?? ""] ?? ""}`} aria-hidden="true">{initials(profile.name)}</div>
+        {profile.portrait
+          // Linked from its source, never copied; no referrer, so the host does not learn which page the reader is on.
+          ? <div className={`avatar ${RING[profile.party ?? ""] ?? ""}`}><img src={profile.portrait.url} alt={`Portrait of ${profile.name}`} referrerPolicy="no-referrer" loading="lazy" /></div>
+          : <div className={`avatar ${RING[profile.party ?? ""] ?? ""}`} aria-hidden="true">{initials(profile.name)}</div>}
         <div className="member-id">
           <nav aria-label="Breadcrumb" className="small"><a href="/floor">The Floor</a>{profile.chamber && <> / {profile.chamber}</>}</nav>
           <h1 id="p-name">{profile.name}</h1>
           <p className="service">{serviceLine(profile)}</p>
+          {profile.portrait && (
+            <p className="small credit">
+              Portrait: {profile.portrait.author && <>{profile.portrait.author} · </>}
+              {profile.portrait.licenseUrl ? <a href={profile.portrait.licenseUrl}>{profile.portrait.license}</a> : profile.portrait.license}
+              {" · "}<a href={profile.portrait.pageUrl}>{PORTRAIT_SOURCE[profile.portrait.sourceId] ?? profile.portrait.sourceId}</a>
+            </p>
+          )}
           {profile.committees.length > 0 && (
             <ul className="chips" aria-label="Committees">
               {profile.committees.map((c) => <li key={c.id}><a href={committeeHref(c.id)}>{c.name}</a></li>)}

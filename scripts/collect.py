@@ -4,6 +4,7 @@
 usage: python3 scripts/collect.py bills [--congress 119]
        python3 scripts/collect.py votes [--congress 119 --session 2] [--only-if-in-session]
        python3 scripts/collect.py floor [--today 2026-11-16]
+       python3 scripts/collect.py portraits
        python3 scripts/collect.py history [--congress 118 --oldest 1] [--minutes 50] [--status]
 
 Congress and session default to the ones sitting today; for history, --congress is the newest past Congress to load
@@ -13,12 +14,12 @@ from datetime import date
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sbm_data import db, editorial, events, history
-from sbm_data.loaders import floor, govinfo_bills, roll_calls
+from sbm_data.loaders import commons_portraits, congress_photos, floor, govinfo_bills, roll_calls
 
 today = date.today()
 term_year = today.year - (1 if (today.month, today.day) < (1, 3) else 0)   # a Congress convenes on January 3
 ap = argparse.ArgumentParser()
-ap.add_argument("source", choices=["bills", "votes", "floor", "history"])
+ap.add_argument("source", choices=["bills", "votes", "floor", "portraits", "history"])
 sitting = (term_year - 1789) // 2 + 1
 ap.add_argument("--congress", type=int)
 ap.add_argument("--oldest", type=int, default=history.OLDEST, help="history: the oldest Congress to load")
@@ -42,6 +43,8 @@ elif a.source == "history":
     result = history.run(con, Path(a.archive), congress, a.oldest, time.monotonic() + a.minutes * 60, a.record)
 elif a.source == "floor":
     result = floor.load(con, Path(a.archive), today=a.today)
+elif a.source == "portraits":
+    result = {"official": congress_photos.load(con, Path(a.archive)), "commons": commons_portraits.load(con, Path(a.archive))}
 elif a.only_if_in_session and not con.execute("SELECT 1 FROM chamber_status WHERE in_session").fetchone():
     sys.exit(0)
 else:

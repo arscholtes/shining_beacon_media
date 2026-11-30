@@ -34,6 +34,10 @@ ODDITIES = {
         jsonb_build_object('what', 'The source says this about its own data. The vote is kept with the note.',
                            'vote_event_id', ve.id, 'note', ve.source_note)
         FROM public_record.vote_event ve WHERE ve.source_note IS NOT NULL""",
+    "portrait_no_license": """SELECT 'portrait_no_license:' || pt.person_id || ':' || pt.file, pt.page_url, pt.fetch_id,
+        jsonb_build_object('what', 'The source gives no licence for this portrait, so no page shows it. It is kept as published.',
+                           'person_id', pt.person_id, 'source_id', pt.source_id, 'file', pt.file)
+        FROM public_record.portrait pt WHERE pt.license IS NULL""",
 }
 
 
