@@ -24,10 +24,10 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/white-house/actions/:id", "Executive action", "planned"],
   ["/rules", "Rules and comments", "built"],
   // Article III: the courts
-  ["/courts", "Courts", "planned"],
+  ["/courts", "Courts", "built"],
   ["/courts/cases/:id", "Case", "planned"],
-  ["/courts/justices/:id", "Justice", "planned"],
-  ["/courts/federal", "Federal judiciary", "planned"],
+  ["/courts/justices/:id", "Justice", "built"],
+  ["/courts/federal", "Federal judiciary", "built"],
   // Amendment X: the statehouses
   ["/statehouse", "Statehouses", "planned"],
   // On air
