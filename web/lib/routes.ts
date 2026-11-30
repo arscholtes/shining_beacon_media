@@ -39,7 +39,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/wiki", "Congressional Wiki", "built"],
   ["/wiki/:slug", "Wiki entry", "built"],
   // Civics
-  ["/explainers", "Explainers", "planned"],
+  ["/explainers", "Explainers", "built"],
   // Reader tools
   ["/search", "Search", "planned"],
   ["/calendar", "Calendar", "planned"],

@@ -1,0 +1,18 @@
+/* The Explainers page, from the Explainers design board. */
+.page { display: flex; flex-direction: column; gap: 48px; }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
+.page :global(.section-head) { border-top: 2px solid var(--accent); display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.lessons { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72);
+  text-decoration: none; color: var(--text); font-family: var(--font-sans), sans-serif; box-sizing: border-box; }
+.card strong { font-family: var(--font-serif), Georgia, serif; font-size: 21px; font-weight: 600; line-height: 1.2; }
+.card span { font-size: 14px; color: var(--body); }
+.letters { display: flex; flex-wrap: wrap; gap: 6px; }
+.letters a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 10px;
+  font-family: var(--font-mono), monospace; text-decoration: none; color: var(--text); }
+.glossary { display: flex; flex-direction: column; gap: 18px; }
+.glossary h3 { font-family: var(--font-mono), monospace; font-size: 14px; letter-spacing: 0.14em; color: var(--accent-soft); margin: 0; }
+.glossary dl { margin: 0; display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); gap: 10px 20px; }
+.glossary dt { font-family: var(--font-sans), sans-serif; font-weight: 600; color: var(--text); }
+.glossary dd { margin: 0; font-family: var(--font-sans), sans-serif; font-size: 15px; color: var(--body); }
+@media (max-width: 640px) { .glossary dl { grid-template-columns: 1fr; } }
