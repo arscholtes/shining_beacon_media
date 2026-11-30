@@ -3,7 +3,7 @@
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
 import { latestVote, seatedMembers, trackedBills, weekOnTheFloor } from "../lib/db/floor.ts";
-import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
+import { IN, inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
 
@@ -32,11 +32,21 @@ async function seedFloor(q: typeof sql): Promise<void> {
 }
 
 describe("the seats of a chamber", () => {
-  test("are the members whose term in it covers the day, with their party and seat, by seat", () => inRolledBackTransaction(async (tx) => {
+  test("are the members whose term in it covers the day, with their party, seat, state and the day it joined the Union, by seat", () => inRolledBackTransaction(async (tx) => {
     await seedFloor(tx);
+    await tx`update public_record.jurisdiction set admitted = '1816-12-11' where id = ${IN}`;
     expect(await seatedMembers("us-house", "2026-11-29", tx)).toEqual([
-      { personId: "p-other", name: "Olive Otherdistrict", party: "Republican", place: "IN-5" },
-      { personId: "p-rep", name: "Rita Rep", party: "Democrat", place: "IN-7" },
+      { personId: "p-other", name: "Olive Otherdistrict", party: "Republican", place: "IN-5", state: "IN", admitted: "1816-12-11" },
+      { personId: "p-rep", name: "Rita Rep", party: "Democrat", place: "IN-7", state: "IN", admitted: "1816-12-11" },
+    ]);
+  }));
+
+  test("in the Senate sit for the state itself, with its initials and the day it joined", () => inRolledBackTransaction(async (tx) => {
+    await seedFloor(tx);
+    await tx`update public_record.jurisdiction set admitted = '1816-12-11' where id = ${IN}`;
+    expect((await seatedMembers("us-senate", "2026-11-29", tx)).map(({ name, place, state, admitted }) => ({ name, place, state, admitted }))).toEqual([
+      { name: "Jo Junior", place: "Indiana", state: "IN", admitted: "1816-12-11" },
+      { name: "Sam Senior", place: "Indiana", state: "IN", admitted: "1816-12-11" },
     ]);
   }));
 

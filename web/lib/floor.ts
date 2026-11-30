@@ -33,6 +33,8 @@ export function daysUntil(date: string, today: string): number {
 
 export type Seat = { x: number; y: number };
 export type Seated = { personId: string; name: string; party: string | null; place: string | null };
+/** A member of Congress with their state's initials and the day it joined the Union, null for D.C. and the territories */
+export type StateSeated = Seated & { state: string | null; admitted: string | null };
 
 // The design's drawing area for the half circle, in its own units.
 const MAP_WIDTH = 960;
@@ -60,15 +62,27 @@ export function hemicycle(count: number, rows: number, size: number): Seat[] {
   // Each row holds seats in proportion to its length; the back row takes what rounding leaves over.
   const perRow = radii.map((r) => Math.round((count * r) / total));
   perRow[rows - 1]! += count - perRow.reduce((a, b) => a + b, 0);
-  const seats = radii.flatMap((r, i) => Array.from({ length: perRow[i]! }, (_, j) => {
-    const angle = Math.PI * (1 - j / Math.max(1, perRow[i]! - 1));
-    return { x: cx + r * Math.cos(angle) - size / 2, y: cy - r * Math.sin(angle) - size / 2, angle };
+  const seats = radii.flatMap((r, row) => Array.from({ length: perRow[row]! }, (_, j) => {
+    const angle = Math.PI * (1 - j / Math.max(1, perRow[row]! - 1));
+    return { x: cx + r * Math.cos(angle) - size / 2, y: cy - r * Math.sin(angle) - size / 2, angle, row };
   }));
-  return seats.sort((a, b) => b.angle - a.angle || a.y - b.y).map(({ x, y }) => ({ x, y }));
+  // Seats sharing an angle go by row; their heights differ only by rounding on the flat spokes at either end.
+  return seats.sort((a, b) => b.angle - a.angle || a.row - b.row).map(({ x, y }) => ({ x, y }));
 }
 
 /** @return [T[]] members in seat order: Democrats from the left, every other party, then Republicans, each by seat */
 export function seatOrder<T extends Seated>(members: T[]): T[] {
   return [...members].sort((a, b) => RING_ORDER.indexOf(partyRing(a.party)) - RING_ORDER.indexOf(partyRing(b.party))
+    || (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The floor's order, which the statehouse's single-state chambers do not use: they keep `seatOrder`.
+ * @return [T[]] members state by state in the order the states joined the Union, then the delegates by initials;
+ *   within a state, by district number, then name
+ */
+export function stateOrder<T extends StateSeated>(members: T[]): T[] {
+  return [...members].sort((a, b) => Number(a.admitted === null) - Number(b.admitted === null)
+    || (a.admitted ?? "").localeCompare(b.admitted ?? "") || (a.state ?? "").localeCompare(b.state ?? "")
     || (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
 }

@@ -1,6 +1,6 @@
 // The header's floor status: the words for what public_record.chamber_status says.
 import { describe, expect, test } from "vitest";
-import { chamberShape, daysUntil, hemicycle, seatOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
+import { chamberShape, daysUntil, hemicycle, seatOrder, stateOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
 import { isBuilt } from "../lib/routes.ts";
 
 const house: ChamberStatus = {
@@ -46,6 +46,16 @@ describe("the seat map", () => {
     expect(seats[0]!.x).toBeLessThan(seats[seats.length - 1]!.x);
   });
 
+  test("fills each spoke from the front row out, the flat spokes at both ends included", () => {
+    for (const [count, rows, size] of [[100, 6, 32], [439, 12, 15]] as const) {
+      const radius = (s: { x: number; y: number }) => Math.hypot(s.x + size / 2 - 480, s.y + size / 2 - 440);
+      const seats = hemicycle(count, rows, size);
+      const outward = (spoke: { x: number; y: number }[]) => spoke.every((s, i) => i === 0 || radius(s) > radius(spoke[i - 1]!));
+      expect(outward(seats.slice(0, rows))).toBe(true);
+      expect(outward(seats.slice(-rows))).toBe(true);
+    }
+  });
+
   test("takes its rows and seat size from the chamber's size, as the design does", () => {
     expect(chamberShape(439)).toEqual({ rows: 12, seat: 15 });
     expect(chamberShape(100)).toEqual({ rows: 6, seat: 32 });
@@ -58,6 +68,28 @@ describe("the seat map", () => {
     const ordered = seatOrder([m("a", "Republican", "IN-5"), m("b", "Democrat", "IN-10"), m("c", "Independent", "VT"),
       m("d", "Democrat", "IN-7"), m("e", "Libertarian", "MI-3"), m("f", null, "IN-2")]);
     expect(ordered.map((x) => x.name)).toEqual(["d", "b", "f", "e", "c", "a"]);
+  });
+});
+
+describe("the floor's seats by state", () => {
+  const m = (name: string, state: string, admitted: string | null, place: string) => ({ personId: name, name, party: null, place, state, admitted });
+
+  test("run state by state in the order the states joined the Union, then the delegates by their initials", () => {
+    const ordered = stateOrder([m("hi", "HI", "1959-08-21", "HI-1"), m("gu", "GU", null, "GU at-large"), m("in", "IN", "1816-12-11", "IN-7"),
+      m("de", "DE", "1787-12-07", "DE at-large"), m("as", "AS", null, "AS at-large")]);
+    expect(ordered.map((x) => x.state)).toEqual(["DE", "IN", "HI", "AS", "GU"]);
+  });
+
+  test("keep a state's seats together, by district number", () => {
+    const ordered = stateOrder([m("a", "IN", "1816-12-11", "IN-10"), m("b", "OH", "1803-03-01", "OH-3"), m("c", "IN", "1816-12-11", "IN-2"),
+      m("d", "OH", "1803-03-01", "OH-1"), m("e", "IN", "1816-12-11", "IN-9")]);
+    expect(ordered.map((x) => x.place)).toEqual(["OH-1", "OH-3", "IN-2", "IN-9", "IN-10"]);
+  });
+
+  test("put two states admitted the same day in the order of their initials, and a state's senators by name", () => {
+    const ordered = stateOrder([m("Sam Senior", "SD", "1889-11-02", "South Dakota"), m("Jo Junior", "ND", "1889-11-02", "North Dakota"),
+      m("Al Able", "SD", "1889-11-02", "South Dakota")]);
+    expect(ordered.map((x) => x.name)).toEqual(["Jo Junior", "Al Able", "Sam Senior"]);
   });
 });
 

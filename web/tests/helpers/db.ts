@@ -23,10 +23,10 @@ export const STATEHOUSE = [IN, `${IN}/cd:7`, `${IN}/sldu:46`, `${IN}/sldl:97`];
 
 /** Five sitting Indiana legislators, a member-elect, a member who has left, and a governor, as the collectors store them. */
 export async function seedIndiana(q: typeof sql): Promise<void> {
-  await q`insert into public_record.jurisdiction (id, name, type) values
-    (${IN}, 'Indiana', 'state'), (${IN + "/cd:7"}, 'IN-7', 'congressional_district'),
-    (${IN + "/cd:5"}, 'IN-5', 'congressional_district'),
-    (${IN + "/sldu:46"}, 'Senate 46', 'state_upper_district'), (${IN + "/sldl:97"}, 'House 97', 'state_lower_district')`;
+  await q`insert into public_record.jurisdiction (id, name, type, abbr, parent_id) values
+    (${IN}, 'Indiana', 'state', 'IN', null), (${IN + "/cd:7"}, 'IN-7', 'congressional_district', 'IN', ${IN}),
+    (${IN + "/cd:5"}, 'IN-5', 'congressional_district', 'IN', ${IN}),
+    (${IN + "/sldu:46"}, 'Senate 46', 'state_upper_district', 'IN', ${IN}), (${IN + "/sldl:97"}, 'House 97', 'state_lower_district', 'IN', ${IN})`;
   await q`insert into public_record.body (id, jurisdiction_id, branch, name) values
     ('us-house', ${IN}, 'legislative', 'U.S. House'), ('us-senate', ${IN}, 'legislative', 'U.S. Senate'),
     ('in-upper', ${IN}, 'legislative', 'Indiana Senate'), ('in-lower', ${IN}, 'legislative', 'Indiana House'),

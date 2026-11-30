@@ -1,7 +1,7 @@
 // What the floor reads: who holds each seat on a day, a chamber's latest roll call, the House's list for the week, and
 // the bills of a Congress. A bill's step comes from public_record.bill_status.
 import { sql } from "./client.ts";
-import type { Seated } from "../floor.ts";
+import type { StateSeated } from "../floor.ts";
 
 type Sql = typeof sql;
 
@@ -23,14 +23,19 @@ export type TrackedBill = {
   lastAction: string | null;
 };
 
-/** @return [Promise<Seated[]>] the members whose term in the chamber covers the day, YYYY-MM-DD, by seat then name */
-export async function seatedMembers(bodyId: string, day: string, q: Sql = sql): Promise<Seated[]> {
-  return q<Seated[]>`
-    select "personId", name, party, place from (
-      select distinct on (t.person_id) t.person_id as "personId", p.name, t.party, j.name as place
+/**
+ * @return [Promise<StateSeated[]>] the members whose term in the chamber covers the day, YYYY-MM-DD, by seat then name,
+ *   each with their state's initials and the day it joined the Union
+ */
+export async function seatedMembers(bodyId: string, day: string, q: Sql = sql): Promise<StateSeated[]> {
+  return q<StateSeated[]>`
+    select "personId", name, party, place, state, admitted from (
+      select distinct on (t.person_id) t.person_id as "personId", p.name, t.party, j.name as place, j.abbr as state, s.admitted
       from public_record.term t
       join public_record.person p on p.id = t.person_id
       left join public_record.jurisdiction j on j.id = t.jurisdiction_id
+      -- A House seat is a district inside its state; a Senate seat is the state itself.
+      left join public_record.jurisdiction s on s.id = case when j.type = 'congressional_district' then j.parent_id else j.id end
       where t.body_id = ${bodyId} and t.start_date <= ${day} and (t.end_date is null or ${day} < t.end_date)
       order by t.person_id, t.start_date desc
     ) seated

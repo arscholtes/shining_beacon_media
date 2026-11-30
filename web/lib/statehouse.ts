@@ -15,5 +15,5 @@ export function partySeats(members: Seated[]): MapSeat[] {
   const ordered = seatOrder(members);
   const shape = chamberShape(ordered.length);
   const places = hemicycle(ordered.length, shape.rows, shape.seat);
-  return ordered.map((m, i) => ({ ...m, key: partyRing(m.party), answer: null, left: (places[i]!.x / 960) * 100, top: (places[i]!.y / 520) * 100 }));
+  return ordered.map((m, i) => ({ ...m, initials: null, key: partyRing(m.party), answer: null, left: (places[i]!.x / 960) * 100, top: (places[i]!.y / 520) * 100 }));
 }

@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS public_record.jurisdiction (
 );
 CREATE INDEX IF NOT EXISTS ix_jur_parent ON public_record.jurisdiction(parent_id);
 CREATE INDEX IF NOT EXISTS ix_jur_type ON public_record.jurisdiction(type);
+-- The day a state joined the Union, as CRS report R47747 gives it: for the 13 original states, the day each ratified the Constitution.
+ALTER TABLE public_record.jurisdiction ADD COLUMN IF NOT EXISTS admitted TEXT;
 
 CREATE TABLE IF NOT EXISTS public_record.body (
   id TEXT PRIMARY KEY,            -- e.g. 'us-house', 'in-upper', 'scotus', 'ca7'
