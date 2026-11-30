@@ -4,6 +4,7 @@ import { mondayOf, shiftWeek, weekDays } from "../../lib/calendar.ts";
 import { calendarWeek } from "../../lib/db/calendar.ts";
 import { weekOnTheFloor } from "../../lib/db/floor.ts";
 import styles from "../search/tools.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 const WEEK = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
@@ -15,7 +16,7 @@ const SHOWN = 5;
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
   const asked = (await searchParams).week;
   if (asked && !/^\d{4}-\d{2}-\d{2}$/.test(asked)) notFound();
-  const monday = mondayOf(asked ?? new Date().toISOString().slice(0, 10));
+  const monday = mondayOf(asked ?? easternToday());
   const sunday = weekDays(monday)[6]!;
   const [days, list] = await Promise.all([calendarWeek(monday), weekOnTheFloor(sunday)]);
   const houseList = list && list.week === monday ? list : null;

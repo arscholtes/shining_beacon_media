@@ -10,6 +10,7 @@ import { shows } from "../lib/db/record.ts";
 import { BRANCHES } from "../lib/nav.ts";
 import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
 import { viewer } from "../lib/viewer.ts";
+import { easternToday } from "../lib/dates.ts";
 
 const number = (n: number) => n.toLocaleString("en-US");
 
@@ -20,7 +21,7 @@ export default async function Home() {
     if (!divisions.length) redirect("/start");
     return <ForYou userId={reader.userId} divisions={divisions} />;
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [votes, bills, record, slate, chambers] = await Promise.all([latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses()]);
   const read = [...votes, ...bills, ...chambers].map((row) => row.sourceId);
 

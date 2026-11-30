@@ -5,6 +5,7 @@ import { nextCongress } from "../../lib/db/home.ts";
 import { officeHolders, sentToPresident, vetoes } from "../../lib/db/whitehouse.ts";
 import { overrideTone } from "../../lib/whitehouse.ts";
 import styles from "./whitehouse.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (d: string | null) => (d ? DATE.format(new Date(d)) : "—");
@@ -12,7 +13,7 @@ const dated = (d: string | null) => (d ? DATE.format(new Date(d)) : "—");
 /** The White House, built to the Executive design board: who holds the two offices, the bills sent to the President,
  * every veto and override vote in the bills we hold, and the trackers still waiting for their data. */
 export default async function WhiteHousePage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const next = await nextCongress(today);
   if (!next) throw new Error("public_record.congress holds no Congress that begins after today, so the current one is unknown");
   const congress = next.number - 1;

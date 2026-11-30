@@ -4,6 +4,7 @@ import { alertsOf, followsOf, locationOf } from "../../lib/db/reader.ts";
 import { peopleFor, shows, type Legislator } from "../../lib/db/record.ts";
 import { requireViewer } from "../../lib/viewer.ts";
 import { saveAddress, saveAlerts, savePeople, saveShows } from "./actions.ts";
+import { easternToday } from "../../lib/dates.ts";
 
 const STEPS = ["Address", "Your people", "Alerts", "Shows"];
 const SEATS = [
@@ -55,7 +56,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 }
 
 async function People({ userId, location }: { userId: string; location: string[] }) {
-  const people = await peopleFor(location, new Date().toISOString().slice(0, 10));
+  const people = await peopleFor(location, easternToday());
   const followed = await followsOf(userId, "person");
   // Their own representatives start ticked, as the design shows; once any are saved, the saved choice is shown.
   const isTicked = (id: string) => followed.length === 0 || followed.includes(id);

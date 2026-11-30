@@ -3,12 +3,13 @@ import { shows } from "../lib/db/record.ts";
 import { daysUntil, statusLine } from "../lib/floor.ts";
 import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { viewer } from "../lib/viewer.ts";
+import { easternToday } from "../lib/dates.ts";
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 /** The site's header: floor status from the record, the wordmark, and the sections. */
 export async function Header() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [chambers, congress, slate, reader] = await Promise.all([chamberStatuses(), nextCongress(today), shows(), viewer()]);
   return (
     <header className="site-header">

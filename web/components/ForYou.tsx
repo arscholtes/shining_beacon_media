@@ -5,12 +5,13 @@ import { partyRing } from "../lib/tone.ts";
 import { BillCard, VoteCard } from "./EntryCard.tsx";
 import { Epigraph } from "./Epigraph.tsx";
 import { Sources } from "./Sources.tsx";
+import { easternToday } from "../lib/dates.ts";
 
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 /** The signed-in front page: a reader's districts, the people who hold their seats, and what those people did. */
 export async function ForYou({ userId, divisions }: { userId: string; divisions: string[] }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [places, members, followed] = await Promise.all([placesOf(divisions), peopleFor(divisions, today), followsOf(userId, "person")]);
   const people = [...new Set([...members.map((m) => m.id), ...followed])];
   const [votes, bills] = await Promise.all([memberVotes(people, 6), billsBy(people, 6)]);

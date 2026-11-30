@@ -4,6 +4,7 @@ import { Sources } from "../../../../components/Sources.tsx";
 import { bench, justice } from "../../../../lib/db/courts.ts";
 import { initials } from "../../../../lib/member.ts";
 import styles from "../../courts.module.css";
+import { easternToday } from "../../../../lib/dates.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
@@ -13,7 +14,7 @@ export default async function JusticePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const j = await justice(id);
   if (!j) notFound();
-  const colleagues = (await bench(new Date().toISOString().slice(0, 10))).filter((c) => c.personId !== j.personId);
+  const colleagues = (await bench(easternToday())).filter((c) => c.personId !== j.personId);
   const title = j.office === "Chief Justice" ? "Chief Justice" : "Justice";
 
   return (

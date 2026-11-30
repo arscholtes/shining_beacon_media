@@ -6,8 +6,9 @@ import { locationOf, saveLocation, setAlerts, setFollows } from "../../lib/db/re
 import { peopleFor, shows } from "../../lib/db/record.ts";
 import { districtsFor } from "../../lib/geocoder.ts";
 import { requireViewer } from "../../lib/viewer.ts";
+import { easternToday } from "../../lib/dates.ts";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => easternToday();
 const ticked = (form: FormData, name: string) => form.getAll(name).map(String);
 
 /** Step 1: finds the districts for the address in the form and keeps the districts. */

@@ -11,6 +11,7 @@ import { chamberShape, hemicycle, seatOrder } from "../../lib/floor.ts";
 import { voteTone } from "../../lib/member.ts";
 import { committeeHref } from "../../lib/routes.ts";
 import { partyRing } from "../../lib/tone.ts";
+import { easternToday } from "../../lib/dates.ts";
 
 const CHAMBERS = [
   { id: "us-house", level: "congress", label: "House", full: "U.S. House", source: "congress-legislators" },
@@ -38,7 +39,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
   const view = VIEWS.find(([v]) => v === (params.view ?? "map"))?.[0];
   if (!chamber || !mode || !view) notFound();
   const search = params.q?.trim() || null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const next = await nextCongress(today);
   if (!next) throw new Error("public_record.congress holds no Congress that begins after today, so the current one is unknown");
   const congress = next.number - 1;
