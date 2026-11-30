@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SelectAll } from "../../components/SelectAll.tsx";
 import { ALERT_KINDS } from "../../lib/alerts.ts";
 import { alertsOf, followsOf, locationOf } from "../../lib/db/reader.ts";
 import { peopleFor, shows, type Legislator } from "../../lib/db/record.ts";
@@ -69,6 +70,7 @@ async function People({ userId, location }: { userId: string; location: string[]
       <p>We follow them for you. Untick anyone you would rather not hear about.</p>
       <form action={savePeople}>
         <ul className="choices">
+          <li className="select-all"><SelectAll name="person" /></li>
           {people.map((person) => (
             <li key={`${person.id}-${person.startDate}`}>
               <label>
@@ -99,6 +101,7 @@ async function Alerts({ userId }: { userId: string }) {
       <p>Pick what is worth an interruption. Nothing is ticked for you.</p>
       <form action={saveAlerts}>
         <ul className="choices">
+          <li className="select-all"><SelectAll name="alert" /></li>
           {ALERT_KINDS.map((kind) => (
             <li key={kind.id}>
               <label>
@@ -126,6 +129,7 @@ async function Shows({ userId }: { userId: string }) {
       <p>Follow a show and we will tell you when it goes live.</p>
       <form action={saveShows}>
         <ul className="choices">
+          <li className="select-all"><SelectAll name="show" /></li>
           {all.map((show) => (
             <li key={show.id}>
               <label>
