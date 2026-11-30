@@ -13,10 +13,11 @@ const US = "ocd-division/country:us";
 async function seedCourts(q: typeof sql): Promise<void> {
   await q`insert into public_record.jurisdiction (id, name, type) values (${US}, 'United States', 'country'),
     (${US + "/state:in"}, 'Indiana', 'state'), (${US + "/state:il"}, 'Illinois', 'state'), (${US + "/district:dc"}, 'District of Columbia', 'federal_district')`;
-  await q`insert into public_record.body (id, jurisdiction_id, branch, name) values
-    ('scotus', ${US}, 'judicial', 'Supreme Court of the United States'),
-    ('ca7', ${US}, 'judicial', 'U.S. Court of Appeals for the 7th Circuit'), ('ca10', ${US}, 'judicial', 'U.S. Court of Appeals for the 10th Circuit'),
-    ('cadc', ${US}, 'judicial', 'U.S. Court of Appeals for the D.C. Circuit')`;
+  await q`insert into public_record.body (id, jurisdiction_id, branch, name, classification) values
+    ('scotus', ${US}, 'judicial', 'Supreme Court of the United States', null),
+    ('ca7', ${US}, 'judicial', 'U.S. Court of Appeals for the 7th Circuit', 'appeals'),
+    ('ca10', ${US}, 'judicial', 'U.S. Court of Appeals for the 10th Circuit', 'appeals'),
+    ('cadc', ${US}, 'judicial', 'U.S. Court of Appeals for the D.C. Circuit', 'appeals')`;
   await q`insert into public_record.court_coverage (body_id, jurisdiction_id) values
     ('ca7', ${US + "/state:in"}), ('ca7', ${US + "/state:il"}), ('cadc', ${US + "/district:dc"})`;
   await q`insert into public_record.person (id, name) values ('j-chief', 'Carla Chief'), ('j-assoc', 'Abe Associate'), ('j-gone', 'Ruth Retired')`;
