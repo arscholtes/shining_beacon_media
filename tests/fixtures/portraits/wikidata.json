@@ -1,0 +1,72 @@
+{
+ "head": {
+  "vars": [
+   "b",
+   "img"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "b": {
+     "type": "literal",
+     "value": "A000045"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/SamuelAdamsLarge.jpeg"
+    }
+   },
+   {
+    "b": {
+     "type": "literal",
+     "value": "H000001"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Colin%20Allred%2C%20official%20portrait%2C%20116th%20Congress.jpg"
+    }
+   },
+   {
+    "b": {
+     "type": "literal",
+     "value": "O000001"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Fisher%20Ames.jpg"
+    }
+   },
+   {
+    "b": {
+     "type": "literal",
+     "value": "R000001"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/ALLISON%2C%20William%20Boyd%20B%20%26%20W%20%28Biographical%20Dictionary%20of%20America%2C%20vol.%201%29.png"
+    }
+   },
+   {
+    "b": {
+     "type": "literal",
+     "value": "R000001"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/William%20B.%20Allison%20-%20Brady-Handy.jpg"
+    }
+   },
+   {
+    "b": {
+     "type": "literal",
+     "value": "S000001"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/James%20Bacchus%20-%20World%20Economic%20Forum%20on%20Latin%20America%202011.jpg"
+    }
+   }
+  ]
+ }
+}

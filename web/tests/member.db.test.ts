@@ -40,7 +40,7 @@ describe("a member's profile", () => {
     expect(await memberProfile("p-rep", tx)).toEqual({
       id: "p-rep", name: "Rita Rep", party: "Democrat", chamber: "U.S. House", place: "IN-7", sitting: true,
       servingSince: "2025-01-03", nextElection: 2026, firstYear: 2025, lastYear: 2027,
-      committees: [{ id: "c-ag", name: "Agriculture" }, { id: "c-ways", name: "Ways and Means" }],
+      committees: [{ id: "c-ag", name: "Agriculture" }, { id: "c-ways", name: "Ways and Means" }], portrait: null,
     });
   }));
 
@@ -48,8 +48,27 @@ describe("a member's profile", () => {
     await seedMember(tx);
     expect(await memberProfile("p-gone", tx)).toMatchObject({
       name: "Greg Gone", party: "Democrat", place: "IN-7", sitting: false, servingSince: null, nextElection: null,
-      firstYear: 2023, lastYear: 2025, committees: [],
+      firstYear: 2023, lastYear: 2025, committees: [], portrait: null,
     });
+  }));
+
+  test("carries the portrait the store picks for them, with what its credit line needs", () => inRolledBackTransaction(async (tx) => {
+    await seedMember(tx);
+    await tx`insert into public_record.source (id, name, url) values
+      ('unitedstates-images', 'unitedstates/images', 'https://github.com/unitedstates/images'),
+      ('wikimedia-commons', 'Wikimedia Commons', 'https://commons.wikimedia.org/')`;
+    await tx`insert into public_record.portrait (person_id, source_id, file, url, page_url, license, license_url, author, attribution_required) values
+      ('p-rep', 'wikimedia-commons', 'Rita Rep.jpg', 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Rita%20Rep.jpg&width=450',
+       'https://commons.wikimedia.org/wiki/File:Rita_Rep.jpg', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0', 'A. Photographer', true),
+      ('p-sen1', 'wikimedia-commons', 'Sam Senior.jpg', 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Sam%20Senior.jpg&width=450',
+       'https://commons.wikimedia.org/wiki/File:Sam_Senior.jpg', null, null, null, null)`;
+    expect((await memberProfile("p-rep", tx))!.portrait).toEqual({
+      sourceId: "wikimedia-commons", url: "https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Rita%20Rep.jpg&width=450",
+      pageUrl: "https://commons.wikimedia.org/wiki/File:Rita_Rep.jpg", license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0", author: "A. Photographer",
+    });
+    // An image whose source gives no licence is never shown.
+    expect((await memberProfile("p-sen1", tx))!.portrait).toBeNull();
   }));
 
   test("is null for an id no one has", () => inRolledBackTransaction(async (tx) => {
