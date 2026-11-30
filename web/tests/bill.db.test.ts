@@ -47,6 +47,16 @@ describe("a bill", () => {
     });
   }));
 
+  test("counts a cosponsor by the party of the term that covered the day they signed on, when their party changed between terms", () => inRolledBackTransaction(async (tx) => {
+    await seedBill(tx);
+    await tx`insert into public_record.person (id, name) values ('p-switch', 'Sam Switch')`;
+    await tx`insert into public_record.term (person_id, body_id, office, jurisdiction_id, district, party, start_date, end_date) values
+      ('p-switch', 'us-house', 'Representative', ${IN + "/cd:5"}, '5', 'Republican', '2023-01-03', '2025-01-03'),
+      ('p-switch', 'us-house', 'Representative', ${IN + "/cd:5"}, '5', 'Independent', '2025-01-03', '2027-01-03')`;
+    await tx`insert into public_record.bill_cosponsor (bill_id, person_id, date, withdrawn, original) values ('us-119-hr-5', 'p-switch', '2025-02-12', null, false)`;
+    expect(await billPage("us-119-hr-5", tx)).toMatchObject({ cosponsors: 3, cosponsorParties: { Democrat: 1, Republican: 1, Independent: 1 } });
+  }));
+
   test("is null for an id no bill has", () => inRolledBackTransaction(async (tx) => {
     await seedBill(tx);
     expect(await billPage("us-119-hr-999", tx)).toBeNull();
