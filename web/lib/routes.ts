@@ -19,10 +19,10 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/votes/:id", "Roll call", "built"],
   ["/committees/:id", "Committee", "built"],
   // Article II: the White House
-  ["/white-house", "White House", "planned"],
-  ["/white-house/cabinet", "The Cabinet", "planned"],
+  ["/white-house", "White House", "built"],
+  ["/white-house/cabinet", "The Cabinet", "built"],
   ["/white-house/actions/:id", "Executive action", "planned"],
-  ["/rules", "Rules and comments", "planned"],
+  ["/rules", "Rules and comments", "built"],
   // Article III: the courts
   ["/courts", "Courts", "planned"],
   ["/courts/cases/:id", "Case", "planned"],
