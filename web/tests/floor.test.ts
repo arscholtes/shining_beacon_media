@@ -46,6 +46,16 @@ describe("the seat map", () => {
     expect(seats[0]!.x).toBeLessThan(seats[seats.length - 1]!.x);
   });
 
+  test("fills each spoke from the front row out, the flat spokes at both ends included", () => {
+    for (const [count, rows, size] of [[100, 6, 32], [439, 12, 15]] as const) {
+      const radius = (s: { x: number; y: number }) => Math.hypot(s.x + size / 2 - 480, s.y + size / 2 - 440);
+      const seats = hemicycle(count, rows, size);
+      const outward = (spoke: { x: number; y: number }[]) => spoke.every((s, i) => i === 0 || radius(s) > radius(spoke[i - 1]!));
+      expect(outward(seats.slice(0, rows))).toBe(true);
+      expect(outward(seats.slice(-rows))).toBe(true);
+    }
+  });
+
   test("takes its rows and seat size from the chamber's size, as the design does", () => {
     expect(chamberShape(439)).toEqual({ rows: 12, seat: 15 });
     expect(chamberShape(100)).toEqual({ rows: 6, seat: 32 });
