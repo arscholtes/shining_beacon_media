@@ -50,7 +50,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/sources", "Sources and methods", "built"],
   ["/entries", "Entry types", "built"],
   // Money and vote previews
-  ["/money", "Money and elections", "planned"],
+  ["/money", "Money and elections", "built"],
   ["/votes/:id/preview", "Vote preview", "planned"],
 ];
 

@@ -1,0 +1,14 @@
+/* The Money and elections page, from the Money design board. */
+.page { display: flex; flex-direction: column; gap: 44px; }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 30px; color: var(--text); margin: 0; }
+.page :global(.section-head) { border-top: 2px solid var(--accent); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+.next { display: flex; flex-wrap: wrap; gap: 12px; }
+.card { flex: 1 1 260px; border: 1px solid var(--line-strong); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 6px;
+  background: radial-gradient(100% 80% at 100% 0%, rgba(46, 91, 255, 0.24) 0%, rgba(46, 91, 255, 0) 60%), #0a1022; }
+.card strong { font-family: var(--font-serif), Georgia, serif; font-size: 34px; font-weight: 600; }
+.card span { font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); }
+.members { columns: 3 240px; column-gap: 24px; }
+.members a { display: block; break-inside: avoid; padding: 6px 0; border-top: 1px solid var(--line); text-decoration: none; font-family: var(--font-sans), sans-serif; font-size: 14px; }
+.members a span { color: var(--muted); font-size: 12px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.empty p { margin: 0; }
