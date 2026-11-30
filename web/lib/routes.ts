@@ -46,9 +46,9 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/my-reps", "My representatives", "built"],
   ["/settings", "Alerts and settings", "built"],
   // About and sources
-  ["/about", "About and standards", "planned"],
-  ["/sources", "Sources and methods", "planned"],
-  ["/entries", "Entry types", "planned"],
+  ["/about", "About and standards", "built"],
+  ["/sources", "Sources and methods", "built"],
+  ["/entries", "Entry types", "built"],
   // Money and vote previews
   ["/money", "Money and elections", "planned"],
   ["/votes/:id/preview", "Vote preview", "planned"],
