@@ -41,10 +41,10 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   // Civics
   ["/explainers", "Explainers", "built"],
   // Reader tools
-  ["/search", "Search", "planned"],
-  ["/calendar", "Calendar", "planned"],
-  ["/my-reps", "My representatives", "planned"],
-  ["/settings", "Alerts and settings", "planned"],
+  ["/search", "Search", "built"],
+  ["/calendar", "Calendar", "built"],
+  ["/my-reps", "My representatives", "built"],
+  ["/settings", "Alerts and settings", "built"],
   // About and sources
   ["/about", "About and standards", "planned"],
   ["/sources", "Sources and methods", "planned"],
