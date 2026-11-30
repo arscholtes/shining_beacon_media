@@ -33,4 +33,18 @@ its artboard and lists the shared components to build first.
 - All motion is off under `prefers-reduced-motion`.
 - Accessibility: real buttons and links, 44px targets, 4.5:1 contrast, a label on every input.
 - Every link opens a page. A route in the site map that is not built shows the "not built yet" page (`lib/routes.ts`).
-- Copy with no data behind it comes from `lib/sample.ts` and is shown with a SAMPLE tag. Never attach sample copy to a real person.
+- Copy with no data behind it comes from `lib/sample.ts`, or a section's own `lib/sample/<section>.ts`, and is shown
+  with a SAMPLE tag. Never attach sample copy to a real person.
+
+## Building a section on its own branch
+
+Sections are built on separate branches that must merge in any order. A section branch:
+
+- adds files only in its own folders: `app/<route>/`, `lib/<section>.ts`, `lib/db/<section>.ts`,
+  `lib/sample/<section>.ts`, `components/<Name>.tsx` it creates, and `tests/<section>*.test.ts`;
+- keeps its styles in a CSS Module, `app/<route>/<section>.module.css`, and reuses the shared classes in
+  `globals.css` without changing that file. Next keeps a page's plain global stylesheet loaded after navigation, so
+  page-level styles go in modules (`node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`);
+- changes only its own group's lines in `SITE_MAP` (`lib/routes.ts`), from planned to built;
+- never edits a shared component, `tests/helpers/`, `lib/sample.ts`, `db/schema.sql`, `SCHEMA.md` or the docs. A change
+  one of those needs is its own branch.
