@@ -2,6 +2,7 @@
 
 import { peopleFor, type Legislator } from "../../lib/db/record.ts";
 import { districtsFor } from "../../lib/geocoder.ts";
+import { easternToday } from "../../lib/dates.ts";
 
 export type RepsAnswer = { people: Legislator[] } | { problem: "unmatched" | "unreachable" } | null;
 
@@ -16,5 +17,5 @@ export async function findReps(_previous: RepsAnswer, form: FormData): Promise<R
     return { problem: "unreachable" };
   }
   if (!divisions) return { problem: "unmatched" };
-  return { people: await peopleFor(divisions, new Date().toISOString().slice(0, 10)) };
+  return { people: await peopleFor(divisions, easternToday()) };
 }

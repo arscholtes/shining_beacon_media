@@ -9,6 +9,7 @@ import { chambers, legislatureStates, mayors, statewideOfficers } from "../../li
 import { divisionFor, partySeats } from "../../lib/statehouse.ts";
 import { viewer } from "../../lib/viewer.ts";
 import styles from "./statehouse.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const LEGEND = [["dem", "Democrat"], ["other", "Independent, nonpartisan or other"], ["rep", "Republican"]] as const;
 const SHORT: Record<string, string> = { dem: "D", other: "other", rep: "R" };
@@ -22,7 +23,7 @@ type Search = { state?: string; chamber?: string };
  * the mayors with a current term. State bills and city and county votes are not loaded yet. */
 export default async function StatehousePage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [states, reader] = await Promise.all([legislatureStates(today), viewer()]);
   const home = reader ? await locationOf(reader.userId) : [];
   const readerState = states.find((s) => home.some((d) => d === s.division || d.startsWith(`${s.division}/`)));

@@ -5,6 +5,7 @@ import { floorActions } from "../../lib/db/onair.ts";
 import { statusLine } from "../../lib/floor.ts";
 import { FEEDS } from "../../lib/onair.ts";
 import styles from "../shows/onair.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -12,7 +13,7 @@ const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", 
 /** Capitol live, built to the CapitolLive design board: the raw floor feeds, opened on their own sites, beside whether each
  * chamber is sitting and the House's latest floor actions. */
 export default async function CapitolLivePage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [chambers, actions, next] = await Promise.all([chamberStatuses(), floorActions(10), nextCongress(today)]);
   return (
     <div className={`wide ${styles.page}`}>

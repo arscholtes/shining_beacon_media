@@ -4,13 +4,14 @@ import { nextCongress } from "../../lib/db/home.ts";
 import { membersElect, senateSeatsEnding } from "../../lib/db/money.ts";
 import { nextFederalElection } from "../../lib/money.ts";
 import styles from "./money.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 
 /** Money and elections, built to the Money design board: the next federal election, the members-elect of the next
  * Congress, and the campaign-money sections saying they are not loaded yet. */
 export default async function MoneyPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const election = nextFederalElection(today);
   const next = await nextCongress(today);
   const seatsTermEnd = `${Number(election.slice(0, 4)) + 1}-01-03`;

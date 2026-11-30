@@ -4,6 +4,7 @@ import { congressName } from "../../../lib/bill.ts";
 import { congressMembers, congressPage, congressRollCalls, wikiEntry } from "../../../lib/db/wiki.ts";
 import { congressSlug, paragraphs, readSlug } from "../../../lib/wiki.ts";
 import styles from "../wiki.module.css";
+import { easternToday } from "../../../lib/dates.ts";
 
 const PAGE = 50;
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -66,7 +67,7 @@ async function Congress({ number, page }: { number: number; page: number }) {
 
       <nav aria-label="Other Congresses" className={styles.pager}>
         {number > 1 ? <a href={`/wiki/${congressSlug(number - 1)}`}>← The {congressName(number - 1)}</a> : <span />}
-        {congress.endDate <= new Date().toISOString().slice(0, 10) && <a href={`/wiki/${congressSlug(number + 1)}`}>The {congressName(number + 1)} →</a>}
+        {congress.endDate <= easternToday() && <a href={`/wiki/${congressSlug(number + 1)}`}>The {congressName(number + 1)} →</a>}
       </nav>
       <Sources ids={["congress-legislators", "voteview", "house-clerk-votes", "senate-votes"]} />
     </div>

@@ -4,13 +4,14 @@ import { benchSeats } from "../../lib/courts.ts";
 import { bench } from "../../lib/db/courts.ts";
 import { initials } from "../../lib/member.ts";
 import styles from "./courts.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const YEAR = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric" });
 
 /** The Courts, built to the Courts design board: the Supreme Court's bench with the justices sitting today, and the
  * docket and lower-court challenges saying they are not loaded yet. */
 export default async function CourtsPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const justices = await bench(today);
   const order = benchSeats(justices.length);
 

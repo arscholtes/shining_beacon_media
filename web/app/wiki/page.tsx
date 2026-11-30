@@ -4,6 +4,7 @@ import { ordinal } from "../../lib/bill.ts";
 import { congresses, onThisDay } from "../../lib/db/wiki.ts";
 import { congressSlug } from "../../lib/wiki.ts";
 import styles from "./wiki.module.css";
+import { easternToday } from "../../lib/dates.ts";
 
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -12,7 +13,7 @@ const year = (date: string) => date.slice(0, 4);
 /** The Congressional Wiki, built to the Wiki design board: every Congress from the First, each with what the record holds,
  * and the roll calls taken on today's date in years past. Written entries appear once an editor has reviewed them. */
 export default async function WikiPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = easternToday();
   const [all, past] = await Promise.all([congresses(today), onThisDay(today.slice(5), 8)]);
   const rollCalls = all.reduce((n, c) => n + c.rollCalls, 0);
 
