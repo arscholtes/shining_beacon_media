@@ -29,7 +29,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/courts/justices/:id", "Justice", "planned"],
   ["/courts/federal", "Federal judiciary", "planned"],
   // Amendment X: the statehouses
-  ["/statehouse", "Statehouses", "planned"],
+  ["/statehouse", "Statehouses", "built"],
   // On air
   ["/shows", "Shows", "planned"],
   ["/shows/:id", "Show", "planned"],
