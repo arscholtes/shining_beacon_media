@@ -1,0 +1,24 @@
+/* The Statehouse page, from the Statehouse design board. */
+.page { display: flex; flex-direction: column; gap: 48px; }
+.page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
+.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 16px; }
+.picker label { display: flex; flex-direction: column; gap: 6px; }
+.picker select { min-height: 44px; min-width: 240px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--ink); color: var(--text); font-size: 15px; }
+.picker button { min-height: 44px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); text-decoration: none; }
+.tabs a[aria-current] { border-color: var(--accent); color: var(--text); background: #16224a; }
+.officers { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.officer { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(13, 19, 34, 0.72);
+  text-decoration: none; color: var(--text); font-family: var(--font-sans), sans-serif; }
+.officer strong { font-size: 16px; }
+.two { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.two > :first-child { flex: 999 1 560px; min-width: 0; }
+.aside { flex: 1 1 280px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.empty p { margin: 0; }
+.promo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border: 1px solid var(--line-strong); border-radius: 18px;
+  padding: 24px; background: radial-gradient(100% 80% at 100% 0%, rgba(46, 91, 255, 0.3) 0%, rgba(46, 91, 255, 0) 60%), #0a1022; }
+.promo p { margin: 6px 0 0; max-width: 620px; color: var(--body); }
