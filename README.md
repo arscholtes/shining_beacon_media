@@ -191,6 +191,16 @@ asking and reach the project.
 python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list
 ```
 
+## Portraits
+```bash
+python3 scripts/collect.py portraits  # official photos from unitedstates/images, then Commons images found through Wikidata
+```
+Portraits are linked from where their sources serve them, never downloaded: the run reads the photo project's
+file list from GitHub, asks Wikidata once for every Bioguide id with an image, then asks the Commons API for each
+file's licence and author, 20 files a request with a second between. A Commons file with no licence is never
+shown and goes to the review queue. The result counts the Bioguide ids Wikidata gives an image for that the store
+holds no one for (the Continental Congress, which our roster does not cover).
+
 ## Running on a schedule
 These are the jobs to register, each safe to run again at any time. Run them from a checkout
 that follows `main`, so a schedule only ever runs merged code.
@@ -201,6 +211,7 @@ that follows `main`, so a schedule only ever runs merged code.
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
+| week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
 `daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run

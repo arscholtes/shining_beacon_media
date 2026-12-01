@@ -91,6 +91,30 @@ CREATE TABLE IF NOT EXISTS public_record.person_identifier (
 );
 CREATE INDEX IF NOT EXISTS ix_person_identifier_person ON public_record.person_identifier(person_id);
 
+-- Each portrait a source gives for a person. It is linked from the source, never copied to our servers, and shown
+-- with the credit its licence asks for.
+CREATE TABLE IF NOT EXISTS public_record.portrait (
+  person_id TEXT NOT NULL REFERENCES public_record.person(id),
+  source_id TEXT NOT NULL REFERENCES public_record.source(id),
+  file TEXT NOT NULL,             -- the source's own name for the image
+  url TEXT NOT NULL,              -- where a page links the image from
+  page_url TEXT NOT NULL,         -- the page its credit links to
+  license TEXT,                   -- as the source gives it; empty when it gives none
+  license_url TEXT,
+  author TEXT,                    -- as the source gives it, as plain text
+  attribution_required BOOLEAN,
+  fetch_id BIGINT REFERENCES public_record.fetch_log(id),  -- the download that last gave it
+  PRIMARY KEY (person_id, source_id, file)
+);
+
+-- The one portrait a page shows for a person: the official photo from unitedstates/images when there is one,
+-- otherwise the first Wikimedia Commons image by file name. An image whose source gives no licence is never shown.
+CREATE OR REPLACE VIEW public_record.person_portrait AS
+SELECT DISTINCT ON (person_id) person_id, source_id, file, url, page_url, license, license_url, author, attribution_required
+FROM public_record.portrait
+WHERE license IS NOT NULL
+ORDER BY person_id, source_id = 'unitedstates-images' DESC, file;
+
 -- One row per stint in an office. No source gives a term an id, so the key is every
 -- field that tells two stints apart; two state roles can share a start date.
 CREATE TABLE IF NOT EXISTS public_record.term (

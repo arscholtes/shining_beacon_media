@@ -15,7 +15,7 @@ Each artboard on the canvas is one screen or one reusable component. Link any ar
 - Type: Newsreader (headlines), Inter (UI/body), IBM Plex Mono (ids, numbers, kickers).
 - Motion: headline "quill" reveal, staggered section rise, vote bars fill from the left, seats pop into place, live dots pulse. All disabled under `prefers-reduced-motion`.
 - Branch pages are framed as Article I / II / III. Home carries the Article I §5 yeas-and-nays quote.
-- **Never store or show photos of officials we didn't get rights to** — `person.image_url` stays empty for now.
+- **Portraits of officials are linked, never stored, and only from sources whose terms allow it** — GPO's public-domain official photos and Wikimedia Commons files with their licence, each shown with its credit (`public_record.person_portrait`); otherwise the initials avatar. `person.image_url` stays empty.
 - **Sample vs. real:** never attach sample votes, flips or quotes to a real person. Real data only where it exists in the DB; otherwise placeholders.
 - "Said" positions must be public and sourced (`stated_position.source_url` is NOT NULL).
 - Accessibility: real buttons/links, 44px targets, 4.5:1 contrast, labels on inputs.

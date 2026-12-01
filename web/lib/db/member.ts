@@ -9,6 +9,17 @@ export type MemberProfile = {
   sitting: boolean; servingSince: string | null; nextElection: number | null;
   firstYear: number | null; lastYear: number | null;
   committees: { id: string; name: string }[];
+  /** the one portrait public_record.person_portrait picks for them, with what its credit line needs; null when there is none */
+  portrait: Portrait | null;
+};
+
+export type Portrait = {
+  /** unitedstates-images for an official photo, wikimedia-commons for a Commons file */
+  sourceId: string;
+  url: string;
+  /** the page the credit links to */
+  pageUrl: string;
+  license: string; licenseUrl: string | null; author: string | null;
 };
 
 export type MemberNumbers = {
@@ -47,7 +58,10 @@ export async function memberProfile(id: string, q: Sql = sql): Promise<MemberPro
            coalesce((select json_agg(json_build_object('id', c.id, 'name', c.name) order by c.name)
                      from public_record.committee_membership cm
                      join public_record.committee c on c.id = cm.committee_id
-                     where cm.person_id = p.id), '[]'::json) as committees
+                     where cm.person_id = p.id), '[]'::json) as committees,
+           (select json_build_object('sourceId', pp.source_id, 'url', pp.url, 'pageUrl', pp.page_url, 'license', pp.license,
+                                     'licenseUrl', pp.license_url, 'author', pp.author)
+            from public_record.person_portrait pp where pp.person_id = p.id) as portrait
     from public_record.person p
     left join latest l on true
     left join public_record.member_service ms on ms.person_id = p.id

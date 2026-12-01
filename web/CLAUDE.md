@@ -16,7 +16,11 @@ version differs from older ones.
 - Keep the least we can about a reader: an email and district ids. A street address is used
   once to find districts and is not stored or logged.
 - A real person is shown only with real data from the database. Anything else is a placeholder.
-- No photos of officials.
+- A portrait of an official is shown only from a source whose terms allow it: linked, never
+  downloaded or copied to our servers, and with the credit its licence asks for.
+  `public_record.person_portrait` picks the one a page shows; without one, the page shows the
+  initials avatar. Load it with a plain `<img referrerPolicy="no-referrer">`: Next's image
+  component would fetch and keep a copy on our server.
 
 ## Design
 

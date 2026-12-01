@@ -135,8 +135,9 @@ happen at the call site.
 ### Sample and real
 
 Never attach a sample vote, flip or quote to a real person. Real data appears only where
-the database holds it; otherwise show a placeholder. `person.image_url` stays empty: we
-hold no rights to photos of officials.
+the database holds it; otherwise show a placeholder. A portrait of an official is shown only
+from a source whose terms allow it: linked, never downloaded or copied to our servers, and
+with the credit its licence asks for (`public_record.portrait`). `person.image_url` stays empty.
 
 ### Stated positions
 
@@ -222,7 +223,8 @@ session load from the House and Senate, one committed vote at a time".
 - Downloading with anything other than `sbm_data/fetch.py`.
 - Storing an outside id anywhere but `person_identifier`.
 - Working out a bill's status, a flip, or a vote's result outside the views that decide them.
-- Photos of officials, street addresses, or a record of how a reader answered a poll.
+- A copy of an official's portrait on our servers, or one whose terms we have not checked.
+- Street addresses, or a record of how a reader answered a poll.
 - An API key in code, a log line, a test fixture or `fetch_log`. Keys live in `.env`.
 - Changing `db/schema.sql` without `SCHEMA.md` in the same pull request.
 - Party colours for votes. Yea, nay and not voting have their own colours.
