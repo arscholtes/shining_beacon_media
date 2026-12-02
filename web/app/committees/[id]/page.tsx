@@ -3,7 +3,7 @@ import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { officers } from "../../../lib/committee.ts";
 import { committeeMembers, committeePage, type CommitteeMember } from "../../../lib/db/committee.ts";
-import { committeeHref } from "../../../lib/routes.ts";
+import { committeeHome, committeeHref } from "../../../lib/routes.ts";
 
 const SIDES = [["majority", "Majority"], ["minority", "Minority"], [null, "Members"]] as const;
 
@@ -17,11 +17,16 @@ export default async function CommitteePage({ params }: { params: Promise<{ id: 
   const leads = officers(members);
   const sides = SIDES.map(([side, title]) => ({ title, members: members.filter((m) => m.side === side) })).filter((s) => s.members.length > 0);
   const counted = sides.filter((s) => s.title !== "Members");
+  const home = committeeHome(committee.bodyId, committee.stateCode);
 
   return (
     <div className="wide bill committee">
       <nav aria-label="Breadcrumb" className="small crumbs">
-        <a href="/floor">The Floor</a>{committee.chamber && <> / {committee.chamber}</>} / <a href={`/floor${committee.bodyId && committee.bodyId !== "us-house" ? `?chamber=${committee.bodyId}` : ""}#committees`}>Committees</a>
+        {home?.startsWith("/floor")
+          ? <><a href="/floor">The Floor</a>{committee.chamber && <> / {committee.chamber}</>} / <a href={home}>Committees</a></>
+          : home
+            ? <><a href="/statehouse">Statehouses</a> / <a href={home}>{committee.chamber}</a> / Committees</>
+            : <>Committees</>}
         {committee.parent && <> / <a href={committeeHref(committee.parent.id)}>{committee.parent.name}</a></>}
       </nav>
       <header className="bill-head">
