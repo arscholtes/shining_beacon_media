@@ -36,6 +36,23 @@ export function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
+// congress.gov's word for each kind of bill in its addresses, as GovInfo's legislationUrl uses them.
+const CONGRESS_GOV_KIND: Record<string, string> = {
+  hr: "house-bill", s: "senate-bill", hjres: "house-joint-resolution", sjres: "senate-joint-resolution",
+  hconres: "house-concurrent-resolution", sconres: "senate-concurrent-resolution", hres: "house-resolution", sres: "senate-resolution",
+};
+const CONGRESS_GOV_FIRST = 93; // congress.gov's bill records begin with the 93rd Congress (1973)
+
+/**
+ * @param id [string] a bill id, us-<congress>-<kind>-<number>
+ * @return [string | null] the bill's page on congress.gov, in the form GovInfo's legislationUrl gives; null before the 93rd Congress
+ */
+export function congressGovUrl(id: string): string | null {
+  const [, congress, kind, number] = id.split("-");
+  const n = Number(congress);
+  return n >= CONGRESS_GOV_FIRST ? `https://www.congress.gov/bill/${ordinal(n)}-congress/${CONGRESS_GOV_KIND[kind!]}/${number}` : null;
+}
+
 /** @return [string] "119th Congress" */
 export function congressName(n: number): string {
   return `${ordinal(n)} Congress`;
