@@ -117,3 +117,48 @@ def test_collect_notes_new_oddities_after_loading(database_url, tmp_path):
                             cwd=ROOT, env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "new oddities: {}" in result.stdout
+
+
+def age(con, key, days):
+    con.execute("UPDATE review_item SET created_at = now() - make_interval(days => %s) WHERE key = %s", (days, key))
+
+
+def test_notes_pending_longer_than_a_week_are_listed_by_kind_with_the_oldest_day(odd_record):
+    from sbm_data import editorial
+
+    editorial.note_oddities(odd_record)
+    age(odd_record, "listed_voter:bioguide:Z999999", 8)
+    age(odd_record, "source_note:us-116-2-s-216", 10)
+
+    assert [(kind, pending) for kind, pending, _ in editorial.waiting(odd_record)] == [("listed_voter", 1), ("source_note", 1)]
+    oldest = odd_record.execute("SELECT (now() - interval '10 days')::date::text").fetchone()[0]
+    assert dict((kind, day) for kind, _, day in editorial.waiting(odd_record))["source_note"] == oldest
+
+
+def test_a_closed_note_is_not_waiting(odd_record):
+    from sbm_data import editorial
+
+    editorial.note_oddities(odd_record)
+    age(odd_record, "source_note:us-116-2-s-216", 10)
+    item = odd_record.execute("SELECT id FROM review_item WHERE key = 'source_note:us-116-2-s-216'").fetchone()[0]
+    editorial.resolve(odd_record, item, "Test Reviewer", "kept as published")
+
+    assert editorial.waiting(odd_record) == []
+
+
+def test_positions_waiting_says_nothing_until_a_note_has_waited_a_week_then_names_them(odd_record, database_url):
+    from sbm_data import editorial
+
+    editorial.note_oddities(odd_record)
+    odd_record.commit()
+    run = lambda: subprocess.run([sys.executable, "scripts/positions.py", "waiting"], cwd=ROOT,
+                                 env={**os.environ, "SBM_DATABASE_URL": database_url}, capture_output=True, text=True)
+
+    quiet = run()
+    age(odd_record, "listed_voter:bioguide:Z999999", 8)
+    odd_record.commit()
+    loud = run()
+
+    assert (quiet.returncode, quiet.stdout) == (0, "")
+    assert loud.returncode == 0 and "1 note on an odd part of the record has waited more than a week" in loud.stdout
+    assert "listed_voter: 1" in loud.stdout and "positions.py resolve" in loud.stdout
