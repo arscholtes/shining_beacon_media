@@ -55,6 +55,9 @@ The first run takes under a minute. A later run asks GovInfo only whether the zi
 python3 scripts/collect.py votes --congress 119 --session 2   # one small file per vote, both chambers
 ```
 A later run asks only for votes after the last one it holds.
+The Senate's menu can list a vote before its file is published; senate.gov then serves its "Roll Call Vote
+Unavailable" page. Such a vote is skipped, named in the run's `senate_waiting`, and asked for again next run. One
+still unpublished a day after we first asked fails the run, naming it.
 
 ## History: past Congresses
 ```bash

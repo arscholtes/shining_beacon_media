@@ -20,6 +20,8 @@ TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay",
 TOTALS = ("yea", "nay", "present", "not_voting")
 LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
 SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which refused about 1,600 an hour on Nov. 29, 2026
+# senate.gov redirects the file of a vote its menu lists but has not published yet to this page.
+UNPUBLISHED = "<title>U.S. Senate: Roll Call Vote Unavailable</title>"
 PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
 
 
@@ -142,6 +144,20 @@ def _senate_vote(con, congress, session, url, root):
     return event, cast, expected, True
 
 
+def _senate_file(url, path):
+    """Returns the root of a Senate vote file, or None when senate.gov answered with its Roll Call Vote Unavailable page:
+    a vote its menu lists that it has not published yet. Raises ValueError naming any other answer."""
+    if UNPUBLISHED in path.read_text(encoding="utf-8", errors="replace"):
+        return None
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as error:
+        raise ValueError(f"{url}: neither a vote file nor the Senate's Roll Call Vote Unavailable page ({error})") from error
+    if root.tag != "roll_call_vote":
+        raise ValueError(f"{url}: a <{root.tag}> document, not a vote file")
+    return root
+
+
 def _store(con, event, cast, expected, tallied):
     """Write and commit a vote as its file gives it: every row it lists, its totals, and, when the file's own totals differ
     from its rows, both. A voter we hold no person for is kept in vote_listed_voter as the file lists them."""
@@ -169,7 +185,9 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     delay: seconds to wait between requests to the Clerk. senate_delay: the same for the Senate, which refuses a faster pace.
     chambers: which of "house" and "senate" to load.
     until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
-    Returns {"house": votes stored for the session, "senate": the same}.
+    Returns {"house": votes stored for the session, "senate": the same, "senate_waiting": the numbers of votes the Senate
+    lists but has not published yet, which the next run asks for again}. Raises ValueError for a vote still unpublished a
+    day after we first asked for it.
     Every vote is kept as its file gives it; see _store for a voter we hold no person for and totals that disagree.
     A vote the Senate's list marks as having no data is kept with the Senate's note and no totals or rows.
     """
@@ -200,20 +218,30 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
         roll += 1
         time.sleep(delay)
     if "senate" not in chambers or late():
-        return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
+        return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": []}
     menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
     entries = ET.parse(menu.path).getroot().findall("votes/vote")
     listed = {int(v.findtext("vote_number")) for v in entries}
     # The Senate marks a vote held in secret session data_available="no"; that vote's file has placeholder totals and rows.
     unavailable = {int(v.findtext("vote_number")): v.findtext("title").strip() for v in entries if v.get("data_available") == "no"}
+    waiting = []
     for number in sorted(listed - stored("us-senate")):
         if late():
             break
         url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
-        event, cast, expected, tallied = _senate_vote(con, congress, session, url, ET.parse(fetch(con, SENATE, url, archive_dir).path).getroot())
+        root = _senate_file(url, fetch(con, SENATE, url, archive_dir).path)
+        if root is None:
+            first_asked_long_ago = con.execute("SELECT min(requested_at) < now() - interval '1 day' FROM fetch_log WHERE url = %s AND status = 200",
+                                               (url,)).fetchone()[0]
+            if first_asked_long_ago:
+                raise ValueError(f"the Senate has listed vote {number} for more than a day without publishing its file: {url}")
+            waiting.append(number)
+            time.sleep(senate_delay)
+            continue
+        event, cast, expected, tallied = _senate_vote(con, congress, session, url, root)
         if number in unavailable:
             event.update({total: None for total in TOTALS}, source_note=unavailable[number])
             cast, expected = [], {}
         _store(con, event, cast, expected, tallied)
         time.sleep(senate_delay)
-    return {"house": len(stored("us-house")), "senate": len(stored("us-senate"))}
+    return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting}
