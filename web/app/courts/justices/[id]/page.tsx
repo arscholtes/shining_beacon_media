@@ -24,7 +24,7 @@ export default async function JusticePage({ params }: { params: Promise<{ id: st
         {j.portrait
           ? <div className={styles.initials}><PortraitImage portrait={j.portrait} name={j.name} /></div>
           : <div className={styles.initials} aria-hidden="true">{initials(j.name)}</div>}
-        <div>
+        <div className={styles.who}>
           <nav aria-label="Breadcrumb" className="small crumbs"><a href="/courts">Courts</a> / Supreme Court / Justices</nav>
           <h1 id="j-name">{title} {j.name}</h1>
           <p className="service">
