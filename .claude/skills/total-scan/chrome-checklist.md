@@ -10,7 +10,8 @@ For each item:
 
 Read the console for errors on every page: `read_console_messages` with `pattern: "error|Error|Uncaught|Warning"`. A Grammarly or extension message is not the site's; note it and move on.
 
-Record each section marked **(GIF)** with `gif_creator`, named `<number>-<section>.gif`, into the scan folder.
+For each section marked **(shots)**, save a screenshot of each step with `save_to_disk`, and copy it into `$S/shots/` named
+`<item>-<what>.jpg`. Chrome's GIF export never reaches a folder, so screenshots are the evidence.
 
 Example pages come from `examples.sql`, run at the start of the scan. Use those, not a remembered id.
 
@@ -20,13 +21,15 @@ Example pages come from `examples.sql`, run at the start of the scan. Use those,
 2. **Shows dropdown.** It opens, lists 6 shows, and each one opens.
 3. **Account area.** It says "Sign in", and that opens `/sign-in`.
 4. **Footer.** Every link opens. `/floor#bills`, `#votes` and `#committees` land on that section.
-5. **Phone width (GIF).** Resize to 390 px wide (`resize_window`). Then:
-   - the front page, `/floor`, a sitting House member and `/sign-in` show no horizontal scroll and no overlapping text;
-   - the section nav is reachable.
+5. **Phone width (shots).** A maximized window won't resize, so check each page in a 390 px frame on the same site.
+   - On any page, replace the body with an `<iframe width="390" height="700">` for each of the front page, `/floor`, a
+     sitting House member and `/sign-in`, and give them a few seconds to load.
+   - Inside each frame, `contentDocument.documentElement.scrollWidth` must not exceed the frame's width: no sideways
+     scrolling.
+   - In a screenshot, no text overlaps and the section nav is reachable.
+   - Reload the page afterwards.
 
-   Then resize back.
-
-## 2. The floor's seat map (GIF)
+## 2. The floor's seat map (shots)
 
 6. **Hover.** On `/floor`, hover a seat: the readout says "SEAT n · place", the name and party. Move off the map: the readout returns to the chamber totals.
 7. **Keyboard.** Tab to the first seat. Focus moves along the seats and fills the readout. Enter opens the dialog.
@@ -76,11 +79,11 @@ Example pages come from `examples.sql`, run at the start of the scan. Use those,
 25. **Calendar.** Previous week, This week and Next week move by a week.
 26. **Search.** It handles an empty box, no results, and results, with a count.
 27. **Wiki.** `/wiki/congress-119` pages with Earlier and Later; previous and next Congress links work.
-28. **My reps, signed out (GIF).**
+28. **My reps, signed out (shots).**
     - Enter `1 Nowhere Lane, Nowhere, ZZ 00000`: it shows the waiting state, then says it can't place that address.
     - Then enter `200 W Washington St, Indianapolis, IN 46204` (the Indiana Statehouse): it lists Indiana's delegation.
 
-## 6. A reader's account (GIF)
+## 6. A reader's account (shots)
 
 The test reader is `total-scan@example.test`. Never type any other address. Never put a sign-in link or token in chat or in the report.
 

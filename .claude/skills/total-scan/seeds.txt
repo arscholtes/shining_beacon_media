@@ -1,8 +1,9 @@
 # The crawl's fixed starting paths: every page that takes no id, every state its address can be in, and bad values,
 # which must answer 404 and never 500. examples.sql adds a real page of each kind that takes an id.
-# A line is a path, or "<status> <path>" when the page should answer with that status.
+# A line is a path; "<status> <path>" when the page should answer with that status; or "all <path>" when every link
+# on that page is to be followed, past the random five a pattern gets. Guam is a delegate, not a statehouse choice.
 
-/
+all /
 /sign-in
 /sign-in?sent=1
 /sign-in?expired=1
@@ -70,7 +71,6 @@
 /statehouse?state=in
 /statehouse?state=in&chamber=in-upper
 /statehouse?state=ne
-/statehouse?state=gu
 /statehouse?state=ca
 404 /statehouse?state=zz
 
