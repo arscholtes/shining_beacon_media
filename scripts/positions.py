@@ -5,6 +5,7 @@ from SBM_DATABASE_URL.
 usage: positions.py propose --person bioguide:S000148 --bill us-119-hr-1 --position nay --stated-at 2025-02-01 \\
                             --source-url https://... --quote "..." [--scope passage] [--source-kind statement]
        positions.py list
+       positions.py waiting                         (notes on odd parts of the record pending over a week; silent when none)
        positions.py approve ID
        positions.py reject ID --note "why"
        positions.py resolve ID --note "what was done"     (a source oddity: kept as published, reported, fixed)
@@ -28,6 +29,7 @@ p.add_argument("--scope", default="passage", choices=editorial.SCOPES)
 p.add_argument("--source-kind", default="statement")
 p.add_argument("--archive", default="data/archive")
 sub.add_parser("list")
+sub.add_parser("waiting")
 sub.add_parser("approve").add_argument("id", type=int)
 p = sub.add_parser("reject")
 p.add_argument("id", type=int)
@@ -45,6 +47,15 @@ con = db.connect(os.environ["SBM_DATABASE_URL"])
 if a.command == "list":
     for row in con.execute("SELECT id, kind, created_by, source_url, proposed FROM review_item WHERE status = 'pending' ORDER BY id"):
         print(row[0], row[1], row[2], row[3], json.dumps(row[4]))
+    sys.exit()
+if a.command == "waiting":
+    found = editorial.waiting(con)
+    total = sum(notes for _, notes, _ in found)
+    if total:
+        print(f"Shining Beacon: {total} note{'s' if total > 1 else ''} on an odd part of the record "
+              f"{'have' if total > 1 else 'has'} waited more than a week. Close each with positions.py resolve ID --note \"what was done\".")
+        for kind, notes, oldest in found:
+            print(f"  {kind}: {notes}, waiting since {oldest}")
     sys.exit()
 editor = os.environ["SBM_EDITOR"]
 if a.command == "propose":
