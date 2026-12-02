@@ -1,6 +1,6 @@
 // Every link the site shows goes somewhere: a page that is built, or one that says it is not built yet. The site map
 // says which, and it agrees with the pages that exist.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
@@ -36,6 +36,17 @@ describe("a link on the site", () => {
 
   test.each(shown.map((l) => [l.href]))("%s opens a page", (href) => {
     expect(goesSomewhere(href)).toBe(true);
+  });
+
+  // An anchored link goes to a page that takes no id, so its page is app/<path>/page.tsx, which must give the section that id.
+  test.each(shown.filter((l) => l.href.includes("#")).map((l) => [l.href]))("%s lands on its section", (href) => {
+    const [path, anchor] = href.split("#");
+    const page = readFileSync(fileURLToPath(new URL(`../app${path}/page.tsx`, import.meta.url)), "utf8");
+    expect(page).toContain(`id="${anchor}"`);
+  });
+
+  test("the wiki feature links a Congress's page, which exists for every Congress we hold, until written entries exist", () => {
+    expect(WIKI_FEATURE.href).toMatch(/^\/wiki\/congress-\d+$/);
   });
 
   test("covers the header, the footer and every branch", () => {
