@@ -1,0 +1,112 @@
+# The crawl's fixed starting paths: every page that takes no id, every state its address can be in, and bad values,
+# which must answer 404 and never 500. examples.sql adds a real page of each kind that takes an id.
+# A line is a path, or "<status> <path>" when the page should answer with that status.
+
+/
+/sign-in
+/sign-in?sent=1
+/sign-in?expired=1
+307 /you
+307 /start
+307 /settings
+
+/floor
+/floor?view=list
+/floor?mode=vote
+/floor?mode=vote&view=list
+/floor?mode=said
+/floor?mode=said&view=list
+/floor?chamber=us-senate
+/floor?chamber=us-senate&view=list
+/floor?chamber=us-senate&mode=vote
+/floor?chamber=us-senate&mode=vote&view=list
+/floor?chamber=us-senate&mode=said
+/floor?chamber=us-senate&mode=said&view=list
+/floor?chamber=in-lower
+/floor?chamber=in-lower&view=list
+/floor?chamber=in-lower&mode=vote
+/floor?chamber=in-lower&mode=said
+/floor?chamber=in-upper
+/floor?chamber=in-upper&view=list
+/floor?chamber=in-upper&mode=vote
+/floor?chamber=in-upper&mode=said
+/floor?q=appropriations
+/floor?q=zzqqxx
+/floor?chamber=us-senate&q=defense
+404 /floor?chamber=nope
+404 /floor?mode=nope
+404 /floor?view=nope
+
+/white-house
+/white-house/cabinet
+/white-house/cabinet?dept=us-dos
+/white-house/cabinet?dept=us-treasury
+/white-house/cabinet?dept=us-dod
+/white-house/cabinet?dept=us-doj
+/white-house/cabinet?dept=us-doi
+/white-house/cabinet?dept=us-usda
+/white-house/cabinet?dept=us-doc
+/white-house/cabinet?dept=us-dol
+/white-house/cabinet?dept=us-hhs
+/white-house/cabinet?dept=us-hud
+/white-house/cabinet?dept=us-dot
+/white-house/cabinet?dept=us-doe
+/white-house/cabinet?dept=us-ed
+/white-house/cabinet?dept=us-va
+/white-house/cabinet?dept=us-dhs
+404 /white-house/cabinet?dept=nope
+/rules
+
+/courts
+/courts/federal
+/courts/federal?circuit=ca1
+/courts/federal?circuit=ca7
+/courts/federal?circuit=ca9
+/courts/federal?circuit=cadc
+/courts/federal?circuit=cafc
+404 /courts/federal?circuit=nope
+
+/statehouse
+/statehouse?state=in
+/statehouse?state=in&chamber=in-upper
+/statehouse?state=ne
+/statehouse?state=gu
+/statehouse?state=ca
+404 /statehouse?state=zz
+
+/shows
+/shows/yea-or-nay
+/shows/the-whip-count
+/shows/faithfully-executed
+/shows/so-ordered
+/shows/the-several-states
+/shows/in-congress-assembled
+/live
+/capitol-live
+
+/wiki
+/wiki/congress-1
+/wiki/congress-119
+/wiki/congress-119?page=2
+404 /wiki/no-such-entry
+/explainers
+
+/search
+/search?q=tax
+/search?q=zzqqxx
+/calendar
+/calendar?week=2026-11-30
+/calendar?week=1999-01-04
+404 /calendar?week=not-a-date
+/my-reps
+/about
+/sources
+/entries
+/money
+
+404 /no-such-page
+404 /members/no-such-person
+404 /bills/no-such-bill
+404 /votes/no-such-vote
+404 /committees/no-such-committee
+404 /courts/justices/no-such-justice

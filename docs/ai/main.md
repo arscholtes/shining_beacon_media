@@ -162,6 +162,7 @@ sbm_data/events.py      the site's feed of events
 sbm_data/editorial.py   review queue, stated positions, corrections
 scripts/                command-line entry points
 tests/                  pytest, against a real Postgres database
+.claude/skills/total-scan/  /total-scan: every suite, a crawl, Chrome, the collectors' health, one report
 docs/BUILD_BRIEF.md     the website: routes, components, look, build order
 docs/COVERAGE.md        what data is loaded and what is next
 data/                   raw sources, the download archive, build output (not committed)
@@ -220,7 +221,8 @@ session load from the House and Senate, one committed vote at a time".
 ## Avoid
 
 - Dropping, truncating or rewriting `editorial` or `reader` in anything but the test database.
-- Downloading with anything other than `sbm_data/fetch.py`.
+- Downloading from a source with anything other than `sbm_data/fetch.py`. The total scan's crawl
+  (`sbm_data/site_crawl.py`) asks only this machine for our own pages; it is a check, not a download.
 - Storing an outside id anywhere but `person_identifier`.
 - Working out a bill's status, a flip, or a vote's result outside the views that decide them.
 - A copy of an official's portrait on our servers, or one whose terms we have not checked.

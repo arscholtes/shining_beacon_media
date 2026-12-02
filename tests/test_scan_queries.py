@@ -23,10 +23,10 @@ def built(con):
 
 
 def test_the_example_pages_are_paths_on_our_site_one_kind_per_row(con):
-    rows = con_rows = built(con).execute(queries("examples.sql")["examples"]).fetchall()
+    rows = built(con).execute(queries("examples.sql")["examples"]).fetchall()
 
     assert rows, "the sample store holds members, so some examples come back"
-    assert all(kind and path.startswith("/") for kind, path in con_rows)
+    assert all(kind and path.startswith("/") for kind, path in rows)
     assert len({kind for kind, _ in rows}) == len(rows)
 
 
