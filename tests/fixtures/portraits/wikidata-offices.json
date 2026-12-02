@@ -1,0 +1,91 @@
+{
+ "head": {
+  "vars": [
+   "b",
+   "office",
+   "item",
+   "start",
+   "img"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11142"
+    },
+    "office": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11144"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1991-10-23T00:00:00Z"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Clarence%20Thomas%20official%20SCOTUS%20portrait.jpg"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11153"
+    },
+    "office": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11147"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2005-09-29T00:00:00Z"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Official%20roberts%20CJ.jpg"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22686"
+    },
+    "office": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11696"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2017-01-20T00:00:00Z"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Official%20Presidential%20Portrait%20of%20President%20Donald%20J.%20Trump%20%282025%29%20%283x4%29.jpg"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22686"
+    },
+    "office": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11696"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2025-01-20T00:00:00Z"
+    },
+    "img": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Official%20Presidential%20Portrait%20of%20President%20Donald%20J.%20Trump%20%282025%29%20%283x4%29.jpg"
+    }
+   }
+  ]
+ }
+}

@@ -47,6 +47,20 @@ describe("a justice", () => {
     await seedCourts(tx);
     expect(await justice("j-gone", tx)).toEqual({
       personId: "j-gone", name: "Ruth Retired", office: "Associate Justice", since: "1990-01-01", until: "2020-06-30", appointedBy: "A. President",
+      portrait: null,
+    });
+  }));
+
+  test("carries the portrait the store picks for them, as a member's profile does", () => inRolledBackTransaction(async (tx) => {
+    await seedCourts(tx);
+    await tx`insert into public_record.source (id, name, url) values ('wikimedia-commons', 'Wikimedia Commons', 'https://commons.wikimedia.org/')`;
+    await tx`insert into public_record.portrait (person_id, source_id, file, url, page_url, license, license_url, author, attribution_required) values
+      ('j-gone', 'wikimedia-commons', 'Ruth Retired.jpg', 'https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Ruth%20Retired.jpg&width=450',
+       'https://commons.wikimedia.org/wiki/File:Ruth_Retired.jpg', 'Public domain', null, 'Supreme Court of the United States', false)`;
+    expect((await justice("j-gone", tx))!.portrait).toEqual({
+      sourceId: "wikimedia-commons", url: "https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/Ruth%20Retired.jpg&width=450",
+      pageUrl: "https://commons.wikimedia.org/wiki/File:Ruth_Retired.jpg", license: "Public domain", licenseUrl: null,
+      author: "Supreme Court of the United States",
     });
   }));
 

@@ -56,6 +56,16 @@ def portraits(con, bioguide):
                           WHERE i.scheme = 'bioguide' AND i.value = %s ORDER BY pt.source_id, pt.file""", (bioguide,)).fetchall()
 
 
+def with_offices(answer):
+    """Add the office entries from the real answer: Roberts as Chief Justice, Thomas as Associate Justice, Trump as President."""
+    answer["results"]["bindings"] += json.loads((PORTRAITS / "wikidata-offices.json").read_text())["results"]["bindings"]
+
+
+def shown_for(con, person_id):
+    """The (source, file) of the one portrait a page shows for this person, or None."""
+    return con.execute("SELECT source_id, file FROM person_portrait WHERE person_id = %s", (person_id,)).fetchone()
+
+
 def shown(con, bioguide):
     """The (source, file) of the one portrait a page shows for this member, or None."""
     return con.execute("""SELECT pp.source_id, pp.file FROM person_portrait pp JOIN person_identifier i ON i.person_id = pp.person_id
@@ -111,7 +121,7 @@ def test_a_licence_link_that_is_not_a_web_address_is_not_kept(people, web, tmp_p
 def test_bioguide_ids_wikidata_gives_that_we_hold_no_person_for_are_counted_not_loaded(people, web, tmp_path):
     serve(web)
 
-    assert load_commons(people, web, tmp_path) == {"images": 5, "unmatched": 1}
+    assert load_commons(people, web, tmp_path) == {"images": 5, "unmatched": 1, "office_unmatched": 10}
     assert people.execute("SELECT count(DISTINCT person_id) FROM portrait").fetchone() == (4,)
 
 
@@ -162,7 +172,7 @@ def test_an_image_the_sources_stop_giving_is_removed(people, web, tmp_path):
 def test_a_second_run_on_the_same_answers_writes_nothing(people, web, tmp_path):
     from sbm_data import db
 
-    serve(web)
+    serve(web, wikidata=with_offices)
     load_photos(people, web, tmp_path)
     load_commons(people, web, tmp_path)
     people.commit()
@@ -172,3 +182,49 @@ def test_a_second_run_on_the_same_answers_writes_nothing(people, web, tmp_path):
     load_commons(people, web, tmp_path)
 
     assert dict(db.changed) == {}
+
+
+def test_a_president_and_justices_with_no_bioguide_id_get_the_portrait_of_the_item_holding_their_office_from_their_start_day(people, web, tmp_path):
+    serve(web, wikidata=with_offices)
+
+    result = load_commons(people, web, tmp_path)
+
+    assert shown_for(people, "scotus-roberts") == ("wikimedia-commons", "Official roberts CJ.jpg")
+    assert shown_for(people, "scotus-thomas") == ("wikimedia-commons", "Clarence Thomas official SCOTUS portrait.jpg")
+    pat = people.execute("SELECT person_id FROM term WHERE body_id = 'us-president'").fetchone()[0]
+    assert shown_for(people, pat)[1] == "Official Presidential Portrait of President Donald J. Trump (2025) (3x4).jpg"
+    assert result["office_unmatched"] == 7
+
+
+def test_an_item_holding_the_office_from_another_day_is_not_matched(people, web, tmp_path):
+    def thomas_a_day_late(answer):
+        with_offices(answer)
+        for row in answer["results"]["bindings"]:
+            if row.get("item", {}).get("value", "").endswith("/Q11142"):
+                row["start"]["value"] = "1991-10-24T00:00:00Z"
+
+    serve(web, wikidata=thomas_a_day_late)
+    load_commons(people, web, tmp_path)
+
+    assert shown_for(people, "scotus-thomas") is None
+
+
+def test_a_person_whose_terms_match_two_items_stops_the_run_naming_them(people, web, tmp_path):
+    def two_thomases(answer):
+        with_offices(answer)
+        thomas = next(r for r in answer["results"]["bindings"] if r.get("item", {}).get("value", "").endswith("/Q11142"))
+        answer["results"]["bindings"].append({**thomas, "item": {**thomas["item"], "value": "http://www.wikidata.org/entity/Q11153"}})
+
+    serve(web, wikidata=two_thomases)
+
+    with pytest.raises(ValueError, match="scotus-thomas"):
+        load_commons(people, web, tmp_path)
+
+
+def test_a_person_with_a_bioguide_id_is_not_matched_by_office(people, web, tmp_path):
+    people.execute("INSERT INTO person_identifier (scheme, value, person_id) VALUES ('bioguide', 'T999999', 'scotus-thomas')")
+    serve(web, wikidata=with_offices)
+
+    load_commons(people, web, tmp_path)
+
+    assert shown_for(people, "scotus-thomas") is None
