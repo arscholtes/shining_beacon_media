@@ -29,7 +29,7 @@ describe("a committee", () => {
     expect(await committeePage("HSAP", tx)).toEqual({
       id: "HSAP", name: "House Committee on Appropriations", chamber: "U.S. House", bodyId: "us-house", parent: null,
       url: "https://example.org/approps", jurisdiction: "Writes the funding bills.", sourceId: "test-committees",
-      subcommittees: [{ id: "HSAP01", name: "Agriculture" }, { id: "HSAP02", name: "Defense" }],
+      subcommittees: [{ id: "HSAP01", name: "Agriculture" }, { id: "HSAP02", name: "Defense" }], stateCode: "in",
     });
   }));
 
@@ -41,6 +41,17 @@ describe("a committee", () => {
   test("is found by an Open States id, slash and all", () => inRolledBackTransaction(async (tx) => {
     await seedCommittees(tx);
     expect(await committeePage("ocd-organization/abc", tx)).toMatchObject({ name: "Ways and Means", bodyId: "in-lower" });
+  }));
+
+  test("gives its chamber's state code, from the chamber's jurisdiction", () => inRolledBackTransaction(async (tx) => {
+    await seedCommittees(tx);
+    await tx`insert into public_record.jurisdiction (id, name, type, abbr) values ('ocd-division/country:us/state:ak', 'Alaska', 'state', 'AK')`;
+    await tx`insert into public_record.body (id, jurisdiction_id, branch, name) values ('ak-lower', 'ocd-division/country:us/state:ak', 'legislative', 'Alaska House')`;
+    await tx`insert into public_record.committee (id, body_id, parent_id, name, classification, url, jurisdiction_text, source_id) values
+      ('ocd-organization/ak1', 'ak-lower', null, 'Finance', 'committee', null, null, 'test-committees'),
+      ('ocd-organization/joint', null, null, 'Legislative Budget and Audit', 'committee', null, null, 'test-committees')`;
+    expect(await committeePage("ocd-organization/ak1", tx)).toMatchObject({ bodyId: "ak-lower", stateCode: "ak" });
+    expect(await committeePage("ocd-organization/joint", tx)).toMatchObject({ bodyId: null, stateCode: null });
   }));
 
   test("is null for an id no committee has", () => inRolledBackTransaction(async (tx) => {

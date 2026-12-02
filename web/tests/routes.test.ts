@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
-import { isBuilt, plannedPage, SITE_MAP } from "../lib/routes.ts";
+import { committeeHome, isBuilt, plannedPage, SITE_MAP } from "../lib/routes.ts";
 import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
 
 const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "in-congress-assembled"];
@@ -77,5 +77,21 @@ describe("a member's page", () => {
     expect(isBuilt("/members/ocd-person/6143aa75-8c8e-4e34-9c6c-810169a81333")).toBe(true);
     expect(isBuilt("/members/M001184")).toBe(true);
     expect(plannedPage("/members/ocd-person/6143aa75")).toBeNull();
+  });
+});
+
+describe("a committee's breadcrumb", () => {
+  test("goes to the floor's committees for a chamber the floor shows", () => {
+    expect(committeeHome("us-house", "us")).toBe("/floor#committees");
+    expect(committeeHome("us-senate", "us")).toBe("/floor?chamber=us-senate#committees");
+    expect(committeeHome("in-lower", "in")).toBe("/floor?chamber=in-lower#committees");
+  });
+
+  test("goes to the chamber on the statehouse page for any other state's chamber", () => {
+    expect(committeeHome("ak-lower", "ak")).toBe("/statehouse?state=ak&chamber=ak-lower");
+  });
+
+  test("goes nowhere for a committee with no chamber", () => {
+    expect(committeeHome(null, null)).toBeNull();
   });
 });
