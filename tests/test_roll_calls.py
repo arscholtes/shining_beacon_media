@@ -1,4 +1,6 @@
+import os
 import shutil
+import time
 
 import pytest
 
@@ -32,7 +34,7 @@ def load(con, site, tmp_path):
 
 
 def test_a_house_vote_is_loaded_with_the_sources_own_result(people, site, tmp_path):
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 1}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": []}
 
     event = people.execute("""SELECT body_id, bill_id, congress, session, roll_number, date, time, question, motion, vote_type,
                                      result, yea, nay, present, not_voting FROM vote_event WHERE id = 'us-119-1-h-1'""").fetchone()
@@ -69,7 +71,7 @@ def test_a_second_run_asks_only_for_what_could_be_new(people, site, tmp_path):
     before = people.execute("SELECT count(*) FROM fetch_log").fetchone()[0]
     db.changed.clear()
 
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 1}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": []}
 
     asked = [r[0].rsplit("/", 1)[1] for r in people.execute("SELECT url FROM fetch_log WHERE id > %s ORDER BY id", (before,))]
     assert asked == ["roll003.xml", "vote_menu_119_1.xml"]
@@ -135,7 +137,7 @@ def test_an_elections_candidate_totals_that_disagree_are_kept_beside_the_rows(pe
 def test_a_vote_the_senate_says_has_no_data_is_kept_with_its_note_and_no_members(people, site, tmp_path):
     from sbm_data.loaders import roll_calls
 
-    assert roll_calls.load(people, tmp_path / "archive", 116, 2, senate_url=site[1], senate_delay=0, chambers=("senate",)) == {"house": 0, "senate": 1}
+    assert roll_calls.load(people, tmp_path / "archive", 116, 2, senate_url=site[1], senate_delay=0, chambers=("senate",)) == {"house": 0, "senate": 1, "senate_waiting": []}
 
     assert people.execute("""SELECT date, question, motion, result, yea, nay, present, not_voting, source_note
                              FROM vote_event WHERE id = 'us-116-2-s-216'""").fetchone() == (
@@ -240,3 +242,68 @@ def test_the_senate_gets_five_seconds_between_requests_and_the_house_one(people,
     roll_calls.load(people, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1])
 
     assert pauses == [1.0, 1.0, 5.0]
+
+
+SENATE_1191 = "legislative/LIS/roll_call_votes/vote1191"
+
+
+def senate_lists(site, *numbers):
+    """List these vote numbers on the session's menu beside vote 1, as the Senate's menu lists a vote."""
+    menu = site[0] / "legislative/LIS/roll_call_lists/vote_menu_119_1.xml"
+    text = menu.read_text()
+    entry = text[text.index("<vote>"):text.index("</vote>") + len("</vote>")]
+    added = "".join(entry.replace("<vote_number>00001<", f"<vote_number>{n:05d}<") for n in numbers)
+    menu.write_text(text.replace("</votes>", added + "</votes>"))
+
+
+def senate_publishes(site, number):
+    """Publish vote 1's file as vote `number`, with a later modified time so the server sends it rather than "not modified"."""
+    folder = site[0] / SENATE_1191
+    target = folder / f"vote_119_1_{number:05d}.xml"
+    target.write_text((folder / "vote_119_1_00001.xml").read_text().replace("<vote_number>1<", f"<vote_number>{number}<"))
+    later = time.time() + 5
+    os.utime(target, (later, later))
+
+
+def senate_has_not_published(site, number):
+    """Serve, where vote `number`'s file will be, the page senate.gov's redirect leads to for a vote it has not published yet."""
+    shutil.copy(VOTES / "roll-call-vote-not-available.html", site[0] / SENATE_1191 / f"vote_119_1_{number:05d}.xml")
+
+
+def test_a_senate_vote_listed_but_not_yet_published_is_skipped_and_named_as_waiting(people, site, tmp_path):
+    senate_lists(site, 2, 3)
+    senate_has_not_published(site, 2)
+    senate_publishes(site, 3)
+
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": [2]}
+    assert people.execute("SELECT roll_number FROM vote_event WHERE body_id = 'us-senate' ORDER BY 1").fetchall() == [(1,), (3,)]
+
+
+def test_a_waiting_senate_vote_loads_once_the_senate_publishes_it(people, site, tmp_path):
+    senate_lists(site, 2)
+    senate_has_not_published(site, 2)
+    load(people, site, tmp_path)
+    people.commit()
+
+    senate_publishes(site, 2)
+
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": []}
+
+
+def test_a_senate_vote_still_unpublished_a_day_after_we_first_asked_stops_the_run_naming_it(people, site, tmp_path):
+    senate_lists(site, 2)
+    senate_has_not_published(site, 2)
+    load(people, site, tmp_path)
+    people.execute("UPDATE fetch_log SET requested_at = requested_at - interval '25 hours' WHERE url LIKE '%%vote_119_1_00002.xml'")
+    people.commit()
+
+    with pytest.raises(ValueError, match="vote 2 "):
+        load(people, site, tmp_path)
+
+
+def test_a_senate_answer_that_is_neither_a_vote_nor_its_unavailable_page_stops_the_run_naming_it(people, site, tmp_path):
+    senate_lists(site, 2)
+    shutil.copy(VOTES / "senate-moved-permanently.html", site[0] / SENATE_1191 / "vote_119_1_00002.xml")
+
+    with pytest.raises(ValueError, match="vote_119_1_00002.xml"):
+        load(people, site, tmp_path)
