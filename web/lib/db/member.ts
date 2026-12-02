@@ -41,7 +41,7 @@ export type RecordFilter = "all" | "broke" | "flip";
 
 /** @return [Promise<MemberProfile | null>] the member's latest seat, service and committees, or null for an id no one has */
 export async function memberProfile(id: string, q: Sql = sql): Promise<MemberProfile | null> {
-  const [row] = await q<MemberProfile[]>`
+  const [[row], portrait] = await Promise.all([q<Omit<MemberProfile, "portrait">[]>`
     with latest as (
       select t.party, b.name as chamber, j.name as place
       from public_record.term t
@@ -58,14 +58,20 @@ export async function memberProfile(id: string, q: Sql = sql): Promise<MemberPro
            coalesce((select json_agg(json_build_object('id', c.id, 'name', c.name) order by c.name)
                      from public_record.committee_membership cm
                      join public_record.committee c on c.id = cm.committee_id
-                     where cm.person_id = p.id), '[]'::json) as committees,
-           (select json_build_object('sourceId', pp.source_id, 'url', pp.url, 'pageUrl', pp.page_url, 'license', pp.license,
-                                     'licenseUrl', pp.license_url, 'author', pp.author)
-            from public_record.person_portrait pp where pp.person_id = p.id) as portrait
+                     where cm.person_id = p.id), '[]'::json) as committees
     from public_record.person p
     left join latest l on true
     left join public_record.member_service ms on ms.person_id = p.id
-    where p.id = ${id}`;
+    where p.id = ${id}`, portraitFor(id, q)]);
+  return row ? { ...row, portrait } : null;
+}
+
+/** @return [Promise<Portrait | null>] the portrait public_record.person_portrait picks for the person, with what its credit line needs */
+export async function portraitFor(personId: string, q: Sql = sql): Promise<Portrait | null> {
+  const [row] = await q<Portrait[]>`
+    select source_id as "sourceId", url, page_url as "pageUrl", license, license_url as "licenseUrl", author
+    from public_record.person_portrait
+    where person_id = ${personId}`;
   return row ?? null;
 }
 

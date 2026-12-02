@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Epigraph } from "../../../../components/Epigraph.tsx";
+import { PortraitCredit, PortraitImage } from "../../../../components/Portrait.tsx";
 import { Sources } from "../../../../components/Sources.tsx";
 import { bench, justice } from "../../../../lib/db/courts.ts";
 import { initials } from "../../../../lib/member.ts";
@@ -20,7 +21,9 @@ export default async function JusticePage({ params }: { params: Promise<{ id: st
   return (
     <div className={`wide ${styles.page}`}>
       <section aria-labelledby="j-name" className={styles.hero}>
-        <div className={styles.initials} aria-hidden="true">{initials(j.name)}</div>
+        {j.portrait
+          ? <div className={styles.initials}><PortraitImage portrait={j.portrait} name={j.name} /></div>
+          : <div className={styles.initials} aria-hidden="true">{initials(j.name)}</div>}
         <div>
           <nav aria-label="Breadcrumb" className="small crumbs"><a href="/courts">Courts</a> / Supreme Court / Justices</nav>
           <h1 id="j-name">{title} {j.name}</h1>
@@ -28,6 +31,7 @@ export default async function JusticePage({ params }: { params: Promise<{ id: st
             {[j.office, j.appointedBy && `Appointed by ${j.appointedBy}`, j.since && `Serving since ${DATE.format(new Date(j.since))}`,
               j.until && `Served until ${DATE.format(new Date(j.until))}`].filter(Boolean).join(" · ")}
           </p>
+          {j.portrait && <PortraitCredit portrait={j.portrait} />}
         </div>
       </section>
 

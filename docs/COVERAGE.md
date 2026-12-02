@@ -19,9 +19,10 @@
 - **Territories:** Guam, USVI, American Samoa and CNMI as jurisdictions, their legislatures
   as bodies with seat counts; their delegates to Congress are in. **Their legislators are not
   yet sourced** (no open dataset covers them).
-- **Portraits:** members of Congress only, linked and never stored. Official photos from unitedstates/images
+- **Portraits:** members of Congress, presidents and Supreme Court justices, linked and never stored. Official photos from unitedstates/images
   (GPO's Member Guide, public domain on GPO's word); others from Wikimedia Commons through Wikidata's image
-  property, each with its own licence and credit. State and local officials have none yet: Open States links
+  property, each with its own licence and credit; a president or justice with no Bioguide id by the Wikidata item
+  holding the same office from the same start day. State and local officials have none yet: Open States links
   their legislatures' photos, but nothing states the rights to them.
 
 ## Next, in order (needs keys or a network that reaches these hosts)
