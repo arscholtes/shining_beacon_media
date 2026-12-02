@@ -1,5 +1,6 @@
 // The words for a chamber's floor status, and the floor's seat map. Whether a chamber is sitting is decided by
 // public_record.chamber_status; this only phrases it.
+import { easternStamp } from "./dates.ts";
 import { partyRing, type Ring } from "./tone.ts";
 
 export type ChamberStatus = {
@@ -15,11 +16,16 @@ const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric"
 const day = (stamp: string) => DAY.format(asWritten(stamp));
 const time = (stamp: string) => `${TIME.format(asWritten(stamp)).replace(/ /g, " ")} ET`;
 
-/** @return [string] one sentence saying whether a chamber is sitting and when it returns */
-export function statusLine(s: ChamberStatus): string {
+/**
+ * @param now [Date] the moment the line is for
+ * @return [string] one sentence saying whether a chamber is sitting and when it returns. A return time that has passed is
+ *   "due back, not yet confirmed": the sources record a sitting only once it is over, so we cannot say it began.
+ */
+export function statusLine(s: ChamberStatus, now: Date = new Date()): string {
   if (s.inSession) return `In session since ${time(s.convenedAt)}, ${day(s.convenedAt)}.`;
   if (!s.nextConveneAt) return "Not in session. No return time published.";
-  return `Not in session. Returns ${day(s.nextConveneAt)} at ${time(s.nextConveneAt)}${s.nextIsProForma ? " (pro forma)" : ""}.`;
+  const when = `${day(s.nextConveneAt)} at ${time(s.nextConveneAt)}${s.nextIsProForma ? " (pro forma)" : ""}`;
+  return s.nextConveneAt <= easternStamp(now) ? `Due back ${when}; not yet confirmed.` : `Not in session. Returns ${when}.`;
 }
 
 /**

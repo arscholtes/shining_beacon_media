@@ -53,7 +53,7 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44p
 .site-header a, .site-footer a { text-decoration: none; }
 .ticker { border-bottom: 1px solid var(--line); background: #050812; font-size: 13px; }
 .ticker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
-.ticker-item { color: var(--body); } .ticker-item strong { color: var(--text); }
+.ticker-item { color: var(--body); gap: 0.35em; } .ticker-item strong { color: var(--text); }
 .ticker-links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .ticker a, .sections a, .sections summary, .site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .brand-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 14px; }
