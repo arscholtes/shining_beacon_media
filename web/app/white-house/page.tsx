@@ -79,7 +79,7 @@ export default async function WhiteHousePage() {
         <p className="small source-line">Each veto and override vote as the Library of Congress records it in the bill’s history. The roll calls are on each bill’s page.</p>
       </section>
 
-      <section aria-labelledby="eo-h" className="member-section">
+      <section aria-labelledby="eo-h" id="actions" className="member-section">
         <div className="section-head"><h2 id="eo-h">Executive action tracker</h2></div>
         <div className={styles.empty}>
           <p>We don’t load executive orders, memoranda or proclamations yet. When we do, each will show what it does, whether it still stands, and where it meets the courts.</p>
