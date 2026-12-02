@@ -197,7 +197,8 @@ python3 scripts/collect.py portraits  # official photos from unitedstates/images
 ```
 Portraits are linked from where their sources serve them, never downloaded: the run reads the photo project's
 file list from GitHub, asks Wikidata once for every Bioguide id with an image, then asks the Commons API for each
-file's licence and author, 20 files a request with a second between. A Commons file with no licence is never
+file's licence and author, 20 files a request with a second between. A president or justice with no Bioguide id gets
+the image of the Wikidata item holding the same office from the same start day; a person two items match stops the run. A Commons file with no licence is never
 shown and goes to the review queue. The result counts the Bioguide ids Wikidata gives an image for that the store
 holds no one for (the Continental Congress, which our roster does not cover).
 
