@@ -259,6 +259,13 @@ SBM_TEST_DATABASE_URL=postgresql:///sbm_test pytest
 ```
 The tests drop and recreate this repo's three schemas in the test database.
 
+## Total scan
+`/total-scan` in Claude Code checks everything at once and writes one report you can mark up, in
+`~/Developer/planning_docs/total-scans/<date>/`. It runs every test suite and the production build. It crawls the
+site from `scripts/crawl_site.py`, drives every control and the reader flows in Chrome, and reads the collectors'
+health without running them. `/total-scan watch` lets you watch it happen. It reports only; fixes are planned
+from the report. The steps are in `.claude/skills/total-scan/SKILL.md`.
+
 ## Layout
 ```
 SCHEMA.md                     what each table is for and who owns it

@@ -40,6 +40,13 @@ are in the root `CLAUDE.md`; these apply to this folder.
 - Nothing here publishes on behalf of a tool or an agent. Do not add a path that approves
   without a named person.
 
+## site_crawl.py
+
+The total scan's crawl of our own site (`scripts/crawl_site.py`, `.claude/skills/total-scan/`). It asks only this
+machine for pages and refuses any other address. That makes it a check, not a download, so it does not go through
+`fetch.py` and writes nothing to the store. It follows at most five pages of one site-map pattern, chosen at random,
+unless asked to go deep.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
