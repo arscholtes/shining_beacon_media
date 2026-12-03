@@ -116,6 +116,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded with Yea or Nay's six from its show board. Read by the web app's broadcast graphics. |
 | `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
 | `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
+| `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
 
 ### An episode
 
@@ -126,7 +127,8 @@ Written through `sbm_data/editorial.py` (`scripts/episodes.py`). Each rule is a 
 2. Publishing needs the editor's name, the video's YouTube id, and at least one source.
 3. Its sources are listed in rundown order, then in the order they were added. A source names one of its show's
    segments.
-4. A published episode is never redrafted and gains no sources. What it got wrong goes in `correction`.
+4. A published episode is never redrafted and gains no sources or key facts. What it got wrong goes in `correction`.
+5. A key fact names one of the episode's sources, and a segment holds at most three.
 
 ### When `said_not_voted` shows a row
 
