@@ -45,7 +45,13 @@ are in the root `CLAUDE.md`; these apply to this folder.
 The total scan's crawl of our own site (`scripts/crawl_site.py`, `.claude/skills/total-scan/`). It asks only this
 machine for pages and refuses any other address. That makes it a check, not a download, so it does not go through
 `fetch.py` and writes nothing to the store. It follows at most five pages of one site-map pattern, chosen at random,
-unless asked to go deep.
+unless asked to go deep; a starting path marked `all` has every link on its page followed.
+
+## scan_report.py
+
+The total scan's report: its state in the scan folder's `state.json`, drawn as `report.html` after every change
+(`scripts/scan_report.py`). Findings come most harmful first; every piece of text is escaped; the page refreshes itself only
+while the scan runs.
 
 ## build.py
 

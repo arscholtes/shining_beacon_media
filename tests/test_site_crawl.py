@@ -151,6 +151,34 @@ def test_a_seed_can_say_the_status_it_expects(site):
     assert [(f["kind"], f["path"], f["detail"]) for f in result["findings"]] == [("unexpected_status", "/floor?mode=nope", "expected 404, got 500")]
 
 
+def test_every_link_on_a_starting_page_marked_all_is_followed(site):
+    pages, base, _ = site
+    pages["/"] = page(" ".join(f'<a href="/bills/b{n}">{n}</a>' for n in range(8)))
+    for n in range(8):
+        pages[f"/bills/b{n}"] = page(f"<h1>{n}</h1>")
+
+    result = crawl(base, ["all /"], seed=1)
+
+    assert sum(p["pattern"] == "/bills/:id" for p in result["pages"]) == 8
+
+
+def test_a_starting_path_meant_to_404_is_not_also_reported_as_matching_no_route(site):
+    _, base, _ = site
+
+    assert crawl(base, ["404 /no-such-page"])["findings"] == []
+
+
+def test_every_starting_path_in_the_skill_is_a_route_the_site_map_holds():
+    from conftest import ROOT
+    from sbm_data import site_crawl
+
+    patterns = site_crawl.site_patterns((ROOT / "web/lib/routes.ts").read_text())
+    lines = [line for line in (ROOT / ".claude/skills/total-scan/seeds.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
+    meant = [line.split()[-1] for line in lines if not line.startswith("404 ")]
+
+    assert [path for path in meant if site_crawl.pattern_of(path, patterns) is None] == []
+
+
 def test_it_crawls_only_this_machine():
     from sbm_data import site_crawl
 

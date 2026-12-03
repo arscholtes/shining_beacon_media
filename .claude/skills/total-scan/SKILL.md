@@ -9,7 +9,8 @@ Four passes over the whole project, then one report. Run it only when the user a
 session and spends tokens, so it is never scheduled.
 
 `/total-scan watch` brings the scan's Chrome window forward, opens a live progress bar, and opens the report as it fills
-in. `/total-scan` alone runs quietly and opens the report at the end. Either way, every Chrome flow is recorded as a GIF.
+in. `/total-scan` alone runs quietly and opens the report at the end. Either way, evidence is saved screenshots in the
+scan folder (Chrome's GIF export never reaches a folder).
 Add `deep` to make the crawl follow every link, which can take hours.
 
 ## Rules
@@ -19,14 +20,14 @@ Add `deep` to make the crawl follow every link, which can take hours.
 - **Never write to `public_record` or `editorial`.**
 - **The only `reader` rows the scan writes are its own test reader's,** `total-scan@example.test`. The scan creates it by signing in, and removes it at the end through the site's own Delete my account. The owner approved this exception. Never touch any other reader's rows.
 - **Never put a sign-in link or token in chat or the report.** Read them from the log with `grep`.
-- **Outside requests:** only the Census geocoder, twice (item 28 of the checklist), and the portraits Chrome loads on the pages it opens.
+- **Outside requests:** only the Census geocoder (item 28 of the checklist twice, and onboarding's address in item 30), and the portraits Chrome loads on the pages it opens.
 - Do not read `.env` or `.env.local`.
 
 ## Setup
 
 Run each of these steps, in order.
 
-1. **Make the scan folder.** `S=~/Developer/planning_docs/total-scans/$(date +%Y-%m-%d-%H%M)`. Make it, with `gifs/` and `shots/` inside. Everything the scan makes goes there.
+1. **Make the scan folder.** `S=~/Developer/planning_docs/total-scans/$(date +%Y-%m-%d-%H%M)`. Make it, with `shots/` inside. Everything the scan makes goes there.
 2. **Prepare the scan checkout.** The repo is `R=~/Developer/shining_beacon_media`, and the scan's own checkout is `$R/.claude/worktrees/total-scan-run`.
    - Create it at `origin/main` if it's missing; otherwise `git fetch` and `git reset --hard origin/main`. It's the scan's, and nothing is edited in it.
    - Run `npm ci` in its `web/` when `package-lock.json` changed since the last scan.
@@ -37,9 +38,12 @@ Run each of these steps, in order.
    - pass 4's 4 steps.
 
    After each check, append a line `<done> <total> <what just finished>`.
-4. **Start the report.** Write `$S/report.html`, using the style of the plans in `~/Developer/planning_docs/`. It has a heading, a findings list (empty), and one section per pass, saying "running" or "waiting".
-   - With `watch`, add `<meta http-equiv="refresh" content="10">` in the head and `open` it now.
-   - Rewrite it after every check.
+4. **Start the report.** `scripts/scan_report.py` (run from `W`) keeps the scan's state in `$S/state.json` and draws `$S/report.html` after every change. The page refreshes itself every ten seconds until the scan is done.
+   - Start with `python3 scripts/scan_report.py $S pass 1 running`.
+   - Record every check with `... check <pass> <name> <pass|fail|warn|skip> <detail>`.
+   - Record every finding with `... finding <broken|wrong|stale|cosmetic> <title> <where> <how to see it> [evidence files]`.
+   - Record what was covered with `... covered <what> <detail>`.
+   - With `watch`, `open $S/report.html` now.
 5. **With `watch`, open the progress bar:**
 
    ```
@@ -59,7 +63,7 @@ The scan checkout is `W`, and these run in it. Record each result, with the fail
    - bring `sbm_web_test` up to date: `psql -X -q sbm_web_test -f db/schema.sql`, then `DATABASE_URL=postgresql:///sbm_web_test node node_modules/drizzle-kit/bin.cjs migrate`;
    - then `DATABASE_URL=postgresql:///sbm_web_test npx vitest run --project db`.
 4. **Typecheck:** `npm run --silent typecheck`.
-5. **Production build:** `npm run build` in `web/`. A failure here is a finding, and the crawl then can't run.
+5. **Production build:** `DATABASE_URL=postgresql:///sbm_dev npm run build` in `web/`. The build reads the store while it collects page data, so it needs the address. A failure here is a finding, and the crawl then can't run.
 6. **The dev store's schema:**
    - `shasum -a 256 db/schema.sql` must equal health.sql's "schema applied".
    - The count of `web/drizzle/*.sql` must equal `select count(*) from drizzle.__drizzle_migrations` in `sbm_dev`.
@@ -77,7 +81,7 @@ The scan checkout is `W`, and these run in it. Record each result, with the fail
    ```
 
    Wait until `curl -s -o /dev/null -w '%{http_code}' http://localhost:3215/` answers 200.
-2. **Build the seeds.** Copy `seeds.txt` (beside this file) to `$S/seeds.txt`. Append the path column of `psql -X -At -F ' ' sbm_dev -f examples.sql`, plus these variants of the sitting House member's path:
+2. **Build the seeds.** Copy `seeds.txt` (beside this file) to `$S/seeds.txt`. Its `all /` line makes the crawl follow every link on the front page, past the random five a pattern gets. Append the path column of `psql -X -At -F ' ' sbm_dev -f examples.sql`, plus these variants of the sitting House member's path:
    - `?f=broke`
    - `?page=2`
    - `#record`, which the crawl checks as an anchor.
@@ -92,7 +96,7 @@ The scan checkout is `W`, and these run in it. Record each result, with the fail
 1. **Open the scan's tab group:** `tabs_context_mcp` with `createIfEmpty`, then a new tab.
    - With `watch`, the user is watching that window.
    - Quietly, leave it wherever Chrome puts it. If screenshots come back blank because the window is hidden, say so in the report instead of retrying.
-2. **Work through `chrome-checklist.md`** item by item, against `http://localhost:3215`.
+2. **Work through `chrome-checklist.md`** item by item, against `http://localhost:3215`. Screenshots are taken with `save_to_disk` and copied into `$S/shots/`.
 3. **When it's done:** close the scan's tabs, and confirm with psql that the test reader is gone.
 
 ## Pass 4: the crawlers
@@ -116,11 +120,11 @@ Read-only. Nothing is run.
 ## The report
 
 `$S/report.html` ends with these sections:
-- **The findings,** most harmful first: broken, then wrong, then stale, then cosmetic. Each says what, where, how to reproduce it, and its evidence: a screenshot, GIF or log lines from the scan folder.
+- **The findings,** most harmful first: broken, then wrong, then stale, then cosmetic. Each says what, where, how to reproduce it, and its evidence: a screenshot or log lines from the scan folder.
 - **What was covered:** pages crawled and their patterns, checklist items passed, jobs and sources checked.
 - **What was not covered, and why:** passkeys by hand, and anything skipped.
 
-Remove the refresh tag. Then `python3 ~/.claude/skills/annotate/inject.py $S/report.html` and `open` it.
+Finish it with `python3 scripts/scan_report.py $S done`, which stops the refresh. Then `python3 ~/.claude/skills/annotate/inject.py $S/report.html` and `open` it.
 
 ## Afterwards
 

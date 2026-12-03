@@ -74,8 +74,8 @@ def _outside_is_well_formed(address):
 
 def crawl(base, seeds, patterns, per_pattern=PER_PATTERN, deep=False, seed=None):
     """Fetch each seed and the pages our links and redirects lead to: at most `per_pattern` pages of one pattern found
-    by following links, or every one when `deep`. A seed is a path, or "<status> <path>" when it should answer with
-    that status.
+    by following links, or every one when `deep`. A seed is a path; "<status> <path>" when it should answer with that
+    status; or "all <path>" when every link on that page is to be followed, past the per-pattern pick.
 
     Returns {"pages": [{path, status, ms, pattern, from, location}], "findings": [{kind, path, from, detail}]}.
     Raises ValueError for a base address that is not this machine.
@@ -84,11 +84,14 @@ def crawl(base, seeds, patterns, per_pattern=PER_PATTERN, deep=False, seed=None)
         raise ValueError(f"the scan crawls only this machine, not {base}")
     host = urlsplit(base).netloc
     choose = random.Random(seed)
-    expected, wave = {}, []
+    expected, follow_all, wave = {}, set(), []
     for line in seeds:
-        status, _, path = line.partition(" ") if line[:1].isdigit() else ("", "", line)
-        if status:
-            expected[path] = int(status)
+        mark, _, rest = line.partition(" ")
+        path = rest if rest and (mark.isdigit() or mark == "all") else line
+        if mark.isdigit():
+            expected[path] = int(mark)
+        if mark == "all":
+            follow_all.add(path)
         wave.append((path, None))
     pages, findings, seen, ids, anchors, taken = [], [], set(), {}, [], {}
 
@@ -104,6 +107,7 @@ def crawl(base, seeds, patterns, per_pattern=PER_PATTERN, deep=False, seed=None)
 
     while wave:
         found = {}
+        always = {}
         for path, origin in wave:
             if path in seen:
                 continue
@@ -119,7 +123,7 @@ def crawl(base, seeds, patterns, per_pattern=PER_PATTERN, deep=False, seed=None)
                 note("server_error", path, origin)
             elif status == 404:
                 note("not_found", path, origin)
-            if pattern is None:
+            if pattern is None and path not in expected:
                 note("no_route", path, origin)
             if location:
                 target = ours(location, path)
@@ -143,14 +147,16 @@ def crawl(base, seeds, patterns, per_pattern=PER_PATTERN, deep=False, seed=None)
                 link, fragment = target
                 if fragment:
                     anchors.append((link, fragment, path))
-                if link not in seen:
+                if link not in seen and path in follow_all:
+                    always.setdefault(link, path)
+                elif link not in seen:
                     found.setdefault(pattern_of(link, patterns), []).append((link, path))
             for src in page.images:
                 if ours(src, path) is None and not _outside_is_well_formed(src):
                     note("bad_outside_url", path, origin, src)
-        wave = []
+        wave = [(link, origin) for link, origin in always.items() if link not in seen]
         for pattern, candidates in found.items():
-            fresh = list({link: (link, origin) for link, origin in reversed(candidates) if link not in seen}.values())
+            fresh = list({link: (link, origin) for link, origin in reversed(candidates) if link not in seen and link not in always}.values())
             room = len(fresh) if deep else max(0, per_pattern - taken.get(pattern, 0))
             chosen = choose.sample(fresh, min(room, len(fresh)))
             taken[pattern] = taken.get(pattern, 0) + len(chosen)
