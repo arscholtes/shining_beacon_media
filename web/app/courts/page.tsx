@@ -24,7 +24,7 @@ export default async function CourtsPage() {
         <nav aria-label="Courts sections" className={styles.subnav}><a href="#bench-h">The justices</a><a href="/courts/federal">Federal courts &amp; nominations</a></nav>
       </header>
 
-      <section aria-labelledby="bench-h" className="member-section">
+      <section aria-labelledby="bench-h" id="justices" className="member-section">
         <div className="section-head"><h2 id="bench-h">The bench</h2></div>
         <div className={styles.benchWrap}>
           <div className={styles.bench}>
@@ -50,7 +50,7 @@ export default async function CourtsPage() {
         <p className="small source-line">Seated as the Court sits: the Chief Justice in the middle, the associates alternately outward by seniority. Majority and dissent colours come once cases are loaded.</p>
       </section>
 
-      <section aria-labelledby="term-h" className="member-section">
+      <section aria-labelledby="term-h" id="cases" className="member-section">
         <div className="section-head"><h2 id="term-h">This term</h2></div>
         <div className={styles.empty}>
           <p>We don’t load the Court’s cases yet. When we do, each will show the question, how each justice ruled, and the law or action at stake.</p>

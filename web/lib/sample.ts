@@ -29,5 +29,5 @@ export const WIKI_FEATURE = {
   dek: LOREM,
   yea: 73,
   nay: 27,
-  href: "/wiki/civil-rights-act-of-1964",
+  href: "/wiki/congress-88", // the Congress that passed it; the entry itself is not written yet
 };
