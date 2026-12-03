@@ -100,3 +100,16 @@ export function stateOrder<T extends StateSeated>(members: T[]): T[] {
     || (a.admitted ?? "").localeCompare(b.admitted ?? "") || (a.state ?? "").localeCompare(b.state ?? "")
     || (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
 }
+
+/**
+ * How the floor seats a chamber: the House and the Senate state by state, each seat showing its state's initials; a
+ * state's own chamber by party with none, since every seat is in the one state, as the statehouse page draws it.
+ * @param level [string] the chamber's level in FLOOR_CHAMBERS: "congress", or the state's name
+ * @param members [T[]] the chamber's seated members
+ * @return [(T & { initials: string | null })[]] the members in seat order, each with the initials drawn on their seat
+ */
+export function floorSeating<T extends Seated & Pick<StateSeated, "state" | "admitted">>(
+  level: (typeof FLOOR_CHAMBERS)[number]["level"], members: T[]): (T & { initials: string | null })[] {
+  if (level === "congress") return stateOrder(members).map((m) => ({ ...m, initials: m.state }));
+  return seatOrder(members).map((m) => ({ ...m, initials: null }));
+}
