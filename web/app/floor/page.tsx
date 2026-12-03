@@ -55,7 +55,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
     return tone === "other" ? "answer" : tone;
   };
   const seats: MapSeat[] = ordered.map((m, i) => ({
-    personId: m.personId, name: m.name, party: m.party, place: m.place, initials: m.state,
+    personId: m.personId, name: m.name, party: m.party, place: m.place, initials: m.state, state: m.state, stateName: m.stateName,
     key: keyOf(m.personId, m.party), answer: latest?.answers[m.personId] ?? null,
     left: (places[i]!.x / 960) * 100, top: (places[i]!.y / 520) * 100,
   }));
