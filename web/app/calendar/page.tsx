@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Sources } from "../../components/Sources.tsx";
-import { mondayOf, shiftWeek, weekDays } from "../../lib/calendar.ts";
+import { mondayOf, shiftWeek, weekDays, weekHeading } from "../../lib/calendar.ts";
 import { calendarWeek } from "../../lib/db/calendar.ts";
 import { weekOnTheFloor } from "../../lib/db/floor.ts";
 import styles from "../search/tools.module.css";
@@ -25,7 +25,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className={`wide ${styles.page}`}>
       <header>
         <span className="eyebrow blue">Calendar · week of {WEEK.format(new Date(monday))}</span>
-        <h1>Everything that happened this week</h1>
+        <h1>{weekHeading(monday, easternToday())}</h1>
         <nav aria-label="Weeks" className={styles.pager}>
           <a href={`/calendar?week=${shiftWeek(monday, -1)}`}>‹ Previous week</a>
           <a href="/calendar">This week</a>

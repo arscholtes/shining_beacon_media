@@ -1,6 +1,6 @@
 // How the reader tools work out a calendar week and sort a reader's representatives.
 import { describe, expect, test } from "vitest";
-import { mondayOf, shiftWeek } from "../lib/calendar.ts";
+import { mondayOf, shiftWeek, weekHeading } from "../lib/calendar.ts";
 import { levelOf } from "../lib/reps.ts";
 import { isBuilt } from "../lib/routes.ts";
 
@@ -14,6 +14,13 @@ describe("a calendar week", () => {
   test("moves a week at a time", () => {
     expect(shiftWeek("2026-11-16", -1)).toBe("2026-11-09");
     expect(shiftWeek("2026-12-28", 1)).toBe("2027-01-04");
+  });
+
+  test("is headed for what it is from today: past, this week so far, or still to come", () => {
+    expect(weekHeading("2026-11-23", "2026-12-02")).toBe("Everything that happened this week");
+    expect(weekHeading("2026-11-30", "2026-12-02")).toBe("This week so far");
+    expect(weekHeading("2026-11-30", "2026-12-06")).toBe("This week so far"); // Sunday is still this week
+    expect(weekHeading("2026-12-07", "2026-12-06")).toBe("What is scheduled this week");
   });
 });
 
