@@ -1,6 +1,6 @@
 // The header's floor status: the words for what public_record.chamber_status says.
 import { describe, expect, test } from "vitest";
-import { chamberShape, daysUntil, hemicycle, seatOrder, stateOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
+import { chamberShape, daysUntil, hemicycle, seatFinder, seatOrder, stateOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
 import { isBuilt } from "../lib/routes.ts";
 
 const house: ChamberStatus = {
@@ -97,6 +97,40 @@ describe("the floor's seats by state", () => {
     const ordered = stateOrder([m("Sam Senior", "SD", "1889-11-02", "South Dakota"), m("Jo Junior", "ND", "1889-11-02", "North Dakota"),
       m("Al Able", "SD", "1889-11-02", "South Dakota")]);
     expect(ordered.map((x) => x.name)).toEqual(["Jo Junior", "Al Able", "Sam Senior"]);
+  });
+});
+
+describe("Find a member", () => {
+  const seat = (name: string, place: string, state: string, stateName: string) => ({ name, place, state, stateName });
+  const seats = [seat("Pat Hoosier", "IN-7", "IN", "Indiana"), seat("Lee Crossroads", "IN-5", "IN", "Indiana"),
+    seat("Dana Statewide", "Indiana", "IN", "Indiana"), seat("Robin Buckeye", "OH-3", "OH", "Ohio"), seat("Quinn Pine", "Maine", "ME", "Maine")];
+  const find = (typed: string) => seats.filter(seatFinder(seats, typed)).map((s) => s.name);
+  const indiana = ["Pat Hoosier", "Lee Crossroads", "Dana Statewide"];
+
+  test("by two letters that are a state's code finds only that state's seats, not every name with those letters in it", () => {
+    expect(find("IN")).toEqual(indiana);
+    expect(find(" in ")).toEqual(indiana);
+  });
+
+  test("by a state's name finds its seats, in any case", () => {
+    expect(find("Indiana")).toEqual(indiana);
+    expect(find("indiana")).toEqual(indiana);
+  });
+
+  test("by a district finds that district's seat", () => {
+    expect(find("IN-7")).toEqual(["Pat Hoosier"]);
+  });
+
+  test("by a name finds its member", () => {
+    expect(find("robin")).toEqual(["Robin Buckeye"]);
+  });
+
+  test("by two letters that are no state's code searches names and places", () => {
+    expect(find("ui")).toEqual(["Quinn Pine"]);
+  });
+
+  test("with nothing typed finds everyone", () => {
+    expect(find("  ")).toHaveLength(seats.length);
   });
 });
 
