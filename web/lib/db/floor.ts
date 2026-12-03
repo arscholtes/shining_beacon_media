@@ -25,17 +25,17 @@ export type TrackedBill = {
 
 /**
  * @return [Promise<StateSeated[]>] the members whose term in the chamber covers the day, YYYY-MM-DD, by seat then name,
- *   each with their state's initials and the day it joined the Union
+ *   each with their state's initials and name and the day it joined the Union
  */
 export async function seatedMembers(bodyId: string, day: string, q: Sql = sql): Promise<StateSeated[]> {
   return q<StateSeated[]>`
-    select "personId", name, party, place, state, admitted from (
-      select distinct on (t.person_id) t.person_id as "personId", p.name, t.party, j.name as place, j.abbr as state, s.admitted
+    select "personId", name, party, place, state, "stateName", admitted from (
+      select distinct on (t.person_id) t.person_id as "personId", p.name, t.party, j.name as place, j.abbr as state, s.name as "stateName", s.admitted
       from public_record.term t
       join public_record.person p on p.id = t.person_id
       left join public_record.jurisdiction j on j.id = t.jurisdiction_id
-      -- A House seat is a district inside its state; a Senate seat is the state itself.
-      left join public_record.jurisdiction s on s.id = case when j.type = 'congressional_district' then j.parent_id else j.id end
+      -- A Senate seat is the state itself; every other seat, in the House or a statehouse, is a district inside its state.
+      left join public_record.jurisdiction s on s.id = case when j.type = 'state' then j.id else j.parent_id end
       where t.body_id = ${bodyId} and t.start_date <= ${day} and (t.end_date is null or ${day} < t.end_date)
       order by t.person_id, t.start_date desc
     ) seated

@@ -36,8 +36,8 @@ describe("the seats of a chamber", () => {
     await seedFloor(tx);
     await tx`update public_record.jurisdiction set admitted = '1816-12-11' where id = ${IN}`;
     expect(await seatedMembers("us-house", "2026-11-29", tx)).toEqual([
-      { personId: "p-other", name: "Olive Otherdistrict", party: "Republican", place: "IN-5", state: "IN", admitted: "1816-12-11" },
-      { personId: "p-rep", name: "Rita Rep", party: "Democrat", place: "IN-7", state: "IN", admitted: "1816-12-11" },
+      { personId: "p-other", name: "Olive Otherdistrict", party: "Republican", place: "IN-5", state: "IN", stateName: "Indiana", admitted: "1816-12-11" },
+      { personId: "p-rep", name: "Rita Rep", party: "Democrat", place: "IN-7", state: "IN", stateName: "Indiana", admitted: "1816-12-11" },
     ]);
   }));
 
@@ -48,6 +48,12 @@ describe("the seats of a chamber", () => {
       { name: "Jo Junior", place: "Indiana", state: "IN", admitted: "1816-12-11" },
       { name: "Sam Senior", place: "Indiana", state: "IN", admitted: "1816-12-11" },
     ]);
+  }));
+
+  test("carry their state's name, in the House, the Senate and a statehouse alike", () => inRolledBackTransaction(async (tx) => {
+    await seedFloor(tx);
+    const names = async (body: string) => (await seatedMembers(body, "2026-11-29", tx)).map((m) => m.stateName);
+    expect([...await names("us-house"), ...await names("us-senate"), ...await names("in-lower")]).toEqual(Array(5).fill("Indiana"));
   }));
 
   test("are the members-elect on the day their term starts, and no longer the members whose term ended that day", () => inRolledBackTransaction(async (tx) => {
