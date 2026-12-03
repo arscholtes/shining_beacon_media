@@ -58,6 +58,8 @@ A later run asks only for votes after the last one it holds.
 The Senate's menu can list a vote before its file is published; senate.gov then serves its "Roll Call Vote
 Unavailable" page. Such a vote is skipped, named in the run's `senate_waiting`, and asked for again next run. One
 still unpublished a day after we first asked fails the run, naming it.
+A request a chamber refuses (403, 429) or does not answer ends only that chamber's part of the run, with every vote
+before it kept; the run's `refused` says why, and the next run asks again. See "When a job fails" below.
 
 ## History: past Congresses
 ```bash
@@ -179,8 +181,11 @@ session): the error is recorded in `data/logs/history.json` and the run goes on.
 the failed parts again, so a part stays failed only until it loads: the pilot's Senate 403 cleared
 on the next slice. A run ends with an error status only when a part fails that was not already
 failing with the same error, so a failed run in the scheduler always means something new; a part
-that keeps failing is printed by every run and listed by `--status`. A request that gets
-no answer, a 429 or a server error stops the run; the next slice tries again.
+that keeps failing is printed by every run and listed by `--status`. A request the source refuses
+(a 429, or a 403 from the Senate's vote files) or does not answer fails its part with a fixed line,
+such as "no answer from voteview.com", and is never counted as new; only a source that has refused or
+ignored every request for more than a day stops the run. A server error (5xx) stops the run; the
+next slice tries again.
 
 **Pace, and who we say we are.** The loaders wait one second between requests to the Clerk and
 five between requests to the Senate's vote files. On Nov. 29, 2026 the Senate's vote files began
@@ -218,6 +223,13 @@ that follows `main`, so a schedule only ever runs merged code.
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
+
+**When a job fails.** A source that refuses a request (403 or 429) or does not answer it ends only its own part of
+the run: the run prints it under `refused`, keeps what it stored, and exits cleanly, and the next run asks again.
+senate.gov refuses in bursts and voteview.com times out now and then; both have always caught up within the hour.
+A job fails only when a source has refused or ignored every request for longer than its limit: three hours for
+`votes` and `floor`, a day for `history`. The time runs from the first refused or unanswered request after the
+source last answered, so hours with no request at all do not count. Any other error still fails the run at once.
 
 `daily.sh` reads `SBM_DATABASE_URL`, and optionally `SBM_PYTHON` and `SBM_CONGRESS_WATCH`. Each run
 writes its full output to `data/logs/daily-<date and time>.log`, and prints only what needs a

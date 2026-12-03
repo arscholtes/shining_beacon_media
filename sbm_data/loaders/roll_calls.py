@@ -11,7 +11,7 @@ from html.parser import HTMLParser
 from psycopg.types.json import Jsonb
 
 from ..db import add_source, bill_for, person_for, upsert
-from ..fetch import fetch
+from ..fetch import QUIET_LIMIT, fetch, refusal
 
 HOUSE, SENATE = "house-clerk-votes", "senate-votes"
 HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
@@ -179,15 +179,17 @@ def _store(con, event, cast, expected, tallied):
 
 
 def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0,
-         chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY):
+         chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY, quiet_limit=QUIET_LIMIT):
     """Fetch and load every roll call of one session that is not yet in the store.
 
     delay: seconds to wait between requests to the Clerk. senate_delay: the same for the Senate, which refuses a faster pace.
     chambers: which of "house" and "senate" to load.
     until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
+    quiet_limit: how long a chamber may refuse or ignore every request before the run fails.
     Returns {"house": votes stored for the session, "senate": the same, "senate_waiting": the numbers of votes the Senate
-    lists but has not published yet, which the next run asks for again}. Raises ValueError for a vote still unpublished a
-    day after we first asked for it.
+    lists but has not published yet, which the next run asks for again, "refused": {chamber: why its part ended early} for
+    a chamber that refused or did not answer a request, which the next run tries again}. Raises ValueError for a vote
+    still unpublished a day after we first asked for it, and RuntimeError for a chamber quiet past `quiet_limit`.
     Every vote is kept as its file gives it; see _store for a voter we hold no person for and totals that disagree.
     A vote the Senate's list marks as having no data is kept with the Senate's note and no totals or rows.
     """
@@ -201,47 +203,54 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
 
     # One vote at a time, each committed, so a run the server cuts short keeps what it has.
     roll = max(stored("us-house"), default=0) + 1
-    while "house" in chambers and not late():  # the Clerk publishes no list; a missing vote comes back as a short error document
-        url = f"{house_url}/evs/{year}/roll{roll:03d}.xml"
-        try:
-            root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
-        except urllib.error.HTTPError as error:
-            if roll <= LAST_XML or error.code != 404:
-                raise
-            page = f"{house_url}/Votes/{year}{roll}"
-            vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
-        else:
-            vote = _house_vote(con, congress, session, url, root) if root.tag == "rollcall-vote" else None
-        if vote is None:
-            break
-        _store(con, *vote)
-        roll += 1
-        time.sleep(delay)
+    refused = {}
+    try:
+        while "house" in chambers and not late():  # the Clerk publishes no list; a missing vote comes back as a short error document
+            url = f"{house_url}/evs/{year}/roll{roll:03d}.xml"
+            try:
+                root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
+            except urllib.error.HTTPError as error:
+                if roll <= LAST_XML or error.code != 404:
+                    raise
+                page = f"{house_url}/Votes/{year}{roll}"
+                vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
+            else:
+                vote = _house_vote(con, congress, session, url, root) if root.tag == "rollcall-vote" else None
+            if vote is None:
+                break
+            _store(con, *vote)
+            roll += 1
+            time.sleep(delay)
+    except urllib.error.URLError as error:
+        refused["house"] = refusal(con, HOUSE, error, quiet_limit)
     if "senate" not in chambers or late():
-        return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": []}
-    menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
-    entries = ET.parse(menu.path).getroot().findall("votes/vote")
-    listed = {int(v.findtext("vote_number")) for v in entries}
-    # The Senate marks a vote held in secret session data_available="no"; that vote's file has placeholder totals and rows.
-    unavailable = {int(v.findtext("vote_number")): v.findtext("title").strip() for v in entries if v.get("data_available") == "no"}
+        return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": [], "refused": refused}
     waiting = []
-    for number in sorted(listed - stored("us-senate")):
-        if late():
-            break
-        url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
-        root = _senate_file(url, fetch(con, SENATE, url, archive_dir).path)
-        if root is None:
-            first_asked_long_ago = con.execute("SELECT min(requested_at) < now() - interval '1 day' FROM fetch_log WHERE url = %s AND status = 200",
-                                               (url,)).fetchone()[0]
-            if first_asked_long_ago:
-                raise ValueError(f"the Senate has listed vote {number} for more than a day without publishing its file: {url}")
-            waiting.append(number)
+    try:
+        menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
+        entries = ET.parse(menu.path).getroot().findall("votes/vote")
+        listed = {int(v.findtext("vote_number")) for v in entries}
+        # The Senate marks a vote held in secret session data_available="no"; that vote's file has placeholder totals and rows.
+        unavailable = {int(v.findtext("vote_number")): v.findtext("title").strip() for v in entries if v.get("data_available") == "no"}
+        for number in sorted(listed - stored("us-senate")):
+            if late():
+                break
+            url = f"{senate_url}/legislative/LIS/roll_call_votes/vote{congress}{session}/vote_{congress}_{session}_{number:05d}.xml"
+            root = _senate_file(url, fetch(con, SENATE, url, archive_dir).path)
+            if root is None:
+                first_asked_long_ago = con.execute("SELECT min(requested_at) < now() - interval '1 day' FROM fetch_log WHERE url = %s AND status = 200",
+                                                   (url,)).fetchone()[0]
+                if first_asked_long_ago:
+                    raise ValueError(f"the Senate has listed vote {number} for more than a day without publishing its file: {url}")
+                waiting.append(number)
+                time.sleep(senate_delay)
+                continue
+            event, cast, expected, tallied = _senate_vote(con, congress, session, url, root)
+            if number in unavailable:
+                event.update({total: None for total in TOTALS}, source_note=unavailable[number])
+                cast, expected = [], {}
+            _store(con, event, cast, expected, tallied)
             time.sleep(senate_delay)
-            continue
-        event, cast, expected, tallied = _senate_vote(con, congress, session, url, root)
-        if number in unavailable:
-            event.update({total: None for total in TOTALS}, source_note=unavailable[number])
-            cast, expected = [], {}
-        _store(con, event, cast, expected, tallied)
-        time.sleep(senate_delay)
-    return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting}
+    except urllib.error.URLError as error:
+        refused["senate"] = refusal(con, SENATE, error, quiet_limit)
+    return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting, "refused": refused}

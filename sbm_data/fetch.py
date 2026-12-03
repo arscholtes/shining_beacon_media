@@ -1,14 +1,18 @@
 """The one way this repo downloads anything: ask only for what changed, keep the raw file, record the request."""
 import hashlib
+import http.client
 import re
 import urllib.error
 import urllib.request
+from datetime import timedelta
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
 USER_AGENT = "civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"  # names the project, so a site can reach us
 SECRET = re.compile(r"(?i)\b(api_key|apikey|key|token)=[^&\s]+")
+REFUSED = (403, 429)  # Forbidden and Too Many Requests: the server is turning us away for now, not saying the file is gone
+QUIET_LIMIT = timedelta(hours=3)  # how long a source may refuse or ignore every request before a run fails
 
 
 class Fetched(NamedTuple):
@@ -42,7 +46,7 @@ def fetch(con, source_id, url, archive_dir):
     """Download url into the archive unless the server says our copy is current.
 
     Commits the open transaction so the fetch_log row survives a later failure.
-    Raises urllib.error.HTTPError or URLError after recording the failure.
+    Raises urllib.error.HTTPError, or URLError when no answer came, after recording the failure.
     """
     path = _archive_path(archive_dir, source_id, url)
     last = con.execute("SELECT id, last_modified, etag, sha256 FROM fetch_log WHERE url = %s AND status = 200 AND loaded_from IS NULL ORDER BY id DESC LIMIT 1",
@@ -66,6 +70,9 @@ def fetch(con, source_id, url, archive_dir):
     except urllib.error.URLError as e:
         _log(con, source_id, url, error=redact(str(e)))
         raise
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as e:  # urllib leaves these unwrapped once the connection is open
+        _log(con, source_id, url, error=redact(f"{type(e).__name__}: {e}"))
+        raise urllib.error.URLError(e) from e
     sha256 = hashlib.sha256(body).hexdigest()
     seen = {"status": 200, "bytes": len(body), "sha256": sha256, "last_modified": headers.get("Last-Modified"),
             "etag": headers.get("ETag"), "archive_path": str(path)}
@@ -87,3 +94,29 @@ def is_loaded(con, fetch_id):
 
 def mark_loaded(con, fetch_id):
     con.execute("UPDATE fetch_log SET loaded_at = now() WHERE id = %s", (fetch_id,))
+
+
+def refusal(con, source_id, error, quiet_limit=QUIET_LIMIT):
+    """Returns a fixed line for a request the source refused or did not answer, such as "refused by www.senate.gov
+    (403 Forbidden)" or "no answer from voteview.com", for a run to print and the next run to try again.
+
+    Raises `error` itself for any other failure, and RuntimeError once the source has refused or not answered every request
+    for longer than `quiet_limit`: it is down or blocking us. A stretch with no request at all does not count.
+    """
+    if isinstance(error, urllib.error.HTTPError) and error.code not in REFUSED:
+        raise error
+    url, quiet = con.execute(
+        "SELECT (array_agg(url ORDER BY id DESC))[1], now() - min(requested_at) FROM fetch_log WHERE source_id = %s"
+        " AND id > (SELECT coalesce(max(id), 0) FROM fetch_log WHERE source_id = %s AND status <> ALL(%s))",
+        (source_id, source_id, list(REFUSED))).fetchone()
+    host = urlsplit(url).netloc
+    line = f"refused by {host} ({error.code} {error.reason})" if isinstance(error, urllib.error.HTTPError) else f"no answer from {host}"
+    if quiet > quiet_limit:
+        raise RuntimeError(f"{source_id} has refused or not answered every request for {_duration(quiet)}, past the "
+                           f"{_duration(quiet_limit)} it may: {line}") from error
+    return line
+
+
+def _duration(span):
+    minutes = int(span.total_seconds()) // 60
+    return f"{minutes // 60} h {minutes % 60} min"

@@ -21,6 +21,8 @@ them fail for the reason you expect before writing the code. Subjects follow the
 - `con`: a connection to an empty database with the schema applied.
 - `web`: a local web server. Returns the folder it serves and its base URL. Put fixture
   files in the folder and pass the URL to the loader, so no test touches the internet.
+- `refuse`: a dict of paths the `web` server refuses: `refuse["/floor.json"] = 403` answers
+  with that status, and `None` closes the connection unanswered, as a timeout looks.
 - `SOURCES`, `SOURCES_2027`, `ROSTER`, `FIXTURES`: paths to the sample data. `sources-2027`
   is the day after the 120th Congress convenes.
 

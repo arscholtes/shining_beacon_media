@@ -20,6 +20,10 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 - Every script is safe to run again at any time, because the scheduler will do exactly that.
 - Print what changed: counts per step and "changed rows". A run that changed nothing says so.
 - A failure exits non-zero with the error. Do not catch an error to keep a job green.
+- A request a source refuses (403, 429) or does not answer is the one failure a run outlives: the
+  loader ends that source's part, `fetch.refusal` gives the line the run prints under `refused`, and
+  the next run asks again. The run fails once the source has refused or ignored every request for
+  longer than its limit (`fetch.QUIET_LIMIT`, three hours; a day for `history`).
 - `collect.py history` is the one exception, and only for a failure already reported: a part that
   fails again with the error it already had is printed and kept in its record, but does not exit
   non-zero again. A part newly failing, or failing differently, does.
