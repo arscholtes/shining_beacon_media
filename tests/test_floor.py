@@ -48,7 +48,7 @@ def status(con):
 
 
 def test_each_chamber_shows_its_latest_day_and_when_it_returns(con, site, tmp_path):
-    assert load(con, site, tmp_path) == {"house_actions": 2, "senate_days": 2, "schedule_items": 3}
+    assert load(con, site, tmp_path) == {"house_actions": 2, "senate_days": 2, "schedule_items": 3, "refused": {}}
 
     assert status(con) == [
         ("us-house", False, "2026-11-20T10:30:00", "2026-11-20T10:32:50", "2026-11-24T12:00:00", None),
