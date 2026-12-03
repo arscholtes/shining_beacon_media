@@ -541,6 +541,40 @@ INSERT INTO editorial.show VALUES
  ('in-congress-assembled','In Congress Assembled','History, from the Congressional Wiki','First Sunday, 6 PM',6)
 ON CONFLICT (id) DO NOTHING;
 
+-- Each show's rundown, segment by segment (docs/BUILD_BRIEF.md 7.10). Yea or Nay's six come from its show board.
+CREATE TABLE IF NOT EXISTS editorial.show_segment (
+  show_id TEXT NOT NULL REFERENCES editorial.show(id), position INTEGER NOT NULL,
+  name TEXT NOT NULL, minutes INTEGER NOT NULL, about TEXT NOT NULL,
+  PRIMARY KEY (show_id, position), UNIQUE (show_id, name)
+);
+INSERT INTO editorial.show_segment VALUES
+ ('yea-or-nay',1,'The Question',2,'What the bill would do, in one sentence, the way the Clerk would read it.'),
+ ('yea-or-nay',2,'Bill Breakdown',10,'Section by section: what changes, who it touches, when it takes effect.'),
+ ('yea-or-nay',3,'The Ledger',4,'What it costs and who pays, with the estimate and its source on screen.'),
+ ('yea-or-nay',4,'For & Against',8,'The strongest case each side makes, in its own words.'),
+ ('yea-or-nay',5,'Where They Stand',5,'Who has said what, set next to how they have voted.'),
+ ('yea-or-nay',6,'Your Call',3,'You vote. We show the result beside the real roll call.')
+ON CONFLICT DO NOTHING;
+
+-- An episode's own fields; its title, published date and video are its media_item. A draft has no published date.
+CREATE TABLE IF NOT EXISTS editorial.episode (
+  media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),
+  show_id TEXT NOT NULL REFERENCES editorial.show(id),
+  edition TEXT NOT NULL CHECK (edition IN ('house','senate')),   -- Yea or Nay's two editions
+  bill_id TEXT NOT NULL REFERENCES public_record.bill(id),
+  question TEXT NOT NULL,         -- the bill as one question the Clerk could read
+  hook TEXT, stake TEXT,          -- the thumbnail's four-word hook and its one line on what is at stake
+  ticker TEXT,                    -- the host overlay's NOW line
+  published_by TEXT               -- the editor who published it
+);
+-- Every document an episode shows, in the order added within its segment.
+CREATE TABLE IF NOT EXISTS editorial.episode_source (
+  media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,
+  segment TEXT NOT NULL,          -- one of the show's segments, checked in sbm_data/editorial.py
+  publisher TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, dated TEXT,
+  PRIMARY KEY (media_id, position)
+);
+
 -- The site's feed of things that happened. key is fixed per real-world event, so finding the same
 -- event again changes nothing. occurred_at is the source's date; detected_at is when we first saw it.
 CREATE TABLE IF NOT EXISTS editorial.event (

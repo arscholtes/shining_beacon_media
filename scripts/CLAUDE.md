@@ -11,6 +11,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
 | `crawl_site.py` | The total scan's crawl: fetches our own site from a list of starting paths and writes every page and finding as JSON. Asks only this machine |
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
+| `episodes.py` | Drafts an episode, adds the documents it shows, lists them in rundown order, and publishes it under `SBM_EDITOR` once its video is up |
 | `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
 
 ## Rules

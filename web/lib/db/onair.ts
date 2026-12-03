@@ -7,11 +7,11 @@ type Sql = typeof sql;
 export type Episode = { id: string; title: string | null; dek: string | null; segment: string | null; published: string | null; url: string | null; youtubeId: string | null };
 export type FloorAction = { actedAt: string; description: string | null; legisNum: string | null; billId: string | null; url: string | null };
 
-/** @return [Promise<Episode[]>] the episodes published under the show's name, newest first */
+/** @return [Promise<Episode[]>] the episodes published under the show's name, newest first; a draft has no published date */
 export async function episodes(showName: string, q: Sql = sql): Promise<Episode[]> {
   return q<Episode[]>`
     select id, title, dek, segment, published, url, youtube_id as "youtubeId"
-    from editorial.media_item where show = ${showName} and kind = 'episode'
+    from editorial.media_item where show = ${showName} and kind = 'episode' and published is not null
     order by published desc nulls last, id`;
 }
 

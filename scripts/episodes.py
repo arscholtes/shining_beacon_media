@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Draft an episode, add the documents it shows, and publish it once its video is up. Your name comes from SBM_EDITOR; the
+store from SBM_DATABASE_URL.
+
+usage: episodes.py draft ID --show yea-or-nay --edition house --bill us-119-hr-11142 --title "..." --question "..."
+                         [--dek "..."] [--hook "..."] [--stake "..."] [--ticker "..."]
+       episodes.py source ID --segment "Bill Breakdown" --publisher GovInfo --title "..." --url URL [--dated 2026-11-24]
+       episodes.py list ID
+       episodes.py publish ID --date 2026-12-08 --youtube VIDEO_ID
+"""
+import argparse, os, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from sbm_data import db, editorial
+
+ap = argparse.ArgumentParser()
+sub = ap.add_subparsers(dest="command", required=True)
+p = sub.add_parser("draft")
+p.add_argument("id")
+for name in ("--show", "--edition", "--bill", "--title", "--question"):
+    p.add_argument(name, required=True)
+for name in ("--dek", "--hook", "--stake", "--ticker"):
+    p.add_argument(name)
+p = sub.add_parser("source")
+p.add_argument("id")
+for name in ("--segment", "--publisher", "--title", "--url"):
+    p.add_argument(name, required=True)
+p.add_argument("--dated")
+sub.add_parser("list").add_argument("id")
+p = sub.add_parser("publish")
+p.add_argument("id")
+p.add_argument("--date", required=True)
+p.add_argument("--youtube", required=True)
+a = ap.parse_args()
+con = db.connect(os.environ["SBM_DATABASE_URL"])
+if a.command == "draft":
+    editorial.draft_episode(con, a.id, a.show, a.edition, a.bill, a.title, a.question, a.dek, a.hook, a.stake, a.ticker)
+    print(f"drafted {a.id}")
+elif a.command == "source":
+    position = editorial.add_episode_source(con, a.id, a.segment, a.publisher, a.title, a.url, a.dated)
+    print(f"source {position} added to {a.id}")
+elif a.command == "list":
+    title, published = con.execute("SELECT title, published FROM media_item WHERE id = %s", (a.id,)).fetchone()
+    print(f"{a.id}: {title} ({'published ' + published if published else 'draft'})")
+    for s in editorial.episode_sources(con, a.id):
+        print(f"  {s['segment']}: {s['title']} · {s['publisher']}{', ' + s['dated'] if s['dated'] else ''} · {s['url']}")
+elif a.command == "publish":
+    editorial.publish_episode(con, a.id, os.environ["SBM_EDITOR"], a.date, a.youtube)
+    print(f"published {a.id}")
+con.close()
