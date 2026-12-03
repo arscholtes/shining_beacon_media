@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { VoteCard } from "../../../components/EntryCard.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
-import { congressName, partySplit, summaryBlocks, type SummaryBlock } from "../../../lib/bill.ts";
+import { congressGovUrl, congressName, partySplit, summaryBlocks, type SummaryBlock } from "../../../lib/bill.ts";
 import { billActions, billPage, billVotes } from "../../../lib/db/bill.ts";
 
 const STEPS = ["Introduced", "Passed one chamber", "Passed both chambers", "Sent to the President", "Became law"];
@@ -16,6 +16,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const bill = await billPage(id);
   if (!bill) notFound();
+  // GovInfo gives the address for recent bills only; it follows one pattern, so the same page is built for the rest.
+  const congressPage = bill.url ?? congressGovUrl(bill.id);
   const [actions, votes] = await Promise.all([billActions(id), billVotes(id)]);
   const summary = summaryBlocks(bill.summary);
   const split = partySplit(bill.cosponsorParties);
@@ -38,7 +40,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             {" · "}{bill.cosponsors} cosponsor{bill.cosponsors === 1 ? "" : "s"}{bill.introduced && <> · Introduced {dated(bill.introduced)}</>}
           </p>
         </div>
-        {bill.url && <a className="button" href={bill.url} rel="noreferrer">Full text ↗</a>}
+        {congressPage && <a className="button" href={congressPage} rel="noreferrer">On congress.gov ↗</a>}
       </header>
 
       <section aria-label="Progress" className="progress">
