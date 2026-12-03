@@ -574,6 +574,14 @@ CREATE TABLE IF NOT EXISTS editorial.episode_source (
   publisher TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, dated TEXT,
   PRIMARY KEY (media_id, position)
 );
+-- The key facts an episode puts on screen beside a document. Each names one of the episode's own sources; a segment holds
+-- at most three, checked in sbm_data/editorial.py.
+CREATE TABLE IF NOT EXISTS editorial.episode_fact (
+  media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,
+  segment TEXT NOT NULL, text TEXT NOT NULL, source_position INTEGER NOT NULL,
+  PRIMARY KEY (media_id, position),
+  FOREIGN KEY (media_id, source_position) REFERENCES editorial.episode_source(media_id, position)
+);
 
 -- The site's feed of things that happened. key is fixed per real-world event, so finding the same
 -- event again changes nothing. occurred_at is the source's date; detected_at is when we first saw it.
