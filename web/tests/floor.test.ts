@@ -9,21 +9,28 @@ const house: ChamberStatus = {
 };
 
 describe("the floor status line", () => {
+  const before = new Date("2026-11-25T17:00:00Z"); // noon Eastern, two days before the House returns
+
   test("says when a chamber that is out returns, in the source's own Eastern time", () => {
-    expect(statusLine(house)).toBe("Not in session. Returns Fri, Nov 27 at 12:00 PM ET.");
+    expect(statusLine(house, before)).toBe("Not in session. Returns Fri, Nov 27 at 12:00 PM ET.");
   });
 
   test("marks a pro forma return", () => {
-    expect(statusLine({ ...house, nextIsProForma: true })).toBe("Not in session. Returns Fri, Nov 27 at 12:00 PM ET (pro forma).");
+    expect(statusLine({ ...house, nextIsProForma: true }, before)).toBe("Not in session. Returns Fri, Nov 27 at 12:00 PM ET (pro forma).");
   });
 
   test("says a sitting chamber is in session and since when", () => {
-    expect(statusLine({ ...house, inSession: true, convenedAt: "2026-12-01T10:00:01", adjournedAt: null }))
+    expect(statusLine({ ...house, inSession: true, convenedAt: "2026-12-01T10:00:01", adjournedAt: null }, before))
       .toBe("In session since 10:00 AM ET, Tue, Dec 1.");
   });
 
   test("does not invent a return time the source has not given", () => {
-    expect(statusLine({ ...house, nextConveneAt: null })).toBe("Not in session. No return time published.");
+    expect(statusLine({ ...house, nextConveneAt: null }, before)).toBe("Not in session. No return time published.");
+  });
+
+  test("never shows a return time that has passed as still to come", () => {
+    expect(statusLine(house, new Date("2026-11-27T16:59:00Z"))).toBe("Not in session. Returns Fri, Nov 27 at 12:00 PM ET.");
+    expect(statusLine(house, new Date("2026-11-27T20:25:00Z"))).toBe("Due back Fri, Nov 27 at 12:00 PM ET; not yet confirmed.");
   });
 });
 
