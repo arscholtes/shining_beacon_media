@@ -36,12 +36,34 @@ def con(database_url):
     connection.close()
 
 
+class _Served(http.server.SimpleHTTPRequestHandler):
+    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None."""
+
+    def __init__(self, *args, refuse, **kwargs):
+        self.refuse = refuse  # set first: the base class handles the whole request inside its __init__
+        super().__init__(*args, **kwargs)
+
+    def do_GET(self):
+        if self.path not in self.refuse:
+            return super().do_GET()
+        if self.refuse[self.path] is not None:
+            self.send_error(self.refuse[self.path])
+        # None sends nothing: the connection closes unanswered, as a server that never replies looks to the client
+
+
 @pytest.fixture
-def web(tmp_path):
+def refuse():
+    """Paths the `web` server refuses, as {path: status}: a status such as 403 or 429 answers with it; None closes the
+    connection with no answer."""
+    return {}
+
+
+@pytest.fixture
+def web(tmp_path, refuse):
     """A local web server. Returns (directory it serves, its base URL)."""
     served = tmp_path / "served"
     served.mkdir()
-    handler = lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=str(served))
+    handler = lambda *a: _Served(*a, directory=str(served), refuse=refuse)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield served, f"http://127.0.0.1:{server.server_port}"

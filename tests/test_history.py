@@ -4,7 +4,6 @@ import os
 import shutil
 import subprocess
 import sys
-import urllib.error
 import zipfile
 
 import pytest
@@ -157,13 +156,40 @@ def test_a_part_failing_with_a_different_error_is_new(people, web, tmp_path):
     assert again["new"]["109-1 House"] != first_run["failed"]["109-1 House"]
 
 
-def test_a_network_error_stops_the_run(people, web, tmp_path):
+def test_a_chamber_that_does_not_answer_fails_only_its_own_parts_with_a_fixed_line(people, web, tmp_path):
     from sbm_data import history
 
     publish(web[0], (109,))
-    with pytest.raises(urllib.error.URLError):
-        history.run(people, tmp_path / "archive", 109, 109, float("inf"), tmp_path / "history.json",
-                    govinfo_url=web[1], house_url=web[1], senate_url="http://127.0.0.1:9", delay=0)
+    result = history.run(people, tmp_path / "archive", 109, 109, float("inf"), tmp_path / "history.json",
+                         govinfo_url=web[1], house_url=web[1], senate_url="http://127.0.0.1:9", delay=0)
+
+    assert result["failed"] == {"109-1 Senate": "no answer from 127.0.0.1:9", "109-2 Senate": "no answer from 127.0.0.1:9"}
+    assert result["loaded"] == ["109 bills", "109-1 House", "109-2 House"] and result["new"] == {}
+
+
+def test_a_voteview_file_that_gets_no_answer_fails_its_part_and_is_not_new_then_or_next_run(people, web, refuse, tmp_path):
+    shutil.copytree(FIXTURES / "voteview", web[0], dirs_exist_ok=True)
+    refuse["/static/data/out/members/S095_members.csv"] = None
+
+    first_run = run(people, web, tmp_path, 95, 95)
+    again = run(people, web, tmp_path, 95, 95)
+
+    line = f"no answer from {web[1].removeprefix('http://')}"
+    assert first_run["failed"] == {"95 Senate, Voteview": line} and first_run["loaded"] == ["95 House, Voteview"]
+    assert again["failed"] == {"95 Senate, Voteview": line} and first_run["new"] == {} and again["new"] == {}
+
+
+def test_a_source_that_has_answered_nothing_for_more_than_a_day_stops_the_history_run(people, tmp_path):
+    from sbm_data import history
+
+    go = lambda: history.run(people, tmp_path / "archive", 95, 95, float("inf"), tmp_path / "history.json",
+                             voteview_url="http://127.0.0.1:9")
+    go()
+    people.execute("UPDATE fetch_log SET requested_at = requested_at - interval '25 hours'")
+    people.commit()
+
+    with pytest.raises(RuntimeError, match=r"voteview .* 25 h"):
+        go()
 
 
 def test_the_time_limit_stops_the_run_between_two_roll_calls(people, web, tmp_path):
