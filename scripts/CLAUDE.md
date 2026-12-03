@@ -12,6 +12,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `crawl_site.py` | The total scan's crawl: fetches our own site from a list of starting paths and writes every page and finding as JSON. Asks only this machine |
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
 | `episodes.py` | Drafts an episode, adds the documents it shows, lists them in rundown order, and publishes it under `SBM_EDITOR` once its video is up |
+| `rundown.py` | Writes the prep sheet for an episode about one bill: the store's facts for each segment of the show's rundown, each with its source, and blanks naming what a person must find |
 | `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
 
 ## Rules
