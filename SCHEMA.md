@@ -113,6 +113,20 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
 | `event_type` | `id` | The kinds of alert the site can send. Read by the web app. |
 | `show` | `id` (`so-ordered`) | Our six shows: name, what each covers, its proposed slot, and its place in the slate. Read by the web app. |
+| `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded with Yea or Nay's six from its show board. Read by the web app's broadcast graphics. |
+| `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
+| `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
+
+### An episode
+
+Written through `sbm_data/editorial.py` (`scripts/episodes.py`). Each rule is a test in `tests/test_episodes.py`.
+
+1. It is a draft until a named editor publishes it, and a draft (a `media_item` with no `published` date) never
+   appears on the site.
+2. Publishing needs the editor's name, the video's YouTube id, and at least one source.
+3. Its sources are listed in rundown order, then in the order they were added. A source names one of its show's
+   segments.
+4. A published episode is never redrafted and gains no sources. What it got wrong goes in `correction`.
 
 ### When `said_not_voted` shows a row
 

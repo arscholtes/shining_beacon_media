@@ -1,0 +1,129 @@
+"""Episodes of our shows: drafted, given the documents they show, and published by a named editor (sbm_data/editorial.py)."""
+import os
+import subprocess
+import sys
+
+import psycopg
+import pytest
+
+from conftest import ROOT, ROSTER, SOURCES
+
+
+@pytest.fixture
+def record(con):
+    from sbm_data import build
+
+    build.run(con, SOURCES, ROSTER, today="2026-11-23")
+    con.execute("INSERT INTO bill (id, body_id, session, identifier, title) VALUES ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A test bill')")
+    con.commit()
+    return con
+
+
+def draft(con, **changes):
+    from sbm_data import editorial
+
+    fields = {"media_id": "yon-001", "show_id": "yea-or-nay", "edition": "house", "bill_id": "us-119-hr-1",
+              "title": "A test episode", "question": "Should the House pass H.R. 1?"} | changes
+    return editorial.draft_episode(con, **fields)
+
+
+def source(con, segment="Bill Breakdown", title="Bill text"):
+    from sbm_data import editorial
+
+    return editorial.add_episode_source(con, "yon-001", segment, "GovInfo", title, f"https://example.org/{title.replace(' ', '-')}")
+
+
+def published(con):
+    return con.execute("SELECT published, youtube_id, url FROM media_item WHERE id = 'yon-001'").fetchone()
+
+
+def test_yea_or_nay_runs_the_six_segments_of_its_show_board_in_order(con):
+    rows = con.execute("SELECT name, minutes FROM show_segment WHERE show_id = 'yea-or-nay' ORDER BY position").fetchall()
+
+    assert rows == [("The Question", 2), ("Bill Breakdown", 10), ("The Ledger", 4), ("For & Against", 8),
+                    ("Where They Stand", 5), ("Your Call", 3)]
+
+
+def test_a_draft_is_an_episode_of_its_show_with_no_published_date(record):
+    draft(record)
+
+    assert record.execute("SELECT kind, show, published FROM media_item WHERE id = 'yon-001'").fetchone() == ("episode", "Yea or Nay", None)
+    assert record.execute("SELECT edition, bill_id, question FROM episode WHERE media_id = 'yon-001'").fetchone() == (
+        "house", "us-119-hr-1", "Should the House pass H.R. 1?")
+
+
+def test_an_episode_names_a_bill_the_store_holds(record):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        draft(record, bill_id="us-119-hr-999999")
+
+
+def test_sources_are_listed_in_rundown_order_then_in_the_order_they_were_added(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record, "The Ledger", "Cost estimate")
+    source(record, "Bill Breakdown", "Bill text")
+    source(record, "Bill Breakdown", "Summary")
+
+    assert [s["title"] for s in editorial.episode_sources(record, "yon-001")] == ["Bill text", "Summary", "Cost estimate"]
+
+
+def test_a_source_for_a_segment_the_show_does_not_have_is_refused(record):
+    draft(record)
+
+    with pytest.raises(ValueError, match="Halftime"):
+        source(record, "Halftime", "Bill text")
+
+
+def test_publishing_needs_a_named_editor(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record)
+
+    with pytest.raises(ValueError, match="editor"):
+        editorial.publish_episode(record, "yon-001", editor="", published="2026-12-08", youtube_id="abc123")
+    assert published(record)[0] is None
+
+
+def test_publishing_needs_the_episodes_video_and_at_least_one_source(record):
+    from sbm_data import editorial
+
+    draft(record)
+    with pytest.raises(ValueError, match="source"):
+        editorial.publish_episode(record, "yon-001", editor="editor one", published="2026-12-08", youtube_id="abc123")
+    source(record)
+    with pytest.raises(ValueError, match="YouTube"):
+        editorial.publish_episode(record, "yon-001", editor="editor one", published="2026-12-08", youtube_id="")
+
+
+def test_a_published_episode_keeps_its_date_video_and_editor_and_is_never_redrafted(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record)
+    editorial.publish_episode(record, "yon-001", editor="editor one", published="2026-12-08", youtube_id="abc123XYZ_-")
+
+    assert published(record) == ("2026-12-08", "abc123XYZ_-", "https://www.youtube.com/watch?v=abc123XYZ_-")
+    assert record.execute("SELECT published_by FROM episode WHERE media_id = 'yon-001'").fetchone()[0] == "editor one"
+    with pytest.raises(ValueError, match="correction"):
+        draft(record, title="A changed title")
+    with pytest.raises(ValueError, match="correction"):
+        source(record, "The Ledger", "Cost estimate")
+
+
+def test_the_episodes_script_drafts_lists_and_will_not_publish_without_sbm_editor(record, database_url):
+    run = lambda *args, editor=None: subprocess.run(
+        [sys.executable, "scripts/episodes.py", *args], cwd=ROOT, capture_output=True, text=True,
+        env={**{k: v for k, v in os.environ.items() if k != "SBM_EDITOR"}, "SBM_DATABASE_URL": database_url,
+             **({"SBM_EDITOR": editor} if editor else {})})
+
+    assert run("draft", "yon-001", "--show", "yea-or-nay", "--edition", "house", "--bill", "us-119-hr-1",
+               "--title", "A test episode", "--question", "Should the House pass H.R. 1?").returncode == 0
+    assert run("source", "yon-001", "--segment", "The Ledger", "--publisher", "CBO", "--title", "Cost estimate",
+               "--url", "https://example.org/cbo").returncode == 0
+    listed = run("list", "yon-001")
+    refused = run("publish", "yon-001", "--date", "2026-12-08", "--youtube", "abc123")
+
+    assert "A test episode" in listed.stdout and "The Ledger" in listed.stdout and "Cost estimate" in listed.stdout
+    assert refused.returncode != 0 and "SBM_EDITOR" in refused.stderr
