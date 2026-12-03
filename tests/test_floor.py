@@ -48,7 +48,7 @@ def status(con):
 
 
 def test_each_chamber_shows_its_latest_day_and_when_it_returns(con, site, tmp_path):
-    assert load(con, site, tmp_path) == {"house_actions": 2, "senate_days": 2, "schedule_items": 3}
+    assert load(con, site, tmp_path) == {"house_actions": 2, "senate_days": 2, "schedule_items": 3, "refused": {}}
 
     assert status(con) == [
         ("us-house", False, "2026-11-20T10:30:00", "2026-11-20T10:32:50", "2026-11-24T12:00:00", None),
@@ -87,6 +87,17 @@ def test_a_week_with_no_schedule_published_is_not_an_error(con, site, tmp_path):
     replace(site, "week.xml", "not-found.html")
 
     assert load(con, site, tmp_path)["schedule_items"] == 0
+
+
+def test_a_floor_file_refused_or_unanswered_ends_only_its_own_part(con, site, refuse, tmp_path):
+    refuse["/floor.json"] = 403
+    refuse["/floor_schedule.xml"] = None
+
+    result = load(con, site, tmp_path)
+
+    host = site[1].removeprefix("http://")
+    assert result["refused"] == {"house-floor-day": f"refused by {host} (403 Forbidden)", "senate-floor-days": f"no answer from {host}"}
+    assert result["house_actions"] is None and result["senate_days"] is None and result["schedule_items"] > 0
 
 
 def test_a_scheduled_bill_becomes_an_event_once(con, site, tmp_path):

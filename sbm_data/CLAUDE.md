@@ -24,6 +24,11 @@ are in the root `CLAUDE.md`; these apply to this folder.
   you start writing rows you would want rolled back, not in the middle.
 - `redact` strips keys and tokens from anything logged. A new parameter name that carries a
   secret goes into `SECRET`.
+- Every failed request raises `URLError` (an `HTTPError` when the server answered with a
+  status) and keeps its row. A loader catches it with `except urllib.error.URLError` around
+  one source's part and calls `refusal(con, source_id, error)`. That returns a fixed line for a
+  refusal (403, 429) or no answer, and re-raises anything else. It raises `RuntimeError` once the
+  source has refused or ignored every request for longer than `QUIET_LIMIT`.
 
 ## events.py
 
