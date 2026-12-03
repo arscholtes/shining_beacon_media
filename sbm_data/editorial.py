@@ -108,6 +108,14 @@ def note_oddities(con):
     return found
 
 
+def waiting(con, days=7):
+    """Returns [(kind, notes, oldest day as YYYY-MM-DD)] for the notes on odd parts of the record pending longer than `days`,
+    by kind."""
+    return con.execute("""SELECT split_part(key, ':', 1), count(*), min(created_at)::date::text FROM editorial.review_item
+                          WHERE kind = 'source_oddity' AND status = 'pending' AND created_at < now() - make_interval(days => %s)
+                          GROUP BY 1 ORDER BY 1""", (days,)).fetchall()
+
+
 def resolve(con, item_id, reviewer, note):
     """Close a source oddity, saying what was done (kept as published, reported to the source, fixed by the source)."""
     if not note:

@@ -215,6 +215,7 @@ that follows `main`, so a schedule only ever runs merged code.
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
+| week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
@@ -253,6 +254,8 @@ its data is unavailable. Every `collect.py` run adds new ones. Each stays open u
 SBM_EDITOR="your name" python3 scripts/positions.py list
 SBM_EDITOR="your name" python3 scripts/positions.py resolve 7 --note "kept as published; reported to the Clerk"
 ```
+`positions.py waiting` lists the notes pending more than a week, by kind, and prints nothing when there are none.
+A weekly job sends its output to Telegram, so a note that nobody closes comes back as a reminder.
 
 ## Tests
 ```bash
