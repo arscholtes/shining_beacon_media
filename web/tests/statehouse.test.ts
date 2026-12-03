@@ -15,7 +15,7 @@ describe("a state in the address", () => {
 
 describe("a chamber's seats", () => {
   test("seat every member, Democrats from the left, coloured by party", () => {
-    const m = (personId: string, party: string | null, place: string) => ({ personId, name: personId, party, place });
+    const m = (personId: string, party: string | null, place: string) => ({ personId, name: personId, party, place, state: "IN", stateName: "Indiana", admitted: "1816-12-11" });
     const seats = partySeats([m("r", "Republican", "House 2"), m("d", "Democratic", "House 1"), m("n", "Nonpartisan", "House 3")]);
     expect(seats.map((s) => [s.personId, s.key])).toEqual([["d", "dem"], ["n", "other"], ["r", "rep"]]);
     expect(seats.every((s) => s.left >= 0 && s.left <= 100 && s.top >= 0 && s.top <= 100)).toBe(true);

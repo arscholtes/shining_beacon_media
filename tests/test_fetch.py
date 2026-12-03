@@ -75,6 +75,19 @@ def test_a_failed_fetch_is_an_error_and_stays_on_record(con, source, web, tmp_pa
     assert len(rows) == 1 and rows[0][0] == 404 and "404" in rows[0][1]
 
 
+def test_a_request_that_gets_no_answer_is_an_error_and_stays_on_record(con, source, web, refuse, tmp_path):
+    from sbm_data.fetch import fetch
+
+    _, base = web
+    refuse["/silent.xml"] = None
+
+    with pytest.raises(urllib.error.URLError):
+        fetch(con, source, f"{base}/silent.xml", tmp_path / "archive")
+
+    rows = log(con)
+    assert len(rows) == 1 and rows[0][1] is None and rows[0][5]
+
+
 def test_a_key_in_the_address_never_reaches_the_log_or_the_disk(con, source, web, tmp_path):
     from sbm_data.fetch import fetch
 

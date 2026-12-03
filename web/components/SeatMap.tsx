@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { seatFinder } from "../lib/floor.ts";
 
 export type MapSeat = {
   personId: string; name: string; party: string | null; place: string | null;
   /** the two-letter code of the seat's state, drawn inside the seat; null draws none */
   initials: string | null;
+  /** the code and name of the seat's state, which "Find a member" searches whether or not the code is drawn */
+  state: string | null; stateName: string | null;
   /** the colour the seat is drawn in, one of the legend's keys */
   key: string;
   /** their answer on the chamber's latest roll call, in the source's words; null where none is on record */
@@ -31,8 +34,7 @@ export function SeatMap({ title, seats, size, legendTitle, legend, idle, view, d
   const [open, setOpen] = useState<number | null>(null);
   const [find, setFind] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
-  const needle = find.trim().toLowerCase();
-  const found = (s: MapSeat) => !needle || s.name.toLowerCase().includes(needle) || (s.place ?? "").toLowerCase().includes(needle);
+  const found = seatFinder(seats, find);
   const small = (s: MapSeat) => (detail === "party" ? s.party ?? "No party on record" : s.answer ?? "No answer on record");
 
   useEffect(() => {

@@ -2,12 +2,13 @@
 Sources (public domain): live.house.gov/data/floor.json (undocumented), senate.gov floor_schedule.xml,
 docs.house.gov weekly floor schedule. All times are Eastern, as published."""
 import json
+import urllib.error
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 
 from .. import db
 from ..db import add_source, bill_for, upsert
-from ..fetch import fetch
+from ..fetch import QUIET_LIMIT, fetch, refusal
 
 HOUSE_DAY, SENATE_DAYS, HOUSE_WEEK = "house-floor-day", "senate-floor-days", "house-floor-week"
 HOUSE_DAY_URL = "https://live.house.gov/data/floor.json"
@@ -87,15 +88,30 @@ def _house_week(con, archive_dir, url):
     return len(listed)
 
 
-def load(con, archive_dir, house_day_url=HOUSE_DAY_URL, senate_days_url=SENATE_DAYS_URL, week_url=None, today=None):
+def load(con, archive_dir, house_day_url=HOUSE_DAY_URL, senate_days_url=SENATE_DAYS_URL, week_url=None, today=None,
+         quiet_limit=QUIET_LIMIT):
     """Fetch and load the three floor files. today: ISO date choosing the House week; defaults to the real date.
 
-    Returns {"house_actions": actions today, "senate_days": days in the Senate file, "schedule_items": items this week}.
+    quiet_limit: how long a source may refuse or ignore every request before the run fails.
+    Returns {"house_actions": actions today, "senate_days": days in the Senate file, "schedule_items": items this week,
+    "refused": {source: why its file was not loaded}}. A count is None for a file its source refused or did not answer,
+    which the next run asks for again. Raises RuntimeError for a source quiet past `quiet_limit`.
     """
     add_source(con, HOUSE_DAY, "House floor proceedings for the current day", HOUSE_DAY_URL, "public domain")
     add_source(con, SENATE_DAYS, "Senate session days", SENATE_DAYS_URL, "public domain")
     add_source(con, HOUSE_WEEK, "House weekly floor schedule", "https://docs.house.gov/floor/", "public domain")
     week_url = week_url or house_week_url(today or date.today().isoformat())
-    return {"house_actions": _house_day(con, archive_dir, house_day_url),
-            "senate_days": _senate_days(con, archive_dir, senate_days_url),
-            "schedule_items": _house_week(con, archive_dir, week_url)}
+    refused = {}
+
+    def part(source, read, url):
+        """Returns what `read` gives for the file at `url`, or None when its source refused it or did not answer."""
+        try:
+            return read(con, archive_dir, url)
+        except urllib.error.URLError as error:
+            refused[source] = refusal(con, source, error, quiet_limit)
+            return None
+
+    return {"house_actions": part(HOUSE_DAY, _house_day, house_day_url),
+            "senate_days": part(SENATE_DAYS, _senate_days, senate_days_url),
+            "schedule_items": part(HOUSE_WEEK, _house_week, week_url),
+            "refused": refused}

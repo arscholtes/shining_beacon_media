@@ -1,6 +1,7 @@
 import os
 import shutil
 import time
+import urllib.error
 
 import pytest
 
@@ -34,7 +35,7 @@ def load(con, site, tmp_path):
 
 
 def test_a_house_vote_is_loaded_with_the_sources_own_result(people, site, tmp_path):
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": []}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": [], "refused": {}}
 
     event = people.execute("""SELECT body_id, bill_id, congress, session, roll_number, date, time, question, motion, vote_type,
                                      result, yea, nay, present, not_voting FROM vote_event WHERE id = 'us-119-1-h-1'""").fetchone()
@@ -71,7 +72,7 @@ def test_a_second_run_asks_only_for_what_could_be_new(people, site, tmp_path):
     before = people.execute("SELECT count(*) FROM fetch_log").fetchone()[0]
     db.changed.clear()
 
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": []}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": [], "refused": {}}
 
     asked = [r[0].rsplit("/", 1)[1] for r in people.execute("SELECT url FROM fetch_log WHERE id > %s ORDER BY id", (before,))]
     assert asked == ["roll003.xml", "vote_menu_119_1.xml"]
@@ -137,7 +138,7 @@ def test_an_elections_candidate_totals_that_disagree_are_kept_beside_the_rows(pe
 def test_a_vote_the_senate_says_has_no_data_is_kept_with_its_note_and_no_members(people, site, tmp_path):
     from sbm_data.loaders import roll_calls
 
-    assert roll_calls.load(people, tmp_path / "archive", 116, 2, senate_url=site[1], senate_delay=0, chambers=("senate",)) == {"house": 0, "senate": 1, "senate_waiting": []}
+    assert roll_calls.load(people, tmp_path / "archive", 116, 2, senate_url=site[1], senate_delay=0, chambers=("senate",)) == {"house": 0, "senate": 1, "senate_waiting": [], "refused": {}}
 
     assert people.execute("""SELECT date, question, motion, result, yea, nay, present, not_voting, source_note
                              FROM vote_event WHERE id = 'us-116-2-s-216'""").fetchone() == (
@@ -275,7 +276,7 @@ def test_a_senate_vote_listed_but_not_yet_published_is_skipped_and_named_as_wait
     senate_has_not_published(site, 2)
     senate_publishes(site, 3)
 
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": [2]}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": [2], "refused": {}}
     assert people.execute("SELECT roll_number FROM vote_event WHERE body_id = 'us-senate' ORDER BY 1").fetchall() == [(1,), (3,)]
 
 
@@ -287,7 +288,7 @@ def test_a_waiting_senate_vote_loads_once_the_senate_publishes_it(people, site, 
 
     senate_publishes(site, 2)
 
-    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": []}
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 2, "senate_waiting": [], "refused": {}}
 
 
 def test_a_senate_vote_still_unpublished_a_day_after_we_first_asked_stops_the_run_naming_it(people, site, tmp_path):
@@ -307,3 +308,62 @@ def test_a_senate_answer_that_is_neither_a_vote_nor_its_unavailable_page_stops_t
 
     with pytest.raises(ValueError, match="vote_119_1_00002.xml"):
         load(people, site, tmp_path)
+
+
+def host(site):
+    return site[1].removeprefix("http://")
+
+
+MENU = "/legislative/LIS/roll_call_lists/vote_menu_119_1.xml"
+
+
+def test_a_senate_vote_the_senate_refuses_ends_its_part_with_the_votes_stored_and_a_refused_line(people, site, refuse, tmp_path):
+    senate_lists(site, 2, 3)
+    senate_publishes(site, 3)
+    refuse[f"/{SENATE_1191}/vote_119_1_00002.xml"] = 403
+
+    result = load(people, site, tmp_path)
+
+    assert result["senate"] == 1 and result["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"}
+
+
+def test_a_senate_vote_that_gets_no_answer_ends_its_part_the_same_way(people, site, refuse, tmp_path):
+    senate_lists(site, 2)
+    refuse[f"/{SENATE_1191}/vote_119_1_00002.xml"] = None
+
+    result = load(people, site, tmp_path)
+
+    assert result["senate"] == 1 and result["refused"] == {"senate": f"no answer from {host(site)}"}
+
+
+def test_a_house_the_clerk_refuses_still_lets_the_senate_load(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll001.xml"] = 429
+
+    assert load(people, site, tmp_path) == {"house": 0, "senate": 1, "senate_waiting": [],
+                                            "refused": {"house": f"refused by {host(site)} (429 Too Many Requests)"}}
+
+
+def test_a_server_error_still_stops_the_run(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll001.xml"] = 500
+
+    with pytest.raises(urllib.error.HTTPError, match="500"):
+        load(people, site, tmp_path)
+
+
+def test_a_source_refusing_everything_for_longer_than_three_hours_stops_the_run_naming_it_and_how_long(people, site, refuse, tmp_path):
+    refuse[MENU] = 403
+    load(people, site, tmp_path)
+    people.execute("UPDATE fetch_log SET requested_at = requested_at - interval '4 hours'")
+    people.commit()
+
+    with pytest.raises(RuntimeError, match=r"senate-votes .* 4 h"):
+        load(people, site, tmp_path)
+
+
+def test_a_refusal_after_days_with_no_request_is_not_counted_as_days_quiet(people, site, refuse, tmp_path):
+    load(people, site, tmp_path)
+    people.execute("UPDATE fetch_log SET requested_at = requested_at - interval '2 days'")
+    people.commit()
+    refuse[MENU] = 403
+
+    assert load(people, site, tmp_path)["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"}

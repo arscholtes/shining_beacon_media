@@ -47,8 +47,8 @@ export const FLOOR_CHAMBERS = [
 
 export type Seat = { x: number; y: number };
 export type Seated = { personId: string; name: string; party: string | null; place: string | null };
-/** A member of Congress with their state's initials and the day it joined the Union, null for D.C. and the territories */
-export type StateSeated = Seated & { state: string | null; admitted: string | null };
+/** A member seated for a state: its initials and name, and the day it joined the Union, null for D.C. and the territories */
+export type StateSeated = Seated & { state: string | null; stateName: string | null; admitted: string | null };
 
 // The design's drawing area for the half circle, in its own units.
 const MAP_WIDTH = 960;
@@ -95,10 +95,26 @@ export function seatOrder<T extends Seated>(members: T[]): T[] {
  * @return [T[]] members state by state in the order the states joined the Union, then the delegates by initials;
  *   within a state, by district number, then name
  */
-export function stateOrder<T extends StateSeated>(members: T[]): T[] {
+export function stateOrder<T extends Seated & Pick<StateSeated, "state" | "admitted">>(members: T[]): T[] {
   return [...members].sort((a, b) => Number(a.admitted === null) - Number(b.admitted === null)
     || (a.admitted ?? "").localeCompare(b.admitted ?? "") || (a.state ?? "").localeCompare(b.state ?? "")
     || (a.place ?? "").localeCompare(b.place ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
+}
+
+/**
+ * "Find a member": which seats answer what the reader typed.
+ * @param seats [T[]] the chamber's seats; their states' codes decide whether two letters name a state
+ * @param typed [string] the search box's text
+ * @return [(seat: T) => boolean] true for every seat when nothing is typed. Two letters that are the code of a state in
+ *   the chamber match that state's seats and no others; anything else matches a name, place or state name containing
+ *   it, in any case
+ */
+export function seatFinder<T extends Pick<StateSeated, "name" | "place" | "state" | "stateName">>(seats: T[], typed: string): (seat: T) => boolean {
+  const needle = typed.trim().toLowerCase();
+  if (!needle) return () => true;
+  const code = (s: T) => s.state?.toLowerCase();
+  if (/^[a-z]{2}$/.test(needle) && seats.some((s) => code(s) === needle)) return (s) => code(s) === needle;
+  return (s) => [s.name, s.place, s.stateName].some((text) => text?.toLowerCase().includes(needle));
 }
 
 /**

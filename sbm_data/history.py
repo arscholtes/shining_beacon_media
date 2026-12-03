@@ -6,14 +6,19 @@ import json
 import time
 import urllib.error
 import xml.etree.ElementTree as ET
+from datetime import timedelta
 from pathlib import Path
 
+from .fetch import refusal
 from .loaders import govinfo_bills, roll_calls, voteview
 
 BILLS_FROM = 108  # GovInfo's bill status files start with the 108th Congress (2003)
 HOUSE_FROM = 108  # the Clerk's vote files name voters by Bioguide id from 2003; before that by surname, party and state only
 SENATE_FROM = 101  # the Senate's vote files, which name each senator by Senate id, start with the 101st Congress (1989)
 OLDEST = 1  # Voteview covers both chambers back to the 1st Congress (1789)
+QUIET_LIMIT = timedelta(days=1)  # how long a source may refuse or ignore every request before this job fails
+SOURCES = {"bills": govinfo_bills.SOURCE, "house": roll_calls.HOUSE, "senate": roll_calls.SENATE,
+           "voteview house": voteview.SOURCE, "voteview senate": voteview.SOURCE}
 # A file the loaders cannot read fails only its own part: a voter or sponsor we hold no person for, totals that disagree
 # with the rows (both ValueError), or XML that does not parse.
 UNREADABLE = (ValueError, ET.ParseError)
@@ -61,37 +66,49 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
     """Loads the parts of Congresses `newest` down to `oldest` until `clock()` reaches `until`.
 
     Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now,
-    "new": the parts in "failed" that were not already failing with the same error when the run began}.
+    "new": the parts in "failed" that were not already failing with the same error when the run began, leaving out parts
+    whose source refused a request or did not answer it}.
     delay: seconds between requests to the Clerk; senate_delay: the same for the Senate.
-    Raises the error of a request that got no answer, or that the server could not serve: the next run tries again.
+    A part whose source refused a request or did not answer it fails with a fixed line, and the next run tries it again.
+    Raises RuntimeError once a source has refused or not answered every request for longer than QUIET_LIMIT, and the
+    error of a request the server could not serve.
     """
     record = _record(record_path)
     before = dict(record["failed"])
     loaded = []
+    refused_now = set()  # parts a source refused or did not answer this run: never new, since only QUIET_LIMIT fails the job
     ended = lambda stopped: {"stopped": stopped, "loaded": loaded, "failed": record["failed"],
-                             "new": {n: e for n, e in record["failed"].items() if before.get(n) != e}}
+                             "new": {n: e for n, e in record["failed"].items() if before.get(n) != e and n not in refused_now}}
     for name, congress, session, kind in parts(newest, oldest):
         if clock() >= until:
             return ended("out of time")
+        refused = {}
         try:
             if kind == "bills":
                 govinfo_bills.load(con, archive, congress, base_url=govinfo_url)
             elif kind.startswith("voteview"):
                 voteview.load(con, archive, congress, kind.split()[1], base_url=voteview_url, until=until, clock=clock)
             else:
-                roll_calls.load(con, archive, congress, session, house_url, senate_url, delay,
-                                chambers=(kind,), until=until, clock=clock, senate_delay=senate_delay)
+                refused = roll_calls.load(con, archive, congress, session, house_url, senate_url, delay, chambers=(kind,), until=until,
+                                          clock=clock, senate_delay=senate_delay, quiet_limit=QUIET_LIMIT)["refused"]
             con.commit()
-        except urllib.error.HTTPError as error:
-            if not _not_there(error):
-                raise
+        except urllib.error.URLError as error:
             con.rollback()
-            record["failed"][name] = f"{error.code} {error.reason}: {error.url}"
+            if isinstance(error, urllib.error.HTTPError) and _not_there(error):
+                record["failed"][name] = f"{error.code} {error.reason}: {error.url}"
+            else:
+                record["failed"][name] = refusal(con, SOURCES[kind], error, QUIET_LIMIT)
+                refused_now.add(name)
             _save(record_path, record)
             continue
         except UNREADABLE as error:
             con.rollback()
             record["failed"][name] = str(error)
+            _save(record_path, record)
+            continue
+        if refused:
+            record["failed"][name] = refused[kind]
+            refused_now.add(name)
             _save(record_path, record)
             continue
         if clock() >= until:
