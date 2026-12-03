@@ -60,6 +60,12 @@ The total scan's report: its state in the scan folder's `state.json`, drawn as `
 (`scripts/scan_report.py`). Findings come most harmful first; every piece of text is escaped; the page refreshes itself only
 while the scan runs.
 
+## rundown.py
+
+The prep sheet for an episode about one bill (`scripts/rundown.py`). It reads the same views the site does (`bill_status`,
+`said_not_voted`) and works nothing out again: a roll call's result is the source's word, every fact carries its source,
+and what the store does not hold is a blank naming the document needed. Every piece of record text is escaped.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
