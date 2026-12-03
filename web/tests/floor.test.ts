@@ -1,6 +1,6 @@
 // The header's floor status: the words for what public_record.chamber_status says.
 import { describe, expect, test } from "vitest";
-import { chamberShape, daysUntil, hemicycle, seatOrder, stateOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
+import { chamberShape, daysUntil, floorSeating, hemicycle, seatOrder, stateOrder, statusLine, type ChamberStatus } from "../lib/floor.ts";
 import { isBuilt } from "../lib/routes.ts";
 
 const house: ChamberStatus = {
@@ -97,6 +97,20 @@ describe("the floor's seats by state", () => {
     const ordered = stateOrder([m("Sam Senior", "SD", "1889-11-02", "South Dakota"), m("Jo Junior", "ND", "1889-11-02", "North Dakota"),
       m("Al Able", "SD", "1889-11-02", "South Dakota")]);
     expect(ordered.map((x) => x.name)).toEqual(["Jo Junior", "Al Able", "Sam Senior"]);
+  });
+});
+
+describe("the floor's seating", () => {
+  const m = (name: string, party: string, state: string, admitted: string, place: string) => ({ personId: name, name, party, place, state, admitted });
+
+  test("seats the House and the Senate state by state, each seat with its state's initials", () => {
+    const seated = floorSeating("congress", [m("Ada Buckeye", "Democrat", "OH", "1803-03-01", "OH-1"), m("Bo Diamond", "Republican", "DE", "1787-12-07", "DE at-large")]);
+    expect(seated.map((s) => [s.name, s.initials])).toEqual([["Bo Diamond", "DE"], ["Ada Buckeye", "OH"]]);
+  });
+
+  test("seats a state's own chamber by party, Democrats from the left, with no initials, as the statehouse page does", () => {
+    const seated = floorSeating("Indiana", [m("Rae Right", "Republican", "IN", "1816-12-11", "House 1"), m("Dee Left", "Democratic", "IN", "1816-12-11", "House 2")]);
+    expect(seated.map((s) => [s.name, s.initials])).toEqual([["Dee Left", null], ["Rae Right", null]]);
   });
 });
 
