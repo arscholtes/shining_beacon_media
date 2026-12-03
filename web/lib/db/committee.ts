@@ -6,6 +6,8 @@ type Sql = typeof sql;
 
 export type CommitteePage = {
   id: string; name: string; chamber: string | null; bodyId: string | null;
+  /** the chamber's state, two lower-case letters; us for Congress; null for a committee with no chamber */
+  stateCode: string | null;
   parent: { id: string; name: string } | null;
   url: string | null;
   /** the source's own description of what the committee covers */
@@ -33,7 +35,8 @@ export async function committeePage(id: string, q: Sql = sql): Promise<Committee
            case when parent.id is null then null else json_build_object('id', parent.id, 'name', parent.name) end as parent,
            c.url, c.jurisdiction_text as jurisdiction, c.source_id as "sourceId",
            coalesce((select json_agg(json_build_object('id', s.id, 'name', s.name) order by s.name, s.id)
-                     from public_record.committee s where s.parent_id = c.id), '[]') as subcommittees
+                     from public_record.committee s where s.parent_id = c.id), '[]') as subcommittees,
+           regexp_replace(b.jurisdiction_id, '^.*:', '') as "stateCode"
     from public_record.committee c
     left join public_record.body b on b.id = c.body_id
     left join public_record.committee parent on parent.id = c.parent_id

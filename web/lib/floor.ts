@@ -37,6 +37,14 @@ export function daysUntil(date: string, today: string): number {
   return Math.max(0, Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000));
 }
 
+/** The chambers the floor shows, in the order of its tabs; a committee of one of these is listed on the floor. */
+export const FLOOR_CHAMBERS = [
+  { id: "us-house", level: "congress", label: "House", full: "U.S. House", source: "congress-legislators" },
+  { id: "us-senate", level: "congress", label: "Senate", full: "U.S. Senate", source: "congress-legislators" },
+  { id: "in-lower", level: "Indiana", label: "House", full: "Indiana House", source: "openstates" },
+  { id: "in-upper", level: "Indiana", label: "Senate", full: "Indiana Senate", source: "openstates" },
+] as const;
+
 export type Seat = { x: number; y: number };
 export type Seated = { personId: string; name: string; party: string | null; place: string | null };
 /** A member of Congress with their state's initials and the day it joined the Union, null for D.C. and the territories */

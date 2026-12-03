@@ -7,18 +7,12 @@ import { congressName } from "../../lib/bill.ts";
 import { chamberCommittees } from "../../lib/db/committee.ts";
 import { latestVote, seatedMembers, trackedBills, weekOnTheFloor } from "../../lib/db/floor.ts";
 import { latestVotes, nextCongress } from "../../lib/db/home.ts";
-import { chamberShape, hemicycle, stateOrder } from "../../lib/floor.ts";
+import { chamberShape, FLOOR_CHAMBERS as CHAMBERS, hemicycle, stateOrder } from "../../lib/floor.ts";
 import { voteTone } from "../../lib/member.ts";
 import { committeeHref } from "../../lib/routes.ts";
 import { partyRing } from "../../lib/tone.ts";
 import { easternToday } from "../../lib/dates.ts";
 
-const CHAMBERS = [
-  { id: "us-house", level: "congress", label: "House", full: "U.S. House", source: "congress-legislators" },
-  { id: "us-senate", level: "congress", label: "Senate", full: "U.S. Senate", source: "congress-legislators" },
-  { id: "in-lower", level: "Indiana", label: "House", full: "Indiana House", source: "openstates" },
-  { id: "in-upper", level: "Indiana", label: "Senate", full: "Indiana Senate", source: "openstates" },
-] as const;
 const MODES = [["party", "Party"], ["vote", "Latest vote"], ["said", "Said vs. voted"]] as const;
 const VIEWS = [["map", "Map"], ["list", "List"]] as const;
 const PARTY_LEGEND = [["dem", "Democrat"], ["other", "Independent or other party"], ["rep", "Republican"]] as const;

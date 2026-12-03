@@ -1,4 +1,5 @@
 // The site map: which addresses have a page today, and which are designed but not built. docs/BUILD_BRIEF.md lists the artboard for each.
+import { FLOOR_CHAMBERS } from "./floor.ts";
 
 type Status = "built" | "planned";
 
@@ -75,4 +76,16 @@ export function plannedPage(href: string): { title: string } | null {
 /** @return [string] a committee's address; an Open States id holds a slash, so the id is encoded as one path segment */
 export function committeeHref(id: string): string {
   return `/committees/${encodeURIComponent(id)}`;
+}
+
+/**
+ * @param bodyId [string | null] the committee's chamber
+ * @param stateCode [string | null] that chamber's state, two lower-case letters
+ * @return [string | null] where the committee's chamber is shown: the floor's committees for a chamber the floor shows, the chamber
+ *   on the statehouse page for any other, or null for a committee with no chamber
+ */
+export function committeeHome(bodyId: string | null, stateCode: string | null): string | null {
+  if (!bodyId) return null;
+  if (FLOOR_CHAMBERS.some((c) => c.id === bodyId)) return `/floor${bodyId === "us-house" ? "" : `?chamber=${bodyId}`}#committees`;
+  return `/statehouse?state=${stateCode}&chamber=${encodeURIComponent(bodyId)}`;
 }
