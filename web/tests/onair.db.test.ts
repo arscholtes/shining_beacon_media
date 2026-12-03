@@ -34,6 +34,12 @@ describe("a show's episodes", () => {
     ]);
   }));
 
+  test("never include a draft, an episode with no published date", () => inRolledBackTransaction(async (tx) => {
+    await seedOnAir(tx);
+    await tx`insert into editorial.media_item (id, kind, show, title, published) values ('ep-draft', 'episode', 'Show A', 'Not out yet', null)`;
+    expect((await episodes("Show A", tx)).map((e) => e.id)).toEqual(["ep-2", "ep-1"]);
+  }));
+
   test("are none for a show with nothing published", () => inRolledBackTransaction(async (tx) => {
     await seedOnAir(tx);
     expect(await episodes("Show Z", tx)).toEqual([]);

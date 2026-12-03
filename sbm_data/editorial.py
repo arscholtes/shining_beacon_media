@@ -129,3 +129,76 @@ def correct(con, entity_type, entity_id, was, now_is, created_by):
     con.execute("INSERT INTO correction (entity_type, entity_id, was, now_is, created_by) VALUES (%s, %s, %s, %s, %s)",
                 (entity_type, entity_id, was, now_is, created_by))
     con.commit()
+
+
+YOUTUBE_WATCH = "https://www.youtube.com/watch?v="  # an episode's address on YouTube, from its video id
+
+
+def _unpublished(con, media_id):
+    """Raise unless media_id is an episode that is still a draft."""
+    row = con.execute("SELECT published FROM media_item WHERE id = %s AND kind = 'episode'", (media_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no episode {media_id}")
+    if row[0] is not None:
+        raise ValueError(f"episode {media_id} was published on {row[0]}; record a correction instead")
+
+
+def draft_episode(con, media_id, show_id, edition, bill_id, title, question, dek=None, hook=None, stake=None, ticker=None):
+    """Create an episode, or redraft one not yet published. Returns its id."""
+    if con.execute("SELECT 1 FROM media_item WHERE id = %s", (media_id,)).fetchone():
+        _unpublished(con, media_id)
+    show = con.execute("SELECT name FROM show WHERE id = %s", (show_id,)).fetchone()
+    if show is None:
+        raise ValueError(f"no show {show_id}")
+    con.execute("""INSERT INTO media_item (id, kind, show, branch, title, dek) VALUES (%s, 'episode', %s, 'legislative', %s, %s)
+                   ON CONFLICT (id) DO UPDATE SET show = EXCLUDED.show, title = EXCLUDED.title, dek = EXCLUDED.dek""",
+                (media_id, show[0], title, dek))
+    con.execute("""INSERT INTO episode (media_id, show_id, edition, bill_id, question, hook, stake, ticker)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (media_id) DO UPDATE SET show_id = EXCLUDED.show_id, edition = EXCLUDED.edition,
+                     bill_id = EXCLUDED.bill_id, question = EXCLUDED.question, hook = EXCLUDED.hook, stake = EXCLUDED.stake,
+                     ticker = EXCLUDED.ticker""",
+                (media_id, show_id, edition, bill_id, question, hook, stake, ticker))
+    con.commit()
+    return media_id
+
+
+def add_episode_source(con, media_id, segment, publisher, title, url, dated=None):
+    """Add a document an unpublished episode shows, in one of its show's segments. Returns its position."""
+    _unpublished(con, media_id)
+    known = con.execute("""SELECT 1 FROM episode e JOIN show_segment s ON s.show_id = e.show_id
+                           WHERE e.media_id = %s AND s.name = %s""", (media_id, segment)).fetchone()
+    if not known:
+        raise ValueError(f"{segment!r} is not a segment of episode {media_id}'s show")
+    position = con.execute("""INSERT INTO episode_source (media_id, position, segment, publisher, title, url, dated)
+                              SELECT %s, coalesce(max(position), 0) + 1, %s, %s, %s, %s, %s FROM episode_source WHERE media_id = %s
+                              RETURNING position""",
+                           (media_id, segment, publisher, title, url, dated, media_id)).fetchone()[0]
+    con.commit()
+    return position
+
+
+def episode_sources(con, media_id):
+    """Returns the episode's sources as dicts, in rundown order, then in the order they were added."""
+    cur = con.execute("""SELECT es.segment, es.publisher, es.title, es.url, es.dated
+                         FROM episode_source es JOIN episode e ON e.media_id = es.media_id
+                         JOIN show_segment s ON s.show_id = e.show_id AND s.name = es.segment
+                         WHERE es.media_id = %s ORDER BY s.position, es.position""", (media_id,))
+    names = [column.name for column in cur.description]
+    return [dict(zip(names, row)) for row in cur]
+
+
+def publish_episode(con, media_id, editor, published, youtube_id):
+    """Publish a drafted episode under a named editor, with its air date and its video on YouTube."""
+    if not editor:
+        raise ValueError("publishing an episode needs a named editor")
+    _unpublished(con, media_id)
+    if not youtube_id:
+        raise ValueError("publishing an episode needs its YouTube video id")
+    if not con.execute("SELECT 1 FROM episode_source WHERE media_id = %s", (media_id,)).fetchone():
+        raise ValueError(f"episode {media_id} lists no source; the source is on screen, and listed under the video")
+    date.fromisoformat(published)  # an air date that is not a real date stops here
+    con.execute("UPDATE media_item SET published = %s, youtube_id = %s, url = %s WHERE id = %s",
+                (published, youtube_id, YOUTUBE_WATCH + youtube_id, media_id))
+    con.execute("UPDATE episode SET published_by = %s WHERE media_id = %s", (editor, media_id))
+    con.commit()

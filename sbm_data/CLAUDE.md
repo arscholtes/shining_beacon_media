@@ -44,6 +44,8 @@ are in the root `CLAUDE.md`; these apply to this folder.
   with a reviewer's name, creates a `stated_position`.
 - Nothing here publishes on behalf of a tool or an agent. Do not add a path that approves
   without a named person.
+- An episode is a draft until `publish_episode`, which needs a named editor, its YouTube video and at
+  least one source. A published episode is never redrafted; what it got wrong goes in `correction`.
 
 ## site_crawl.py
 
