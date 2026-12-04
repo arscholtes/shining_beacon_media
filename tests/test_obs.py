@@ -164,3 +164,19 @@ def test_the_setup_script_writes_the_episodes_collection_into_the_folder_it_is_g
     assert result.returncode == 0, result.stderr
     written = json.loads((folder / "scenes/Yea or Nay.json").read_text())
     assert source(written, "Document · Bill Breakdown")["settings"]["url"] == "https://example.org/text"
+
+
+def test_obs_counts_as_running_whatever_the_case_of_its_process_name(tmp_path):
+    import subprocess, time
+    from sbm_data import obs
+
+    link = tmp_path / "SbmTestProc"
+    link.symlink_to("/bin/sleep")
+    process = subprocess.Popen([str(link), "30"])
+    try:
+        time.sleep(0.5)
+        assert obs.running("sbmtestproc")
+    finally:
+        process.kill()
+        process.wait()
+    assert not obs.running("sbmtestproc")
