@@ -50,6 +50,8 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/about", "About and standards", "built"],
   ["/sources", "Sources and methods", "built"],
   ["/entries", "Entry types", "built"],
+  // The broadcast graphics, which OBS loads; no page of the site links to them
+  ["/broadcast/yea-or-nay/:scene", "Yea or Nay broadcast scene", "built"],
   // Money and vote previews
   ["/money", "Money and elections", "built"],
   ["/votes/:id/preview", "Vote preview", "planned"],

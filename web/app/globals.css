@@ -319,3 +319,10 @@ td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap
 .sidebar .majority { background: var(--accent-soft); } .sidebar .minority { background: var(--not-voting); }
 .member .chips a { color: inherit; text-decoration: none; } .member .chips a:hover { text-decoration: underline; }
 .more-summary summary { margin: 8px 0; }
+
+/* A broadcast scene (app/broadcast) is a frame OBS loads: it draws on a clear ground, without the site's backdrop, header
+   or footer. */
+html:has(.broadcast), html:has(.broadcast) body { background: transparent; }
+body:has(.broadcast) > .backdrop, body:has(.broadcast) > .site-header, body:has(.broadcast) > .site-footer { display: none; }
+body:has(.broadcast) > main { max-width: none; margin: 0; padding: 0; }
+.broadcast { position: fixed; top: 0; left: 0; }

@@ -179,6 +179,8 @@ The canvas cannot hold embedded players, so `CapitolLive` shows labelled frames.
 | constitution | Constitution We the People.jpg | National Archives |
 | lincoln | Lincoln statue, east view, detail. Mark Schara, photographer; 4 April 1995 (HABS DC,WASH,462-210) | Historic American Buildings Survey, Library of Congress |
 
+The Capitol photo is in the broadcast scenes as `web/public/broadcast/capitol.jpg`: the Commons original, 2953 by 1529, re-saved at JPEG quality 85.
+
 The Lincoln statue is the site's backdrop (`web/public/lincoln.jpg`, cropped to drop the film border): it sits behind every page and stays put while the page scrolls. Each show tints its picture with CSS (grayscale, then a color-blend layer); So Ordered keeps the dusk photo in color. Re-download the originals from Commons for production rather than exporting from the canvas. No photographs of people are used anywhere.
 
 ### 7.8 3D overlay pieces (CSS only, no video)
