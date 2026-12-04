@@ -50,6 +50,11 @@ describe("the Yea or Nay scenes", () => {
     expect(page).toContain("Pat Example");
   });
 
+  test("the host overlay is clear except for its graphics, so the keyed camera and set plate show through", () => {
+    const frame = html(<YonHost episode={episode} segment="Bill Breakdown" host="Pat Example" />).match(/^<div style="([^"]*)"/)![1]!;
+    expect(frame).toContain("background:transparent");
+  });
+
   test("show no source line for a segment with no source, rather than a placeholder", () => {
     expect(html(<YonHost episode={episode} segment="Your Call" host="Pat Example" />)).not.toContain("Source:");
   });
