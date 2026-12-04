@@ -75,6 +75,12 @@ profile already in OBS, so the camera and microphone stay as they were set up, a
 never over them. Writing is refused while OBS runs on its own folder, because OBS writes its collections back when it
 quits.
 
+## preflight.py
+
+The checks before recording or going live (`scripts/preflight.py`). Each is PASS, FAIL (blocks recording), NOTE (worth
+knowing) or YOU (only the host can check it, at the desk). It asks only this machine for pages; a document on another
+site is for OBS to load, and is one of the host's checks.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
