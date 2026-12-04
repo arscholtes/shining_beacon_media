@@ -3,6 +3,7 @@ site, the episode and the disk, and what only the host can check at the desk. It
 document on another site is for OBS to load, and one of the host's checks."""
 import configparser
 import json
+import re
 import shutil
 import tempfile
 import urllib.error
@@ -15,6 +16,10 @@ from .obs import COLLECTION, PROFILE
 PASS, FAIL, NOTE, YOU = "PASS", "FAIL", "NOTE", "YOU"  # fine; blocks recording; worth knowing; only the host can check
 MIN_FREE_GB = 50  # a 4K hardware-encoded take runs tens of GB an hour: an estimate until a real take measures it
 LOCAL = ("localhost", "127.0.0.1")  # the only hosts these checks ask for a page
+SWITCHED = re.compile(r"Switched to (profile|scene collection) '(.+)' \(")  # OBS's line when one is picked
+WAITING = re.compile(r"coreaudio: failed to find device uid: (.+), waiting for connection")  # an audio device that is not plugged in
+CONNECTED = re.compile(r"coreaudio: Device '(.+?)' \[\d+ Hz\] initialized")  # one that is
+BOT_CHECK = re.compile(r"\[obs-browser: '(.+?)'\].*challenges\.cloudflare\.com")  # Cloudflare's bot check, the only one seen so far
 DESK = ["Mic level, with no clipping: record ten seconds on a Host scene and play it back",
         "Camera framing and light", "The documents load in their Desk scenes in OBS",
         "Overlays sit above the camera in the Host scenes"]  # what only the host can see
@@ -37,8 +42,33 @@ def _get(url):
         return str(error.reason), ""
 
 
-def _obs(obs_dir, episode_id):
-    """Returns the OBS checks, and the collection when there is one."""
+def _newest_log(obs_dir):
+    """Returns the text of OBS's newest log: the session running now."""
+    newest = max((Path(obs_dir).parent / "logs").glob("*.txt"), key=lambda path: path.stat().st_mtime)
+    return newest.read_text(encoding="utf-8", errors="replace")
+
+
+def _session(log):
+    """Returns the checks on OBS's running session: a microphone it is waiting for, and documents behind a bot check."""
+    devices = {}
+    for line in log.splitlines():
+        if waiting := WAITING.search(line):
+            uid = waiting[1].split(":")
+            devices[uid[2] if len(uid) > 3 else waiting[1]] = False  # a USB device's id is maker:name:serial:channels; its serial stays out
+        elif connected := CONNECTED.search(line):
+            devices[connected[1]] = True
+    missing = [name for name, up in devices.items() if not up]
+    found = [(FAIL, "Microphone connected", "OBS is waiting for " + ", ".join(missing) + ": check its cable and power") if missing
+             else (PASS, "Microphone connected", ", ".join(devices)) if devices
+             else (NOTE, "Microphone connected", "OBS's log names no audio device")]
+    checked = sorted({match[1] for match in BOT_CHECK.finditer(log)})
+    found.append((FAIL, "No bot checks on documents", "a bot check on " + ", ".join(checked) + ": show a copy that loads without one") if checked
+                 else (PASS, "No bot checks on documents", "none in OBS's log this session"))
+    return found
+
+
+def _obs(obs_dir, episode_id, log):
+    """Returns the OBS checks, and the collection when there is one. log is the running session's, or None when OBS is closed."""
     found, collection = [], None
     path = Path(obs_dir) / "scenes" / f"{COLLECTION}.json"
     if not path.exists():
@@ -53,8 +83,16 @@ def _obs(obs_dir, episode_id):
     user = configparser.ConfigParser(strict=False, interpolation=None)
     user.read(Path(obs_dir).parent / "user.ini")
     basic = user["Basic"] if user.has_section("Basic") else {}
-    found.append((NOTE, "Selected in OBS", f"profile '{basic.get('Profile', '?')}', collection '{basic.get('SceneCollection', '?')}'"))
-    return found, collection
+    selected = {"profile": basic.get("Profile", "?"), "scene collection": basic.get("SceneCollection", "?")}  # what OBS opens with; saved when it quits
+    if log is None:
+        found.append((NOTE, "Selected in OBS", f"profile '{selected['profile']}', collection '{selected['scene collection']}'"))
+        return found, collection
+    for kind, name in SWITCHED.findall(log):
+        selected[kind] = name
+    detail = f"profile '{selected['profile']}', collection '{selected['scene collection']}'"
+    found.append((PASS, "Selected in OBS", detail) if selected == {"profile": PROFILE, "scene collection": COLLECTION}
+                 else (FAIL, "Selected in OBS", f"{detail}: pick '{PROFILE}' and '{COLLECTION}' in OBS's menus"))
+    return found + _session(log), collection
 
 
 def _graphics(collection):
@@ -106,9 +144,10 @@ def _disk(takes, min_free_gb):
     return found
 
 
-def run(con, obs_dir, takes, episode_id, min_free_gb=MIN_FREE_GB):
-    """Returns every check as (PASS, FAIL, NOTE or YOU, name, detail), in the order they are printed."""
-    found, collection = _obs(obs_dir, episode_id)
+def run(con, obs_dir, takes, episode_id, obs_running=False, min_free_gb=MIN_FREE_GB):
+    """Returns every check as (PASS, FAIL, NOTE or YOU, name, detail), in the order they are printed. While OBS runs on
+    obs_dir, its newest log is read too."""
+    found, collection = _obs(obs_dir, episode_id, _newest_log(obs_dir) if obs_running else None)
     if collection is not None:
         found += _graphics(collection)
     found += _episode(con, episode_id) + _disk(takes, min_free_gb)

@@ -157,3 +157,103 @@ def test_the_script_prints_each_check_and_exits_non_zero_when_one_fails(episode,
 
     assert result.returncode != 0
     assert "FAIL" in result.stdout and "OBS collection" in result.stdout and "YOU" in result.stdout
+
+
+SWITCHED = ("12:00:01.000: Switched to profile 'Shining Beacon 4K' (Shining Beacon 4K)\n"
+            "12:00:02.000: Switched to scene collection 'Yea or Nay' (Yea or Nay.json)\n")
+MIC = "Focusrite:Scarlett 4i4 USB:SERIAL0001:1,2"
+WAITING = f"12:00:00.500: coreaudio: failed to find device uid: AppleUSBAudioEngine:{MIC}, waiting for connection\n"
+CONNECTED = "12:00:00.500: coreaudio: Device 'Scarlett 4i4 USB' [48000 Hz] initialized\n"
+BOT_CHECK = ("12:00:03.000: [obs-browser: 'Document · Bill Breakdown'] Error: %c%d font-size:0;color:transparent NaN "
+             "(https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/orchestrate:1)\n")
+
+
+def running(setup, log, user_ini=None):
+    basic, _, _ = setup
+    logs = basic.parent / "logs"
+    logs.mkdir(exist_ok=True)
+    (logs / "2026-12-04 12-00-00.txt").write_text(log, encoding="utf-8")
+    if user_ini:
+        (basic.parent / "user.ini").write_text(user_ini)
+
+
+UNTITLED = "[Basic]\nProfile=Untitled\nSceneCollection=Untitled\n"
+
+
+def test_while_obs_runs_the_selection_comes_from_its_log_not_the_saved_settings(episode, setup):
+    running(setup, CONNECTED + SWITCHED, UNTITLED)
+
+    status, detail = checks(episode, setup, obs_running=True)["Selected in OBS"]
+    assert status == "PASS" and "Yea or Nay" in detail and "Shining Beacon 4K" in detail
+
+
+def test_while_obs_runs_with_another_collection_picked_last_it_fails(episode, setup):
+    running(setup, CONNECTED + SWITCHED + "12:05:00.000: Switched to scene collection 'Untitled' (Untitled.json)\n")
+
+    status, detail = checks(episode, setup, obs_running=True)["Selected in OBS"]
+    assert status == "FAIL" and "Untitled" in detail
+
+
+def test_while_obs_runs_unswitched_it_has_what_it_started_with_from_the_saved_settings(episode, setup):
+    running(setup, CONNECTED, UNTITLED)
+
+    status, detail = checks(episode, setup, obs_running=True)["Selected in OBS"]
+    assert status == "FAIL" and "Untitled" in detail
+
+
+def test_a_microphone_obs_is_waiting_for_fails_naming_it_but_never_its_serial(episode, setup):
+    running(setup, WAITING + SWITCHED)
+
+    status, detail = checks(episode, setup, obs_running=True)["Microphone connected"]
+    assert status == "FAIL" and "Scarlett 4i4 USB" in detail and "SERIAL0001" not in detail
+
+
+def test_a_microphone_plugged_in_later_in_the_session_passes(episode, setup):
+    running(setup, WAITING + SWITCHED + CONNECTED.replace("12:00:00.500", "12:10:00.000"))
+
+    assert checks(episode, setup, obs_running=True)["Microphone connected"][0] == "PASS"
+
+
+def test_a_document_that_met_a_bot_check_fails_naming_its_source(episode, setup):
+    running(setup, CONNECTED + SWITCHED + BOT_CHECK)
+
+    status, detail = checks(episode, setup, obs_running=True)["No bot checks on documents"]
+    assert status == "FAIL" and "Document · Bill Breakdown" in detail
+
+
+def test_only_the_newest_log_is_read(episode, setup):
+    import os
+
+    basic, _, _ = setup
+    running(setup, CONNECTED + SWITCHED)
+    old = basic.parent / "logs/2026-12-03 09-00-00.txt"
+    old.write_text(WAITING + BOT_CHECK, encoding="utf-8")
+    os.utime(old, (1, 1))
+
+    result = statuses(checks(episode, setup, obs_running=True))
+    assert result["Microphone connected"] == "PASS" and result["No bot checks on documents"] == "PASS"
+
+
+def test_a_ready_session_with_obs_running_passes_every_check_a_machine_can_make(episode, setup):
+    running(setup, CONNECTED + SWITCHED)
+
+    result = statuses(checks(episode, setup, obs_running=True))
+    assert set(result.values()) == {"PASS", "YOU"}
+
+
+def test_with_obs_closed_its_log_is_not_read(episode, setup):
+    running(setup, WAITING + SWITCHED + BOT_CHECK, UNTITLED)
+
+    result = statuses(checks(episode, setup, obs_running=False))
+    assert result["Selected in OBS"] == "NOTE"
+    assert "Microphone connected" not in result and "No bot checks on documents" not in result
+
+
+def test_obs_own_folder_is_named_once_for_every_script():
+    from pathlib import Path
+
+    from sbm_data import obs
+
+    assert obs.OBS_DIR == Path.home() / "Library/Application Support/obs-studio/basic"
+    for script in ("scripts/obs_setup.py", "scripts/preflight.py"):
+        assert "Library/Application Support/obs-studio" not in (ROOT / script).read_text()
