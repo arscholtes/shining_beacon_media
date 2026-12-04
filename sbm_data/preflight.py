@@ -20,6 +20,7 @@ SWITCHED = re.compile(r"Switched to (profile|scene collection) '(.+)' \(")  # OB
 WAITING = re.compile(r"coreaudio: failed to find device uid: (.+), waiting for connection")  # an audio device that is not plugged in
 CONNECTED = re.compile(r"coreaudio: Device '(.+?)' \[\d+ Hz\] initialized")  # one that is
 BOT_CHECK = re.compile(r"\[obs-browser: '(.+?)'\].*challenges\.cloudflare\.com")  # Cloudflare's bot check, the only one seen so far
+DEV_SERVER = "hmr-client"  # in every page the development server sends: the script that reloads it on each edit
 DESK = ["Mic level, with no clipping: record ten seconds on a Host scene and play it back",
         "Camera framing and light", "The documents load in their Desk scenes in OBS",
         "Overlays sit above the camera in the Host scenes"]  # what only the host can see
@@ -102,6 +103,10 @@ def _graphics(collection):
     failing = [f"{name} ({status})" for name, (status, _) in answers.items() if status != 200]
     found = [(FAIL, "Graphics load from the site", "not loading: " + ", ".join(failing)) if failing
              else (PASS, "Graphics load from the site", f"{len(graphics)} of {len(graphics)} load")]
+    dev = [name for name, (_, body) in answers.items() if DEV_SERVER in body]
+    found.append((FAIL, "Graphics from a production build", "served by the development server, whose badge and error overlays "
+                  "would be on air: " + (f"all {len(dev)}" if len(dev) == len(answers) else ", ".join(dev)) + ". Start the site with npm run broadcast") if dev
+                 else (PASS, "Graphics from a production build", "no development server code in them"))
     host = next((body for name, (status, body) in answers.items() if name.startswith("Host graphic") and status == 200), None)
     if host is not None:
         found.append((PASS, "Your name on the lower third", "shown") if "HOST" in host

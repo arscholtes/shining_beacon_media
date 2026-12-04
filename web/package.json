@@ -10,6 +10,7 @@
     "dev": "next dev --port 3210",
     "build": "next build",
     "start": "next start --port 3210",
+    "broadcast": "next build && next start --port 3213",
     "db:test": "bash scripts/db-test.sh",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate",

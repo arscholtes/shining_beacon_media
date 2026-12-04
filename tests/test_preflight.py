@@ -257,3 +257,18 @@ def test_obs_own_folder_is_named_once_for_every_script():
     assert obs.OBS_DIR == Path.home() / "Library/Application Support/obs-studio/basic"
     for script in ("scripts/obs_setup.py", "scripts/preflight.py"):
         assert "Library/Application Support/obs-studio" not in (ROOT / script).read_text()
+
+
+def test_graphics_served_by_the_development_server_fail_because_its_badge_would_be_on_air(episode, setup):
+    _, _, served = setup
+    (served / "broadcast/yea-or-nay/desk").write_text(
+        '<div class=broadcast></div><script src="/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0fb9._.js">'
+        '</script>')
+
+    status, detail = checks(episode, setup)["Graphics from a production build"]
+    assert status == "FAIL" and "development server" in detail and "npm run broadcast" in detail
+    assert "Desk graphic · Bill Breakdown" in detail
+
+
+def test_graphics_from_a_production_build_pass(episode, setup):
+    assert checks(episode, setup)["Graphics from a production build"][0] == "PASS"
