@@ -22,6 +22,13 @@ version differs from older ones.
   initials avatar. Load it with a plain `<img referrerPolicy="no-referrer">`: Next's image
   component would fetch and keep a copy on our server.
 
+## Broadcast
+
+OBS loads the `/broadcast` pages as graphics from `localhost:3213`. For recording or going live, the site runs as a
+production build: `npm run broadcast`. The development server adds its badge to every page and covers the page when an
+error happens, and both would be on air. The pre-flight (`scripts/preflight.py`) fails when the graphics come from the
+development server.
+
 ## Design
 
 The design canvas is the source of truth for every screen:
