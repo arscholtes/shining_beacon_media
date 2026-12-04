@@ -6,6 +6,7 @@ import copy
 import io
 import json
 import shutil
+import subprocess
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -99,6 +100,11 @@ def profile(template_ini, takes):
     out = io.StringIO()
     ini.write(out, space_around_delimiters=False)
     return out.getvalue()
+
+
+def running(process="obs"):
+    """Returns whether a process of that name runs, whatever its case: on a Mac, OBS runs as "OBS"."""
+    return subprocess.run(["pgrep", "-ix", process], capture_output=True).returncode == 0
 
 
 def write(obs_dir, built, profile_ini, obs_running):
