@@ -13,6 +13,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
 | `episodes.py` | Drafts an episode, adds the documents it shows, lists them in rundown order, and publishes it under `SBM_EDITOR` once its video is up |
 | `rundown.py` | Writes the prep sheet for an episode about one bill: the store's facts for each segment of the show's rundown, each with its source, and blanks naming what a person must find |
+| `obs_setup.py` | Writes the Yea or Nay scene collection and the 4K profile into OBS for one episode, beside the existing ones, which it copies from and never changes. Quit OBS first |
 | `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
 
 ## Rules

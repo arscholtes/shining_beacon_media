@@ -68,6 +68,13 @@ The prep sheet for an episode about one bill (`scripts/rundown.py`). It reads th
 `said_not_voted`) and works nothing out again: a roll call's result is the source's word, every fact carries its source,
 and what the store does not hold is a blank naming the document needed. Every piece of record text is escaped.
 
+## obs.py
+
+The Yea or Nay scene collection and 4K profile for OBS (`scripts/obs_setup.py`). They are built from the collection and
+profile already in OBS, so the camera and microphone stay as they were set up, and written beside them under new names,
+never over them. Writing is refused while OBS runs on its own folder, because OBS writes its collections back when it
+quits.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
