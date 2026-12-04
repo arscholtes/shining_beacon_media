@@ -11,7 +11,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
 | `crawl_site.py` | The total scan's crawl: fetches our own site from a list of starting paths and writes every page and finding as JSON. Asks only this machine |
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
-| `episodes.py` | Drafts an episode, adds the documents it shows, lists them in rundown order, and publishes it under `SBM_EDITOR` once its video is up |
+| `episodes.py` | Drafts an episode, adds the documents it shows and its key facts, lists them in rundown order, writes its YouTube kit (`kit`: title and description with chapters; `thumbnail`: taken by Chrome), and publishes it under `SBM_EDITOR` once its video is up |
 | `rundown.py` | Writes the prep sheet for an episode about one bill: the store's facts for each segment of the show's rundown, each with its source, and blanks naming what a person must find |
 | `obs_setup.py` | Writes the Yea or Nay scene collection and the 4K profile into OBS for one episode, beside the existing ones, which it copies from and never changes. Quit OBS first |
 | `preflight.py` | The checks before every recording or live session: OBS, the graphics, the episode's record and the disk, then what only the host can check. Exits non-zero when anything fails |

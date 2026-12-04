@@ -49,6 +49,13 @@ are in the root `CLAUDE.md`; these apply to this folder.
 - A key fact on an episode names one of its own sources (the database holds it to that), and a segment
   holds at most three, as many as the Desk scene shows.
 
+## publish_kit.py
+
+An episode's YouTube upload (`episodes.py kit` and `thumbnail`): the title, the description with chapters, every source
+and the corrections promise, and the thumbnail taken by headless Chrome from the Thumbnail page at 3840 by 2160. It
+refuses what YouTube would not take: a title over 100 characters, a description over 5,000, or chapters that do not
+start at 0:00, number fewer than three, or run under 10 seconds. Those limits come from YouTube's help pages.
+
 ## site_crawl.py
 
 The total scan's crawl of our own site (`scripts/crawl_site.py`, `.claude/skills/total-scan/`). It asks only this
