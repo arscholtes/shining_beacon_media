@@ -88,6 +88,14 @@ The checks before recording or going live (`scripts/preflight.py`). Each is PASS
 knowing) or YOU (only the host can check it, at the desk). It asks only this machine for pages; a document on another
 site is for OBS to load, and is one of the host's checks.
 
+While OBS runs on its own folder, the pre-flight also reads OBS's newest log, the running session:
+- the profile and collection picked last;
+- an audio device OBS is waiting for;
+- a browser source that met a bot check.
+
+OBS saves the selection in `user.ini` only when it quits, so that file shows what OBS opened with, not what is
+picked now.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier

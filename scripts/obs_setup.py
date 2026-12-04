@@ -3,21 +3,20 @@
 profile, which it uses as templates and never changes. The store comes from SBM_DATABASE_URL. Quit OBS first.
 
 usage: obs_setup.py --episode yon-001 [--template Untitled] [--site http://localhost:3213] [--takes ~/Movies/shining-beacon/takes]
-                    [--obs-dir "~/Library/Application Support/obs-studio/basic"]
+                    [--obs-dir FOLDER, OBS's own by default]
 """
 import argparse, hashlib, json, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sbm_data import db, obs
 
-OBS_DIR = Path.home() / "Library/Application Support/obs-studio/basic"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--episode", required=True)
 ap.add_argument("--template", default="Untitled", help="the existing collection and profile to copy the camera, microphone and settings from")
 ap.add_argument("--site", default="http://localhost:3213")
 ap.add_argument("--takes", default=str(Path.home() / "Movies/shining-beacon/takes"), help="where recordings go")
-ap.add_argument("--obs-dir", default=str(OBS_DIR))
+ap.add_argument("--obs-dir", default=str(obs.OBS_DIR))
 a = ap.parse_args()
 folder = Path(a.obs_dir).expanduser()
 templates = [folder / "scenes" / f"{a.template}.json", folder / "profiles" / a.template / "basic.ini"]
@@ -28,7 +27,7 @@ con = db.connect(os.environ["SBM_DATABASE_URL"])
 segments, documents = obs.episode_inputs(con, a.episode)
 con.close()
 built = obs.collection(json.loads(templates[0].read_text()), a.episode, segments, documents, a.site)
-running = folder.resolve() == OBS_DIR.resolve() and obs.running()
+running = folder.resolve() == obs.OBS_DIR.resolve() and obs.running()
 Path(a.takes).expanduser().mkdir(parents=True, exist_ok=True)
 obs.write(folder, built, obs.profile(templates[1].read_text(), Path(a.takes).expanduser()), running)
 

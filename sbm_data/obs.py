@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 COLLECTION, PROFILE = "Yea or Nay", "Shining Beacon 4K"
+OBS_DIR = Path.home() / "Library/Application Support/obs-studio/basic"  # where OBS keeps its collections and profiles on a Mac
 WIDTH, HEIGHT = 3840, 2160  # the 4K canvas; the graphics are drawn at 1920 by 1080 and doubled
 DOCUMENT_BOX = ((128, 392), (2560, 1440))  # the desk board's document box (64, 196; 1280 by 720), doubled
 CAMERA_BOX = ((2768, 392), (944, 708))  # the desk board's camera box (1384, 196; 472 by 354), doubled
