@@ -202,3 +202,35 @@ def publish_episode(con, media_id, editor, published, youtube_id):
                 (published, youtube_id, YOUTUBE_WATCH + youtube_id, media_id))
     con.execute("UPDATE episode SET published_by = %s WHERE media_id = %s", (editor, media_id))
     con.commit()
+
+
+MAX_FACTS = 3  # key facts per segment: the Desk scene has room for three
+
+
+def add_episode_fact(con, media_id, segment, text, source_position):
+    """Add a key fact to an unpublished episode's segment, naming the episode source it comes from. Returns its position."""
+    _unpublished(con, media_id)
+    if not con.execute("""SELECT 1 FROM episode e JOIN show_segment s ON s.show_id = e.show_id
+                          WHERE e.media_id = %s AND s.name = %s""", (media_id, segment)).fetchone():
+        raise ValueError(f"{segment!r} is not a segment of episode {media_id}'s show")
+    if not con.execute("SELECT 1 FROM episode_source WHERE media_id = %s AND position = %s", (media_id, source_position)).fetchone():
+        raise ValueError(f"episode {media_id} has no source {source_position}; add the document first")
+    held = con.execute("SELECT count(*) FROM episode_fact WHERE media_id = %s AND segment = %s", (media_id, segment)).fetchone()[0]
+    if held >= MAX_FACTS:
+        raise ValueError(f"{segment!r} already has three key facts, as many as the Desk scene shows")
+    position = con.execute("""INSERT INTO episode_fact (media_id, position, segment, text, source_position)
+                              SELECT %s, coalesce(max(position), 0) + 1, %s, %s, %s FROM episode_fact WHERE media_id = %s
+                              RETURNING position""", (media_id, segment, text, source_position, media_id)).fetchone()[0]
+    con.commit()
+    return position
+
+
+def episode_facts(con, media_id):
+    """Returns the episode's key facts as dicts, each with its source, in rundown order, then in the order they were added."""
+    cur = con.execute("""SELECT f.segment, f.text, es.publisher, es.title, es.url
+                         FROM episode_fact f JOIN episode e ON e.media_id = f.media_id
+                         JOIN show_segment s ON s.show_id = e.show_id AND s.name = f.segment
+                         JOIN episode_source es ON es.media_id = f.media_id AND es.position = f.source_position
+                         WHERE f.media_id = %s ORDER BY s.position, f.position""", (media_id,))
+    names = [column.name for column in cur.description]
+    return [dict(zip(names, row)) for row in cur]

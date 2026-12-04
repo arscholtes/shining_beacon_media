@@ -46,6 +46,8 @@ are in the root `CLAUDE.md`; these apply to this folder.
   without a named person.
 - An episode is a draft until `publish_episode`, which needs a named editor, its YouTube video and at
   least one source. A published episode is never redrafted; what it got wrong goes in `correction`.
+- A key fact on an episode names one of its own sources (the database holds it to that), and a segment
+  holds at most three, as many as the Desk scene shows.
 
 ## site_crawl.py
 

@@ -5,6 +5,7 @@ store from SBM_DATABASE_URL.
 usage: episodes.py draft ID --show yea-or-nay --edition house --bill us-119-hr-11142 --title "..." --question "..."
                          [--dek "..."] [--hook "..."] [--stake "..."] [--ticker "..."]
        episodes.py source ID --segment "Bill Breakdown" --publisher GovInfo --title "..." --url URL [--dated 2026-11-24]
+       episodes.py fact ID --segment "Bill Breakdown" --text "..." --source 1   (a key fact, naming the source it comes from)
        episodes.py list ID
        episodes.py publish ID --date 2026-12-08 --youtube VIDEO_ID
 """
@@ -26,6 +27,11 @@ p.add_argument("id")
 for name in ("--segment", "--publisher", "--title", "--url"):
     p.add_argument(name, required=True)
 p.add_argument("--dated")
+p = sub.add_parser("fact")
+p.add_argument("id")
+p.add_argument("--segment", required=True)
+p.add_argument("--text", required=True)
+p.add_argument("--source", type=int, required=True)
 sub.add_parser("list").add_argument("id")
 p = sub.add_parser("publish")
 p.add_argument("id")
@@ -39,11 +45,16 @@ if a.command == "draft":
 elif a.command == "source":
     position = editorial.add_episode_source(con, a.id, a.segment, a.publisher, a.title, a.url, a.dated)
     print(f"source {position} added to {a.id}")
+elif a.command == "fact":
+    position = editorial.add_episode_fact(con, a.id, a.segment, a.text, a.source)
+    print(f"key fact {position} added to {a.id}")
 elif a.command == "list":
     title, published = con.execute("SELECT title, published FROM media_item WHERE id = %s", (a.id,)).fetchone()
     print(f"{a.id}: {title} ({'published ' + published if published else 'draft'})")
     for s in editorial.episode_sources(con, a.id):
         print(f"  {s['segment']}: {s['title']} · {s['publisher']}{', ' + s['dated'] if s['dated'] else ''} · {s['url']}")
+    for f in editorial.episode_facts(con, a.id):
+        print(f"  {f['segment']} fact: {f['text']} · from {f['title']}, {f['publisher']}")
 elif a.command == "publish":
     editorial.publish_episode(con, a.id, os.environ["SBM_EDITOR"], a.date, a.youtube)
     print(f"published {a.id}")

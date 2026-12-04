@@ -127,3 +127,83 @@ def test_the_episodes_script_drafts_lists_and_will_not_publish_without_sbm_edito
 
     assert "A test episode" in listed.stdout and "The Ledger" in listed.stdout and "Cost estimate" in listed.stdout
     assert refused.returncode != 0 and "SBM_EDITOR" in refused.stderr
+
+
+def fact(con, text, source_position, segment="Bill Breakdown"):
+    from sbm_data import editorial
+
+    return editorial.add_episode_fact(con, "yon-001", segment, text, source_position)
+
+
+def test_a_key_fact_is_shown_with_the_source_it_comes_from(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record, "Bill Breakdown", "Bill text")
+    fact(record, "It takes effect 180 days after enactment.", 1)
+
+    assert editorial.episode_facts(record, "yon-001") == [
+        {"segment": "Bill Breakdown", "text": "It takes effect 180 days after enactment.", "publisher": "GovInfo",
+         "title": "Bill text", "url": "https://example.org/Bill-text"}]
+
+
+def test_a_key_fact_must_name_one_of_the_episodes_sources(record):
+    draft(record)
+    source(record)
+
+    with pytest.raises(ValueError, match="source 7"):
+        fact(record, "A fact with nothing behind it.", 7)
+
+
+def test_a_segment_holds_at_most_three_key_facts(record):
+    draft(record)
+    source(record)
+    for n in range(3):
+        fact(record, f"Fact {n + 1}.", 1)
+
+    with pytest.raises(ValueError, match="three"):
+        fact(record, "Fact 4.", 1)
+    assert fact(record, "A fact in another segment.", 1, segment="The Ledger")
+
+
+def test_key_facts_are_listed_in_rundown_order(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record)
+    fact(record, "From the ledger.", 1, segment="The Ledger")
+    fact(record, "From the breakdown.", 1, segment="Bill Breakdown")
+
+    assert [f["text"] for f in editorial.episode_facts(record, "yon-001")] == ["From the breakdown.", "From the ledger."]
+
+
+def test_a_key_fact_for_a_segment_the_show_does_not_have_is_refused(record):
+    draft(record)
+    source(record)
+
+    with pytest.raises(ValueError, match="Halftime"):
+        fact(record, "A fact.", 1, segment="Halftime")
+
+
+def test_a_published_episode_gains_no_key_facts(record):
+    from sbm_data import editorial
+
+    draft(record)
+    source(record)
+    editorial.publish_episode(record, "yon-001", editor="editor one", published="2026-12-08", youtube_id="abc123")
+
+    with pytest.raises(ValueError, match="correction"):
+        fact(record, "A late fact.", 1)
+
+
+def test_the_episodes_script_adds_a_key_fact_and_lists_it_with_its_source(record, database_url):
+    run = lambda *args: subprocess.run([sys.executable, "scripts/episodes.py", *args], cwd=ROOT, capture_output=True, text=True,
+                                       env={**os.environ, "SBM_DATABASE_URL": database_url})
+    draft(record)
+    source(record)
+
+    added = run("fact", "yon-001", "--segment", "Bill Breakdown", "--text", "It takes effect 180 days after enactment.", "--source", "1")
+    listed = run("list", "yon-001")
+
+    assert added.returncode == 0, added.stderr
+    assert "It takes effect 180 days after enactment." in listed.stdout and "fact" in listed.stdout
