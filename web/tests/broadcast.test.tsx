@@ -2,7 +2,7 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { YonDesk, YonEnd, YonHost, YonOpen, YonThumb } from "../components/broadcast/YeaOrNay.tsx";
+import { YonDesk, YonDocument, YonEnd, YonHost, YonOpen, YonThumb } from "../components/broadcast/YeaOrNay.tsx";
 import { frameScale, SCENES, sourceLine, type BroadcastEpisode } from "../lib/broadcast.ts";
 import { isBuilt } from "../lib/routes.ts";
 
@@ -37,9 +37,15 @@ describe("a segment's source line", () => {
 });
 
 describe("the Yea or Nay scenes", () => {
-  test("are the five the pilot records with, each with a page OBS can load", () => {
-    expect(SCENES).toEqual(["open", "host", "desk", "end", "thumb"]);
+  test("are the five the pilot records with and the desk's document, each with a page OBS can load", () => {
+    expect(SCENES).toEqual(["open", "host", "desk", "end", "thumb", "document"]);
     expect(SCENES.every((s) => isBuilt(`/broadcast/yea-or-nay/${s}`))).toBe(true);
+  });
+
+  test("the document scene fills the frame with our saved copy, without the PDF viewer's toolbar", () => {
+    const page = html(<YonDocument fetchId={7} title="Bill text" />);
+    expect(page).toContain('src="/broadcast/saved/7#toolbar=0&amp;navpanes=0&amp;view=FitH"');
+    expect(page).toContain('title="Bill text"');
   });
 
   test("the host overlay shows the segment, the ticker and the segment's source, in the episode's own words", () => {

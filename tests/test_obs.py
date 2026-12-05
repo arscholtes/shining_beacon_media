@@ -180,3 +180,19 @@ def test_obs_counts_as_running_whatever_the_case_of_its_process_name(tmp_path):
         process.kill()
         process.wait()
     assert not obs.running("sbmtestproc")
+
+
+def test_each_desk_with_a_saved_document_loads_it_from_our_own_site(con):
+    from sbm_data import build, db, editorial, obs
+
+    build.run(con, SOURCES, ROSTER, today="2026-11-23")
+    con.execute("INSERT INTO bill (id, body_id, session, identifier, title) VALUES ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A test bill')")
+    editorial.draft_episode(con, "yon-001", "yea-or-nay", "house", "us-119-hr-1", "A test episode", "Should the House pass H.R. 1?")
+    editorial.add_episode_source(con, "yon-001", "Bill Breakdown", "GovInfo", "Bill text", "https://example.org/text")
+    editorial.add_episode_source(con, "yon-001", "The Ledger", "Congressional Budget Office", "Cost estimate", "https://example.org/cbo")
+    db.add_source(con, "test-docs", "Test documents", "https://example.org")
+    con.execute("INSERT INTO fetch_log (source_id, url, status, archive_path) VALUES ('test-docs', 'https://example.org/text', 200, '/a/text.pdf')")
+
+    segments, documents = obs.episode_inputs(con, "yon-001", SITE)
+    assert segments == SEGMENTS
+    assert documents == {"Bill Breakdown": f"{SITE}/broadcast/yea-or-nay/document?episode=yon-001&segment=Bill+Breakdown"}
