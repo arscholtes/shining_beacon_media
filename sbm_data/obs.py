@@ -123,15 +123,14 @@ def write(obs_dir, built, profile_ini, obs_running):
     (folder / "basic.ini").write_text(profile_ini)
 
 
-def episode_inputs(con, episode_id):
-    """Returns (the episode's segment names in rundown order, segment -> the first document it shows)."""
-    from .editorial import episode_sources
-
+def episode_inputs(con, episode_id, site):
+    """Returns (the episode's segment names in rundown order, segment -> the address of its desk's document page on site).
+    Only a segment with an on-air document (editorial.episode_document) has one; the page shows our saved copy."""
     segments = [r[0] for r in con.execute("""SELECT s.name FROM episode e JOIN show_segment s ON s.show_id = e.show_id
                                              WHERE e.media_id = %s ORDER BY s.position""", (episode_id,))]
     if not segments:
         raise ValueError(f"no episode {episode_id}")
-    documents = {}
-    for source in episode_sources(con, episode_id):
-        documents.setdefault(source["segment"], source["url"])
+    on_air = con.execute("SELECT segment FROM episode_document WHERE media_id = %s", (episode_id,))
+    documents = {segment: f"{site}/broadcast/yea-or-nay/document?{urlencode({'episode': episode_id, 'segment': segment})}"
+                 for (segment,) in on_air}
     return segments, documents

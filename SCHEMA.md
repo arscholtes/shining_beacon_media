@@ -117,6 +117,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
 | `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
+| `episode_document` (view) | `media_id`, `segment` | The document each segment shows on air, and our saved copy of it (`fetch_log`). Read by OBS's setup, the pre-flight, and the web app's broadcast pages, which serve the copy. |
 
 ### An episode
 
@@ -129,6 +130,8 @@ Written through `sbm_data/editorial.py` (`scripts/episodes.py`). Each rule is a 
    segments.
 4. A published episode is never redrafted and gains no sources or key facts. What it got wrong goes in `correction`.
 5. A key fact names one of the episode's sources, and a segment holds at most three.
+6. A segment's on-air document (`episode_document`) is the first of its sources we hold a saved copy of: the newest
+   download of that address that kept a file. A segment none of whose sources is saved shows no document.
 
 ### When `said_not_voted` shows a row
 

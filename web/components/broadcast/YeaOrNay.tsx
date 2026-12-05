@@ -1250,3 +1250,8 @@ export function YonThumb({ episode }: Scene) {
     </>
   );
 }
+
+/** The desk's document, filling OBS's document box: our saved copy in the browser's own PDF viewer, without its toolbar. */
+export function YonDocument({ fetchId, title }: { fetchId: number; title: string }) {
+  return <iframe className="yon-document" src={`/broadcast/saved/${fetchId}#toolbar=0&navpanes=0&view=FitH`} title={title} />;
+}

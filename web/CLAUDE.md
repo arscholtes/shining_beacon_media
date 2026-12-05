@@ -29,6 +29,10 @@ production build: `npm run broadcast`. The development server adds its badge to 
 error happens, and both would be on air. The pre-flight (`scripts/preflight.py`) fails when the graphics come from the
 development server.
 
+A Desk scene's document is our saved copy of it, never the publisher's page. `/broadcast/yea-or-nay/document` shows it,
+and `/broadcast/saved/[fetchId]` sends the file, but only a download that `editorial.episode_document` puts on air.
+Only PDFs go on air for now.
+
 ## Design
 
 The design canvas is the source of truth for every screen:

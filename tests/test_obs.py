@@ -145,13 +145,16 @@ def test_a_second_run_replaces_its_own_collection_after_keeping_a_copy(tmp_path)
 
 @pytest.fixture
 def episode(con):
-    from sbm_data import build, editorial
+    from sbm_data import build, db, editorial
 
     build.run(con, SOURCES, ROSTER, today="2026-11-23")
     con.execute("INSERT INTO bill (id, body_id, session, identifier, title) VALUES ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A test bill')")
     con.commit()
     editorial.draft_episode(con, "yon-001", "yea-or-nay", "house", "us-119-hr-1", "A test episode", "Should the House pass H.R. 1?")
     editorial.add_episode_source(con, "yon-001", "Bill Breakdown", "GovInfo", "Bill text", "https://example.org/text")
+    db.add_source(con, "test-docs", "Test documents", "https://example.org")
+    con.execute("INSERT INTO fetch_log (source_id, url, status, archive_path) VALUES ('test-docs', 'https://example.org/text', 200, '/a/text.pdf')")
+    con.commit()
     return con
 
 
@@ -163,7 +166,8 @@ def test_the_setup_script_writes_the_episodes_collection_into_the_folder_it_is_g
 
     assert result.returncode == 0, result.stderr
     written = json.loads((folder / "scenes/Yea or Nay.json").read_text())
-    assert source(written, "Document · Bill Breakdown")["settings"]["url"] == "https://example.org/text"
+    assert source(written, "Document · Bill Breakdown")["settings"]["url"] == (
+        "http://localhost:3213/broadcast/yea-or-nay/document?episode=yon-001&segment=Bill+Breakdown")
 
 
 def test_obs_counts_as_running_whatever_the_case_of_its_process_name(tmp_path):
