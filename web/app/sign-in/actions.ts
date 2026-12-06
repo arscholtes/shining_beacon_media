@@ -6,15 +6,23 @@ import { redeemLink, requestLink, sessionFor } from "../../lib/db/accounts.ts";
 import { locationOf } from "../../lib/db/reader.ts";
 import { sendSignInLink } from "../../lib/mail.ts";
 import { finishSignIn, signInOptions } from "../../lib/passkey.ts";
+import { mayEmailLink, onAdminAddress, requestSite } from "../../lib/site.ts";
 import { keepSession } from "../../lib/viewer.ts";
+
+/** @return where a reader lands after signing in: the admin on its address, else their front page or the first-run steps */
+async function landing(userId: string): Promise<string> {
+  if (await onAdminAddress()) return "/admin";
+  return (await locationOf(userId)).length ? "/" : "/start";
+}
 
 /** Sends a sign-in link to the address in the form. */
 export async function emailLink(form: FormData): Promise<void> {
   const email = String(form.get("email")).trim();
-  const site = process.env.SITE_URL;
-  if (!site) throw new Error("SITE_URL is not set; see .env.example");
-  const token = await requestLink(email);
-  await sendSignInLink(email, `${site}/sign-in/confirm?token=${token}`);
+  // The same screen follows either way, so the form never says who is staff.
+  if (await mayEmailLink(email)) {
+    const token = await requestLink(email);
+    await sendSignInLink(email, `${await requestSite()}/sign-in/confirm?token=${token}`);
+  }
   redirect("/sign-in?sent=1");
 }
 
@@ -24,19 +32,19 @@ export async function useLink(form: FormData): Promise<void> {
   if (!session) redirect("/sign-in?expired=1");
   await keepSession(session);
   const reader = (await sessionFor(session))!;
-  redirect((await locationOf(reader.userId)).length ? "/" : "/start");
+  redirect(await landing(reader.userId));
 }
 
 /** @return what the browser needs to ask this device for a passkey sign-in */
 export async function passkeySignInOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
-  return signInOptions();
+  return signInOptions(undefined, await requestSite());
 }
 
 /** Signs this browser in with a passkey. Returns a message only when the passkey is refused. */
 export async function signInWithPasskey(response: AuthenticationResponseJSON): Promise<{ refused: string }> {
-  const session = await finishSignIn(response);
+  const session = await finishSignIn(response, undefined, await requestSite());
   if (!session) return { refused: "That passkey was not accepted. Use the emailed link instead." };
   await keepSession(session);
   const reader = (await sessionFor(session))!;
-  redirect((await locationOf(reader.userId)).length ? "/" : "/start");
+  redirect(await landing(reader.userId));
 }
