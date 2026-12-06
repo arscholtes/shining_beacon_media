@@ -18,12 +18,12 @@ const hostOf = (host: string | null) => host?.toLowerCase() ?? null;
 /**
  * @param env [Env] the process's settings
  * @return [AdminSettings] the public site's address, the admin's address and host, and the staff's sign-in addresses
- * @throws when a setting is missing or the two addresses share a host, so the admin never opens by default
+ * @throws when an address is missing or the two share a host. An empty staff list is allowed: the admin then opens for nobody.
  */
 export function adminSettings(env: Env = process.env): AdminSettings {
   const site = required(env, "SITE_URL");
   const admin = required(env, "ADMIN_URL");
-  const staff = required(env, "ADMIN_STAFF").split(",").map((address) => address.trim().toLowerCase()).filter(Boolean);
+  const staff = (env.ADMIN_STAFF ?? "").split(",").map((address) => address.trim().toLowerCase()).filter(Boolean);
   const host = new URL(admin).host;
   if (host === new URL(site).host) throw new Error("ADMIN_URL must be a different address from SITE_URL; see .env.example");
   return { site, admin, host, staff };
