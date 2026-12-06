@@ -13,8 +13,15 @@ describe("the admin's settings", () => {
     expect(settings).toEqual({ site: "https://shiningbeaconmedia.com", admin: "https://admin.shiningbeacon.net", host: "admin.shiningbeacon.net", staff: ["editor@example.org", "second@example.org"] });
   });
 
-  test.each(["SITE_URL", "ADMIN_URL", "ADMIN_STAFF"])("fail when %s is missing, rather than opening the admin to nobody or to everybody", (name) => {
+  test.each(["SITE_URL", "ADMIN_URL"])("fail when %s is missing", (name) => {
     expect(() => adminSettings({ ...env, [name]: "" })).toThrow(name);
+  });
+
+  test.each(["", undefined, " , "])("name no staff when ADMIN_STAFF is %j, so the admin opens for nobody", (value) => {
+    const closed = adminSettings({ ...env, ADMIN_STAFF: value });
+    expect(closed.staff).toEqual([]);
+    expect(adminAccess(closed, "admin.shiningbeacon.net", staff)).toBe("not-found");
+    expect(linkMayBeSent(closed, "admin.shiningbeacon.net", staff.email)).toBe(false);
   });
 
   test("fail when the admin and the public site share an address", () => {
