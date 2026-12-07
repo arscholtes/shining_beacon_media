@@ -1,5 +1,9 @@
 # Fly's settings for the collectors. Each key is described at https://docs.fly.io/reference/configuration
 # The database address is not here: it carries a credential and lives in `fly secrets` as SBM_DATABASE_URL.
+# It must be Managed Postgres's direct address, not the pooled one `fly mpg attach` sets: the collectors set a
+# search path as they connect, which the pooler refuses, and apply the schema under an advisory lock. Fly's page says
+# the direct URL is for "migrations, advisory locks, or LISTEN/NOTIFY":
+# https://docs.fly.io/postgres/client-configuration.md
 # There is no services section, so nothing here is reachable from the internet.
 
 # https://docs.fly.io/reference/configuration#the-app-name
