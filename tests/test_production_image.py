@@ -183,6 +183,15 @@ def test_the_admin_address_is_the_one_given_at_start(site):
 
 
 @pytest.mark.image
+def test_the_site_answers_over_ipv4_and_ipv6(site):
+    name, _, _ = site
+    for address in ("127.0.0.1", "[::1]"):
+        asked = docker("exec", name, "node", "-e",
+                       f"fetch('http://{address}:{PORT}/about').then(r => console.log(r.status))", check=False)
+        assert asked.stdout.strip() == "200", f"nothing answers on {address}: {asked.stderr[-300:]}"
+
+
+@pytest.mark.image
 def test_the_site_runs_as_production_and_not_as_root(site):
     name, _, _ = site
     assert docker("exec", name, "printenv", "NODE_ENV").stdout.strip() == "production"
