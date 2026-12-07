@@ -8,6 +8,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
 | `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor`; or past Congresses, `history` |
+| `run_job.py` | Runs one scheduled job by name through `sbm_data/jobs.py`: its lock, its row in `job_run`, its exit status kept. What the `crontab` file calls |
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
 | `crawl_site.py` | The total scan's crawl: fetches our own site from a list of starting paths and writes every page and finding as JSON. Asks only this machine |
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
@@ -34,4 +35,5 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 - `collect.py` runs `events.detect` and `editorial.note_oddities` after loading, then commits once.
 - An editor's name comes from `SBM_EDITOR`. No script approves anything without one.
 - A new online source is a new choice in `collect.py`, not a new script. Add its command
-  and its schedule to the README in the same change.
+  and its schedule to the README in the same change. A job that runs on the schedule is also an entry in
+  `sbm_data/jobs.py` and a line in the `crontab` file; a test fails when the two disagree.

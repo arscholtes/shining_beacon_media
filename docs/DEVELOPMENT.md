@@ -136,5 +136,16 @@ docker compose --profile production run --rm site npm run db:migrate:env   # the
 pytest -m image                                                     # builds and runs the image; from the Mac, not inside a container
 ```
 
-The build takes about two and a half minutes. Most of that is one step: the build loads every page with a database
+`Dockerfile.production` at the repo root is the collectors' image: the code and the runtime packages copied in, and
+supercronic running the `crontab` file as its command, on Eastern time. `/app/data` is a mounted disk. `fly.toml` at
+the repo root is Fly's settings for it; a deploy to Fly has not been run.
+
+```bash
+docker compose --profile production up --build jobs      # the six data jobs on their schedule, against sbm_dev
+```
+
+Starting `jobs` asks the real sources on the real schedule, the hourly history load included, and applies this
+checkout's `db/schema.sql` to `sbm_dev`.
+
+The website's build takes about two and a half minutes. Most of that is one step: the build loads every page with a database
 address nothing answers at, and waits for each attempt to give up.

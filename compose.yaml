@@ -79,7 +79,24 @@ services:
       ADMIN_STAFF: staff@example.org
       MAIL_DELIVERY: console
 
+  # The image that runs the collectors on their schedule, against the development database. It starts only when
+  # asked for: `docker compose --profile production up --build jobs`.
+  jobs:
+    profiles: ["production"]
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SBM_DATABASE_URL: postgresql://sbm@db/sbm_dev
+    volumes:
+      - jobs-data:/app/data
+
 volumes:
   db-data:
+  jobs-data:
   web-modules:
   web-next:

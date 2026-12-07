@@ -34,6 +34,16 @@ ALTER TABLE public_record.fetch_log
   ADD COLUMN IF NOT EXISTS loaded_from BIGINT REFERENCES public_record.fetch_log(id);  -- the earlier download these same bytes repeat
 CREATE INDEX IF NOT EXISTS ix_fetch_log_url ON public_record.fetch_log(url, id);
 
+-- One row per run of a scheduled job. A row with no result is a run still going, or one that was killed.
+CREATE TABLE IF NOT EXISTS public_record.job_run (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  job TEXT NOT NULL,              -- a name in sbm_data/jobs.py
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  result TEXT CHECK (result IN ('succeeded', 'failed')),
+  error TEXT                      -- a failed run's exit status and the end of what it printed
+);
+
 -- Open Civic Data division ids where possible (ocd-division/country:us/state:in/...)
 CREATE TABLE IF NOT EXISTS public_record.jurisdiction (
   id TEXT PRIMARY KEY,

@@ -1,0 +1,13 @@
+# The collectors' schedule. supercronic reads this file in the production image (Dockerfile.production).
+# Every job goes through scripts/run_job.py, which keeps two runs of a job apart and records each run in job_run.
+# A new job is a line here and an entry in sbm_data/jobs.py.
+
+# The times below are Eastern.
+CRON_TZ=America/New_York
+
+*/5 * * * * python3 scripts/run_job.py floor
+2-59/5 * * * * python3 scripts/run_job.py votes-sitting
+31 * * * * python3 scripts/run_job.py votes
+10 * * * * python3 scripts/run_job.py history
+0 5 * * * python3 scripts/run_job.py daily
+0 6 * * 0 python3 scripts/run_job.py portraits
