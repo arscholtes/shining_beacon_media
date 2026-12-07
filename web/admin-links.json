@@ -1,0 +1,8 @@
+[
+  { "group": "Hosting", "name": "Fly.io dashboard", "url": "https://fly.io/dashboard" },
+  { "group": "Domains and DNS", "name": "Cloudflare (shiningbeaconmedia.com)", "url": "https://dash.cloudflare.com/" },
+  { "group": "Domains and DNS", "name": "Squarespace Domains (shiningbeacon.net)", "url": "https://account.squarespace.com/domains" },
+  { "group": "Mail", "name": "Postmark", "url": "https://account.postmarkapp.com/" },
+  { "group": "Code", "name": "GitHub repository", "url": "https://github.com/arscholtes/shining_beacon_media" },
+  { "group": "Shows", "name": "YouTube Studio", "url": "https://studio.youtube.com/" }
+]

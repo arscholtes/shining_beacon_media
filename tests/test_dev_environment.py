@@ -8,7 +8,7 @@ from conftest import ROOT
 
 COMPOSE = ROOT / "compose.yaml"
 RUN = ROOT / ".run"
-IMAGE_FILES = (ROOT / "Dockerfile", ROOT / "web" / "Dockerfile")
+IMAGE_FILES = (ROOT / "Dockerfile", ROOT / "web" / "Dockerfile", ROOT / "web" / "Dockerfile.production", ROOT / "web" / "fly.toml")
 REPO_PATH = re.compile(r"(?:web/)?(?:scripts|tests)/[\w./-]+")
 COMPOSE_SERVICE = re.compile(r"docker compose (?:run|exec)(?: --?[\w-]+)* (\w+)")
 SECRET_WORD = re.compile(r"(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*[^\s$]")
@@ -28,8 +28,9 @@ def buttons():
     return found
 
 
-def test_compose_defines_the_database_the_collectors_and_the_website():
-    assert set(services()) == {"db", "collector", "web"}
+def test_compose_starts_the_database_the_collectors_and_the_website():
+    started = {name for name, service in services().items() if "profiles" not in service}
+    assert started == {"db", "collector", "web"}
 
 
 def test_the_database_and_the_website_are_published_to_this_machine_only_on_their_project_ports():

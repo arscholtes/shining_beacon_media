@@ -59,6 +59,24 @@ services:
     working_dir: /app/web
     command: sh -c "npm run db:migrate && exec npx next dev --port 3210 --inspect=0.0.0.0:9229"
 
+  # The image that serves the live site, against the development database. It starts only when asked for:
+  # `docker compose --profile production up --build site`.
+  site:
+    profiles: ["production"]
+    build:
+      context: ./web
+      dockerfile: Dockerfile.production
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3216:3210"
+    environment:
+      DATABASE_URL: postgresql://sbm@db/sbm_dev
+      SITE_URL: http://localhost:3216
+      MAIL_DELIVERY: console
+
 volumes:
   db-data:
   web-modules:

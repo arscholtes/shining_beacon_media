@@ -33,6 +33,22 @@ A Desk scene's document is our saved copy of it, never the publisher's page. `/b
 and `/broadcast/saved/[fetchId]` sends the file, but only a download that `editorial.episode_document` puts on air.
 Only PDFs go on air for now.
 
+## Admin
+
+The staff-only part of the site lives under `app/admin/` and answers only on `ADMIN_URL`, a different address from
+`SITE_URL`. `proxy.ts` keeps each address to its own pages, and every admin page calls `requireStaff()` (`lib/site.ts`)
+itself, since a proxy matcher can miss a route. Staff are the addresses in `ADMIN_STAFF`. On the admin's address a
+sign-in link goes to staff only and passkeys are made for that address, so neither works on the public site. The rules
+are in `lib/admin.ts`; the infrastructure links are in `admin-links.json` and hold addresses only, never a key or token.
+The admin reads `public_record` and `editorial` and writes nothing.
+
+## Production image
+
+`Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the
+site cannot run without is added to the image's start command, so a container missing it stops instead of serving.
+`npm run db:migrate:env` migrates the database the environment names; `db:migrate` reads `.env.local`.
+`docs/DEVELOPMENT.md` has the commands.
+
 ## Design
 
 The design canvas is the source of truth for every screen:
