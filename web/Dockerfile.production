@@ -19,4 +19,4 @@ ENV NODE_ENV=production
 EXPOSE 3210
 
 # A missing setting stops the container here, by name, instead of failing on a reader's first request.
-CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${ADMIN_URL:?ADMIN_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname 0.0.0.0 --port 3210"]
+CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${ADMIN_URL:?ADMIN_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname :: --port 3210"]
