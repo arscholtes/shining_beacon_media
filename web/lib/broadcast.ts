@@ -14,7 +14,7 @@ export type BroadcastEpisode = {
 };
 
 /** The scenes the pilot records with, each a page at /broadcast/yea-or-nay/<scene>. */
-export const SCENES = ["open", "host", "desk", "end", "thumb"] as const;
+export const SCENES = ["open", "host", "desk", "end", "thumb", "document"] as const;
 export type SceneName = (typeof SCENES)[number];
 
 /** @return [EpisodeSource | null] the first document the episode shows in a segment, or null when it shows none */

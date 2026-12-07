@@ -1,7 +1,7 @@
 // What the broadcast graphics read: one episode, with its show's rundown, its sources and its key facts, in rundown order.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { episodeForBroadcast } from "../lib/db/broadcast.ts";
+import { episodeForBroadcast, savedCopy, savedDocument } from "../lib/db/broadcast.ts";
 import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -40,5 +40,23 @@ describe("an episode for the broadcast graphics", () => {
   test("is null for an episode that does not exist", () => inRolledBackTransaction(async (tx) => {
     await seedEpisode(tx);
     expect(await episodeForBroadcast("nope", tx)).toBeNull();
+  }));
+});
+
+describe("an episode's saved documents", () => {
+  test("a segment's on-air document is its first source we hold a saved copy of; only such a copy is ever served", () => inRolledBackTransaction(async (tx) => {
+    await seedEpisode(tx);
+    await tx`insert into public_record.source (id, name, url) values ('test-docs', 'Test documents', 'https://example.org')`;
+    const [text] = await tx<{ id: string }[]>`insert into public_record.fetch_log (source_id, url, status, archive_path)
+      values ('test-docs', 'https://example.org/text', 200, '/a/text.pdf') returning id`;
+    const [bulk] = await tx<{ id: string }[]>`insert into public_record.fetch_log (source_id, url, status, archive_path)
+      values ('test-docs', 'https://example.org/bulk.zip', 200, '/a/bulk.zip') returning id`;
+
+    expect(await savedDocument("yon-test", "Bill Breakdown", tx)).toEqual({
+      fetchId: Number(text!.id), publisher: "GovInfo", title: "Bill text", url: "https://example.org/text", dated: "2026-11-24",
+    });
+    expect(await savedDocument("yon-test", "The Ledger", tx)).toBeNull();
+    expect(await savedCopy(Number(text!.id), tx)).toBe("/a/text.pdf");
+    expect(await savedCopy(Number(bulk!.id), tx)).toBeNull();
   }));
 });

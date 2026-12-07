@@ -582,6 +582,18 @@ CREATE TABLE IF NOT EXISTS editorial.episode_fact (
   PRIMARY KEY (media_id, position),
   FOREIGN KEY (media_id, source_position) REFERENCES editorial.episode_source(media_id, position)
 );
+-- The document each segment of an episode shows on air: the first of the segment's sources, in the order they were added,
+-- that we hold a saved copy of. The copy is the newest download of that address that kept a file; a refused or failed
+-- download is not one. OBS loads it from our own site, so nothing on air waits on the publisher's site.
+CREATE OR REPLACE VIEW editorial.episode_document AS
+SELECT DISTINCT ON (es.media_id, es.segment)
+       es.media_id, es.segment, es.position AS source_position, es.publisher, es.title, es.url, es.dated,
+       saved.id AS fetch_id, saved.archive_path
+FROM editorial.episode_source es
+CROSS JOIN LATERAL (SELECT f.id, f.archive_path FROM public_record.fetch_log f
+                    WHERE f.url = es.url AND f.status IN (200, 304) AND f.archive_path IS NOT NULL
+                    ORDER BY f.id DESC LIMIT 1) saved
+ORDER BY es.media_id, es.segment, es.position;
 
 -- The site's feed of things that happened. key is fixed per real-world event, so finding the same
 -- event again changes nothing. occurred_at is the source's date; detected_at is when we first saw it.

@@ -24,7 +24,7 @@ fingerprint = lambda: [hashlib.sha256(p.read_bytes()).hexdigest() for p in templ
 before = fingerprint()
 
 con = db.connect(os.environ["SBM_DATABASE_URL"])
-segments, documents = obs.episode_inputs(con, a.episode)
+segments, documents = obs.episode_inputs(con, a.episode, a.site)
 con.close()
 built = obs.collection(json.loads(templates[0].read_text()), a.episode, segments, documents, a.site)
 running = folder.resolve() == obs.OBS_DIR.resolve() and obs.running()

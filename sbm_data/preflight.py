@@ -127,6 +127,12 @@ def _episode(con, episode_id):
                                          ORDER BY s.position""", (show, episode_id))]
     found.append((FAIL, "Every segment has a document", "none yet for: " + ", ".join(bare)) if bare
                  else (PASS, "Every segment has a document", "all of them"))
+    unsaved = [r[0] for r in con.execute("""SELECT s.name FROM show_segment s WHERE s.show_id = %s
+                                            AND EXISTS (SELECT 1 FROM episode_source es WHERE es.media_id = %s AND es.segment = s.name)
+                                            AND NOT EXISTS (SELECT 1 FROM episode_document d WHERE d.media_id = %s AND d.segment = s.name)
+                                            ORDER BY s.position""", (show, episode_id, episode_id))]
+    found.append((FAIL, "Documents saved", "no saved copy for: " + ", ".join(unsaved) + ": OBS shows only our own copy") if unsaved
+                 else (PASS, "Documents saved", "every document on air is our own copy"))
     facts = con.execute("SELECT count(*) FROM episode_fact WHERE media_id = %s", (episode_id,)).fetchone()[0]
     found.append((PASS, "Key facts", f"{facts}") if facts else (NOTE, "Key facts", "none: the Desk scenes' facts panel is empty"))
     for name, value in (("Thumbnail hook", hook), ("Thumbnail stake", stake), ("Ticker line", ticker)):

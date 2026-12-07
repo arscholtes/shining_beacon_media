@@ -29,3 +29,20 @@ export async function episodeForBroadcast(id: string, q: Sql = sql): Promise<Bro
     where f.media_id = ${id} order by s.position, f.position`;
   return { ...words, segments: segments.map((s) => s.name), sources: [...sources], facts: [...facts] };
 }
+
+export type SavedDocument = { fetchId: number; publisher: string; title: string; url: string; dated: string | null };
+
+/** @return [Promise<SavedDocument | null>] the document a segment shows on air, by editorial.episode_document; null when none of its documents is saved */
+export async function savedDocument(episode: string, segment: string, q: Sql = sql): Promise<SavedDocument | null> {
+  const [document] = await q<SavedDocument[]>`
+    select fetch_id::int as "fetchId", publisher, title, url, dated
+    from editorial.episode_document where media_id = ${episode} and segment = ${segment}`;
+  return document ?? null;
+}
+
+/** @return [Promise<string | null>] where our saved copy is kept, when that download is some episode's on-air document; null for any other */
+export async function savedCopy(fetchId: number, q: Sql = sql): Promise<string | null> {
+  const [document] = await q<{ archivePath: string }[]>`
+    select archive_path as "archivePath" from editorial.episode_document where fetch_id = ${fetchId} limit 1`;
+  return document?.archivePath ?? null;
+}

@@ -25,3 +25,6 @@
 .sb3-drum{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.5,1)}
 .sb3-drum>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 @media (prefers-reduced-motion: reduce) { .broadcast *, .broadcast *::before, .broadcast *::after { animation: none !important; transition: none !important; } }
+
+/* The desk's document: our saved copy, filling the source OBS gives it */
+.yon-document { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; background: #fff; }

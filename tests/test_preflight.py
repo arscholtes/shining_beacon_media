@@ -14,7 +14,7 @@ SEGMENTS = ["The Question", "Bill Breakdown", "The Ledger", "For & Against", "Wh
 
 @pytest.fixture
 def episode(con):
-    from sbm_data import build, editorial
+    from sbm_data import build, db, editorial
 
     build.run(con, SOURCES, ROSTER, today="2026-11-23")
     con.execute("INSERT INTO bill (id, body_id, session, identifier, title) VALUES ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A test bill')")
@@ -24,6 +24,9 @@ def episode(con):
     for segment in SEGMENTS:
         editorial.add_episode_source(con, "yon-001", segment, "GovInfo", f"Document for {segment}", "https://example.org/doc")
     editorial.add_episode_fact(con, "yon-001", "Bill Breakdown", "A test fact.", 2)
+    db.add_source(con, "test-docs", "Test documents", "https://example.org")
+    con.execute("INSERT INTO fetch_log (source_id, url, status, archive_path) VALUES ('test-docs', 'https://example.org/doc', 200, '/a/doc.pdf')")
+    con.commit()
     return con
 
 
@@ -272,3 +275,17 @@ def test_graphics_served_by_the_development_server_fail_because_its_badge_would_
 
 def test_graphics_from_a_production_build_pass(episode, setup):
     assert checks(episode, setup)["Graphics from a production build"][0] == "PASS"
+
+
+def test_a_segment_whose_documents_have_no_saved_copy_fails_naming_it(episode, setup):
+    from sbm_data import editorial
+
+    episode.execute("DELETE FROM episode_source WHERE segment = 'The Ledger'")
+    editorial.add_episode_source(episode, "yon-001", "The Ledger", "Congressional Budget Office", "Cost estimate", "https://example.org/cbo")
+
+    status, detail = checks(episode, setup)["Documents saved"]
+    assert status == "FAIL" and "The Ledger" in detail and "Bill Breakdown" not in detail
+
+
+def test_documents_all_saved_pass(episode, setup):
+    assert checks(episode, setup)["Documents saved"][0] == "PASS"

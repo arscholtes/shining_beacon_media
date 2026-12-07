@@ -82,6 +82,9 @@ profile already in OBS, so the camera and microphone stay as they were set up, a
 never over them. Writing is refused while OBS runs on its own folder, because OBS writes its collections back when it
 quits.
 
+A Desk scene's document is our saved copy, loaded from our own site (`/broadcast/yea-or-nay/document`), never the
+publisher's page. `editorial.episode_document` decides which copy; a segment none of whose documents is saved shows none.
+
 ## preflight.py
 
 The checks before recording or going live (`scripts/preflight.py`). Each is PASS, FAIL (blocks recording), NOTE (worth

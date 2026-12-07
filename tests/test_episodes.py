@@ -207,3 +207,50 @@ def test_the_episodes_script_adds_a_key_fact_and_lists_it_with_its_source(record
 
     assert added.returncode == 0, added.stderr
     assert "It takes effect 180 days after enactment." in listed.stdout and "fact" in listed.stdout
+
+
+def saved(con, url, status=200, path="/archive/test-docs/doc.pdf"):
+    from sbm_data import db
+
+    db.add_source(con, "test-docs", "Test documents", "https://example.org")
+    return con.execute("INSERT INTO fetch_log (source_id, url, status, archive_path) VALUES ('test-docs', %s, %s, %s) RETURNING id",
+                       (url, status, path)).fetchone()[0]
+
+
+def on_air(con):
+    return {r[0]: (r[1], r[2]) for r in con.execute("SELECT segment, url, fetch_id FROM episode_document WHERE media_id = 'yon-001'")}
+
+
+def test_a_segments_on_air_document_is_its_first_source_we_hold_a_saved_copy_of(record):
+    draft(record)
+    source(record, title="The bill's page")
+    source(record, title="Bill text")
+    source(record, title="Bill text reported")
+    copy = saved(record, "https://example.org/Bill-text")
+    saved(record, "https://example.org/Bill-text-reported")
+
+    assert on_air(record) == {"Bill Breakdown": ("https://example.org/Bill-text", copy)}
+
+
+def test_a_segment_none_of_whose_documents_is_saved_has_no_on_air_document(record):
+    draft(record)
+    source(record, segment="The Ledger", title="Cost estimate")
+
+    assert on_air(record) == {}
+
+
+def test_the_newest_download_of_a_document_is_the_copy_shown(record):
+    draft(record)
+    source(record)
+    saved(record, "https://example.org/Bill-text", path="/archive/old.pdf")
+    newest = saved(record, "https://example.org/Bill-text", path="/archive/new.pdf")
+
+    assert on_air(record)["Bill Breakdown"][1] == newest
+
+
+def test_a_failed_download_is_not_a_saved_copy(record):
+    draft(record)
+    source(record)
+    saved(record, "https://example.org/Bill-text", status=403, path=None)
+
+    assert on_air(record) == {}
