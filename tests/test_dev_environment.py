@@ -8,7 +8,8 @@ from conftest import ROOT
 
 COMPOSE = ROOT / "compose.yaml"
 RUN = ROOT / ".run"
-IMAGE_FILES = (ROOT / "Dockerfile", ROOT / "web" / "Dockerfile", ROOT / "web" / "Dockerfile.production", ROOT / "web" / "fly.toml")
+IMAGE_FILES = (ROOT / "Dockerfile", ROOT / "web" / "Dockerfile", ROOT / "web" / "Dockerfile.production", ROOT / "web" / "fly.toml",
+               ROOT / "Dockerfile.production", ROOT / "fly.toml")
 REPO_PATH = re.compile(r"(?:web/)?(?:scripts|tests)/[\w./-]+")
 COMPOSE_SERVICE = re.compile(r"docker compose (?:run|exec)(?: --?[\w-]+)* (\w+)")
 SECRET_WORD = re.compile(r"(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*[^\s$]")
