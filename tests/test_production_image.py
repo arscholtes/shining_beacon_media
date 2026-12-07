@@ -245,7 +245,7 @@ def test_the_site_answers_over_ipv4_and_ipv6(site):
     name, _, _ = site
     for address in ("127.0.0.1", "[::1]"):
         asked = docker("exec", name, "node", "-e",
-                       f"fetch('http://{address}:{PORT}/about').then(r => console.log(r.status))", check=False)
+                       f"fetch('http://{address}:{PORT}/up').then(r => console.log(r.status))", check=False)
         assert asked.stdout.strip() == "200", f"nothing answers on {address}: {asked.stderr[-300:]}"
 
 

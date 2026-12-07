@@ -42,6 +42,14 @@ sign-in link goes to staff only and passkeys are made for that address, so neith
 are in `lib/admin.ts`; the infrastructure links are in `admin-links.json` and hold addresses only, never a key or token.
 The admin reads `public_record` and `editorial` and writes nothing.
 
+## The password in front of the site
+
+`SITE_ACCESS` is `open` or `password`, and has no default: `lib/access.ts` throws on anything else, so a copy of the
+site that is not told how it is reached does not serve. With `password`, `proxy.ts` answers 401 to every request that
+does not carry `SITE_PASSWORD` (the browser's own prompt, HTTP Basic; the user name is ignored), script and image files
+included. `/up` is the one address outside it: it answers "ok" once the database does. It sits in front of sign-in and
+the admin rules and changes neither. Nothing limits guesses, so the value must be long and random.
+
 ## Production image
 
 `Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the

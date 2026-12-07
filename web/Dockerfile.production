@@ -18,5 +18,5 @@ RUN DATABASE_URL="postgresql://build@127.0.0.1:1/none?connect_timeout=1" \
 ENV NODE_ENV=production
 EXPOSE 3210
 
-# A missing setting stops the container here, by name, instead of failing on a reader's first request.
-CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${ADMIN_URL:?ADMIN_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname :: --port 3210"]
+# scripts/check-settings.ts stops the container here, naming the setting, when one the site needs is missing or unclear.
+CMD ["sh", "-c", "node scripts/check-settings.ts && exec npx next start --hostname :: --port 3210"]
