@@ -19,6 +19,7 @@ from sbm_data.preflight import DEV_SERVER
 
 DOCKERFILE = ROOT / "web" / "Dockerfile.production"
 FLY = ROOT / "web" / "fly.toml"
+POSTGRES = "postgres:18"
 PORT = 3210
 SETTINGS = ("DATABASE_URL", "SITE_URL", "MAIL_DELIVERY")
 
@@ -120,7 +121,7 @@ def store():
     docker("network", "create", name)
     docker("run", "--detach", "--name", name, "--network", name, "--network-alias", "db",
            "--publish", f"127.0.0.1:{port}:5432", "--env", "POSTGRES_USER=sbm", "--env", "POSTGRES_DB=sbm",
-           "--env", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:16")
+           "--env", "POSTGRES_HOST_AUTH_METHOD=trust", POSTGRES)
     try:
         here = f"postgresql://sbm@127.0.0.1:{port}/sbm"
         con = wait_until(lambda: connect(here), "the test database")
