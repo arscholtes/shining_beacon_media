@@ -1,0 +1,23 @@
+# Fly's settings for the collectors. Each key is described at https://docs.fly.io/reference/configuration
+# The database address is not here: it carries a credential and lives in `fly secrets` as SBM_DATABASE_URL.
+# There is no services section, so nothing here is reachable from the internet.
+
+# https://docs.fly.io/reference/configuration#the-app-name
+app = "shining-beacon-collectors"
+# https://docs.fly.io/reference/configuration#primary-region
+primary_region = "iad"
+
+# https://docs.fly.io/reference/configuration#specify-a-dockerfile
+[build]
+  dockerfile = "Dockerfile.production"
+
+# The 120th Congress roster is not in this repo. The morning job fails, naming this file, until it is on the volume.
+# https://docs.fly.io/reference/configuration#the-env-variables-section
+[env]
+  SBM_CONGRESS_WATCH = "/app/data/congress-watch/members.json"
+
+# The archive, the open datasets, the logs and the job locks outlive a deploy here.
+# https://docs.fly.io/reference/configuration#the-mounts-section
+[mounts]
+  source = "collectors_data"
+  destination = "/app/data"

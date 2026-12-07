@@ -214,6 +214,11 @@ holds no one for (the Continental Congress, which our roster does not cover).
 These are the jobs to register, each safe to run again at any time. Run them from a checkout
 that follows `main`, so a schedule only ever runs merged code.
 
+The six data jobs (every row but the Monday reminder) are also in the `crontab` file, which the production image's
+scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a run that finds the last one still going
+leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
+A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
+
 | Every | Command | Why |
 |---|---|---|
 | day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, then loads the current Congress's bills. The store ends up holding what its sources say that morning |

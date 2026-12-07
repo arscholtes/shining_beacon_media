@@ -1,0 +1,32 @@
+# The image that runs the collectors on their schedule: the code copied in, and the scheduler as its command.
+# Fly builds it from fly.toml; `docker compose --profile production up jobs` runs it on this machine.
+FROM python:3.15-slim
+
+# git and curl: scripts/fetch_sources.sh. tzdata: the collectors take "today" from the local clock, which is Eastern.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git curl ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/*
+ENV TZ=America/New_York
+
+# supercronic v0.2.52 (MIT), the scheduler Fly's docs name for cron in a container:
+# https://docs.fly.io/blueprints/supercronic. The checksums are the ones its release page gives.
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      amd64) sum=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98 ;; \
+      arm64) sum=142ec4bf0bbea1aef833ff03a2e720734d3e6d3f ;; \
+      *) echo "no supercronic checksum for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL -o /usr/local/bin/supercronic "https://github.com/aptible/supercronic/releases/download/v0.2.52/supercronic-linux-$TARGETARCH" \
+    && echo "$sum  /usr/local/bin/supercronic" | sha1sum -c - \
+    && chmod +x /usr/local/bin/supercronic
+
+WORKDIR /app
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY db db
+COPY sbm_data sbm_data
+COPY scripts scripts
+COPY crontab crontab
+
+# /app/data is a mounted disk: the download archive, the open datasets, the logs and the job locks.
+CMD ["supercronic", "/app/crontab"]
