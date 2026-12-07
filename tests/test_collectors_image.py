@@ -65,9 +65,18 @@ def image():
 
 
 @pytest.mark.image
-def test_the_image_starts_the_scheduler_on_the_schedule_file(image):
+def test_the_image_opens_the_store_and_then_starts_the_scheduler_on_the_schedule_file(image):
     command = json.loads(docker("inspect", "--format", "{{json .Config.Cmd}}", image).stdout)
-    assert command == ["supercronic", "/app/crontab"]
+    assert command[:2] == ["sh", "-c"]
+    assert command[2] == "python3 scripts/check_store.py && exec supercronic /app/crontab"
+
+
+@pytest.mark.image
+def test_a_container_that_cannot_open_the_store_stops_before_the_scheduler_starts(image):
+    run = docker("run", "--rm", "--env", "SBM_DATABASE_URL=postgresql://nobody@127.0.0.1:1/none", image, check=False, timeout=60)
+    assert run.returncode != 0
+    assert "SBM_DATABASE_URL" in run.stderr and "read crontab" not in run.stdout + run.stderr
+
 
 
 @pytest.mark.image

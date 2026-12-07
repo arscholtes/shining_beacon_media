@@ -29,4 +29,5 @@ COPY scripts scripts
 COPY crontab crontab
 
 # /app/data is a mounted disk: the download archive, the open datasets, the logs and the job locks.
-CMD ["supercronic", "/app/crontab"]
+# The store is opened once before the scheduler starts: one that cannot be opened stops the container here.
+CMD ["sh", "-c", "python3 scripts/check_store.py && exec supercronic /app/crontab"]
