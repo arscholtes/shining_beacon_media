@@ -4,7 +4,7 @@ name: sbm
 
 services:
   db:
-    image: postgres:16
+    image: postgres:18
     environment:
       POSTGRES_USER: sbm
       POSTGRES_DB: sbm_dev
@@ -13,7 +13,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
       - ./docker/create-test-databases.sql:/docker-entrypoint-initdb.d/create-test-databases.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "sbm", "-d", "sbm_dev"]

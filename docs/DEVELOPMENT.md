@@ -9,7 +9,7 @@ PyCharm runs and debugs the code inside it.
 
 | Service | What it is | Reached from the Mac at |
 |---|---|---|
-| `db` | Postgres 16 with `sbm_dev`, `sbm_test` and `sbm_web_test`. Data is kept in a Docker volume. | `localhost:5433`, user `sbm`, no password |
+| `db` | Postgres 18 with `sbm_dev`, `sbm_test` and `sbm_web_test`. Data is kept in a Docker volume. | `localhost:5433`, user `sbm`, no password |
 | `collector` | Python 3.15 with the collectors' packages. Stays running so scripts and tests run in it. | `docker compose exec collector ...` |
 | `web` | Node 26 running the website in development mode. | http://localhost:3210, debugger on port 9229 |
 
