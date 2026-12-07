@@ -2,13 +2,14 @@
 
 The tests marked `image` build and run it, so they need Docker and run from the Mac: `pytest -m image`."""
 import http.client
+import base64
+import re
 import shlex
 import socket
 import subprocess
 import time
 import tomllib
-import urllib.error
-import urllib.request
+import urllib.parse
 import uuid
 
 import psycopg
@@ -23,7 +24,8 @@ FLY = ROOT / "web" / "fly.toml"
 POSTGRES = "postgres:18"
 PORT = 3210
 ADMIN_HOST = "admin.localhost"
-SETTINGS = ("DATABASE_URL", "SITE_URL", "ADMIN_URL", "MAIL_DELIVERY")
+GATE = "a-test-value-for-the-gate"
+SETTINGS = ("DATABASE_URL", "SITE_URL", "ADMIN_URL", "MAIL_DELIVERY", "SITE_PASSWORD")
 
 
 def site_service():
@@ -64,7 +66,16 @@ def test_fly_sends_visitors_to_the_port_the_site_listens_on_and_only_over_https(
 
 
 def test_fly_holds_no_setting_that_belongs_in_its_secrets():
-    assert not set(fly().get("env", {})) & {"DATABASE_URL"}
+    assert not set(fly().get("env", {})) & {"DATABASE_URL", "SITE_PASSWORD"}
+
+
+def test_fly_starts_the_site_behind_the_password_and_checks_its_health_where_none_is_asked():
+    assert fly()["env"]["SITE_ACCESS"] == "password"
+    assert [check["path"] for check in fly()["http_service"]["checks"]] == ["/up"]
+
+
+def test_the_rehearsal_on_this_machine_says_how_the_site_is_reached():
+    assert site_service()["environment"]["SITE_ACCESS"] == "open"
 
 
 def docker(*args, check=True, timeout=900):
@@ -79,13 +90,21 @@ def free_port():
         return s.getsockname()[1]
 
 
-def answer(url):
-    """Returns (status, body) for a page."""
-    try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return response.status, response.read().decode()
-    except urllib.error.HTTPError as error:
-        return error.code, error.read().decode()
+def answer(url, password=GATE, host=None):
+    """Returns (status, body, Location header) for one request that follows no redirect. `password=None` sends none."""
+    address = urllib.parse.urlsplit(url)
+    headers = {}
+    if password is not None:
+        headers["Authorization"] = "Basic " + base64.b64encode(f"anyone:{password}".encode()).decode()
+    if host:
+        headers["Host"] = host
+    asked = http.client.HTTPConnection(address.netloc, timeout=30)
+    asked.request("GET", address.path or "/", headers=headers)
+    response = asked.getresponse()
+    found = response.status, response.read().decode(), response.getheader("Location")
+    asked.close()
+    return found
+
 
 
 def wait_until(ready, what, seconds=60):
@@ -142,7 +161,8 @@ def site(image, store):
     """The image running against the sample record, after Fly's release command. Returns (container name, base URL,
     a member's id)."""
     network, database, member = store
-    settings = ["--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console"]
+    settings = ["--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console",
+                "--env", "SITE_ACCESS=password", "--env", f"SITE_PASSWORD={GATE}"]
     release = shlex.split(fly()["deploy"]["release_command"])
     docker("run", "--rm", "--network", network, *settings, image, *release)
     name = f"sbm-site-test-{uuid.uuid4().hex[:8]}"
@@ -150,7 +170,7 @@ def site(image, store):
     docker("run", "--detach", "--name", name, "--network", network, "--publish", f"127.0.0.1:{port}:{PORT}", *settings, image)
     try:
         base = f"http://127.0.0.1:{port}"
-        wait_until(lambda: answer(base + "/about")[0], "the site")
+        wait_until(lambda: answer(base + "/up")[0] == 200, "the site")
         yield name, base, member
     finally:
         docker("rm", "--force", name, check=False)
@@ -174,12 +194,50 @@ def test_no_page_carries_the_development_server(site):
 def test_the_admin_address_is_the_one_given_at_start(site):
     _, base, _ = site
     assert answer(base + "/admin")[0] == 404
-    asked = http.client.HTTPConnection(base.removeprefix("http://"), timeout=30)
-    asked.request("GET", "/", headers={"Host": ADMIN_HOST})
-    response = asked.getresponse()
-    assert response.status == 307
-    assert response.getheader("Location") == f"http://{ADMIN_HOST}/admin"
-    asked.close()
+    status, _, location = answer(base + "/", host=ADMIN_HOST)
+    assert (status, location) == (307, f"http://{ADMIN_HOST}/admin")
+
+
+@pytest.mark.image
+def test_nothing_is_served_without_the_password(site):
+    _, base, member = site
+    script = re.search(r'src="(/_next/static/[^"]+\.js)"', answer(base + "/")[1]).group(1)
+    assert answer(base + script)[0] == 200
+    for path in ("/", f"/members/{member}", "/sign-in", "/admin", script, "/favicon.ico"):
+        assert answer(base + path, password=None)[0] == 401, f"{path} answered without the password"
+        assert answer(base + path, password="not-it")[0] == 401, f"{path} answered with a wrong password"
+    assert answer(base + "/admin", password=None, host=ADMIN_HOST)[0] == 401
+
+
+@pytest.mark.image
+def test_the_health_address_answers_without_the_password_and_says_nothing(site):
+    _, base, _ = site
+    status, body, _ = answer(base + "/up", password=None)
+    assert (status, body) == (200, "ok")
+
+
+@pytest.mark.image
+def test_an_open_site_asks_for_no_password(image, store):
+    network, database, _ = store
+    name, port = f"sbm-site-test-{uuid.uuid4().hex[:8]}", free_port()
+    docker("run", "--detach", "--name", name, "--network", network, "--publish", f"127.0.0.1:{port}:{PORT}",
+           "--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}",
+           "--env", "MAIL_DELIVERY=console", "--env", "SITE_ACCESS=open", image)
+    try:
+        base = f"http://127.0.0.1:{port}"
+        wait_until(lambda: answer(base + "/up", password=None)[0] == 200, "the open site")
+        assert answer(base + "/about", password=None)[0] == 200
+    finally:
+        docker("rm", "--force", name, check=False)
+
+
+@pytest.mark.image
+@pytest.mark.parametrize("access", [[], ["--env", "SITE_ACCESS=password"], ["--env", "SITE_ACCESS=opne"]])
+def test_without_a_clear_answer_on_access_the_site_stops_instead_of_serving(image, access):
+    run = docker("run", "--rm", "--env", "DATABASE_URL=postgresql://nobody@127.0.0.1:1/none", "--env", "SITE_URL=http://localhost",
+                 "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console", *access, image, check=False, timeout=60)
+    assert run.returncode != 0
+    assert "SITE_ACCESS" in run.stdout + run.stderr or "SITE_PASSWORD" in run.stdout + run.stderr
 
 
 @pytest.mark.image
@@ -208,7 +266,7 @@ def test_the_release_command_created_the_readers_tables(site, store):
 
 @pytest.mark.image
 def test_without_a_database_address_the_site_stops_instead_of_serving(image):
-    run = docker("run", "--rm", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console", image,
+    run = docker("run", "--rm", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console", "--env", "SITE_ACCESS=open", image,
                  check=False, timeout=60)
     assert run.returncode != 0
     assert "DATABASE_URL" in run.stdout + run.stderr
