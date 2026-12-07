@@ -29,6 +29,15 @@ production build: `npm run broadcast`. The development server adds its badge to 
 error happens, and both would be on air. The pre-flight (`scripts/preflight.py`) fails when the graphics come from the
 development server.
 
+## Admin
+
+The staff-only part of the site lives under `app/admin/` and answers only on `ADMIN_URL`, a different address from
+`SITE_URL`. `proxy.ts` keeps each address to its own pages, and every admin page calls `requireStaff()` (`lib/site.ts`)
+itself, since a proxy matcher can miss a route. Staff are the addresses in `ADMIN_STAFF`. On the admin's address a
+sign-in link goes to staff only and passkeys are made for that address, so neither works on the public site. The rules
+are in `lib/admin.ts`; the infrastructure links are in `admin-links.json` and hold addresses only, never a key or token.
+The admin reads `public_record` and `editorial` and writes nothing.
+
 ## Production image
 
 `Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the
