@@ -138,7 +138,9 @@ pytest -m image                                                     # builds and
 
 `Dockerfile.production` at the repo root is the collectors' image: the code and the runtime packages copied in, and
 supercronic running the `crontab` file as its command, on Eastern time. `/app/data` is a mounted disk. `fly.toml` at
-the repo root is Fly's settings for it; a deploy to Fly has not been run.
+the repo root is Fly's settings for it. On Fly its `SBM_DATABASE_URL` is the database's direct address: through the
+pooled one, which `fly mpg attach` sets, every job fails as it connects ("unsupported startup parameter in options:
+search_path"), as the first scheduled run did.
 
 ```bash
 docker compose --profile production up --build jobs      # the six data jobs on their schedule, against sbm_dev
