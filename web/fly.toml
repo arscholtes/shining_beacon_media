@@ -1,5 +1,7 @@
 # Fly's settings for the site. Each key is described at https://docs.fly.io/reference/configuration
 # The database address is not here: it carries a credential and lives in `fly secrets`.
+# SITE_URL, ADMIN_URL and ADMIN_STAFF are set there too: the addresses differ between staging and the live site,
+# and the staff list is people's email addresses.
 
 # https://docs.fly.io/reference/configuration#the-app-name
 app = "shining-beacon-media"

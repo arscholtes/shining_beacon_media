@@ -127,7 +127,7 @@ running website through the mounted folder.
 ## The image that serves the live site
 
 `web/Dockerfile.production` copies the website's code in, builds it, and starts the built site as the `node` user.
-It reads `DATABASE_URL`, `SITE_URL` and `MAIL_DELIVERY` when the container starts and stops, naming the setting, when
+It reads `DATABASE_URL`, `SITE_URL`, `ADMIN_URL` and `MAIL_DELIVERY` when the container starts and stops, naming the setting, when
 one is missing. `web/fly.toml` is Fly's settings for it; a deploy to Fly has not been run.
 
 ```bash
