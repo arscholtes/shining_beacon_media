@@ -127,8 +127,9 @@ running website through the mounted folder.
 ## The image that serves the live site
 
 `web/Dockerfile.production` copies the website's code in, builds it, and starts the built site as the `node` user.
-It reads `DATABASE_URL`, `SITE_URL`, `ADMIN_URL` and `MAIL_DELIVERY` when the container starts and stops, naming the setting, when
-one is missing. `web/fly.toml` is Fly's settings for it; a deploy to Fly has not been run.
+It reads `DATABASE_URL`, `SITE_URL`, `ADMIN_URL`, `MAIL_DELIVERY` and `SITE_ACCESS` when the container starts and stops,
+naming the setting, when one is missing. With `SITE_ACCESS=password` everything it serves asks for the value in
+`SITE_PASSWORD`, except `/up`, which the host's health check asks. `web/fly.toml` is Fly's settings for it.
 
 ```bash
 docker compose --profile production up --build site                 # the built site on localhost:3216, against sbm_dev
