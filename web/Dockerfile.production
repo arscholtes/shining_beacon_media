@@ -10,12 +10,13 @@ COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 COPY --chown=node:node . .
 
-# The build loads each page's code, and the database client refuses to load without an address.
-# Nothing answers at this one, and it is set for this step only: no page is rendered ahead of time.
-RUN DATABASE_URL="postgresql://build@127.0.0.1:1/none?connect_timeout=1" npx next build
+# The build loads each page's code, which refuses to load without a database address and the two site addresses.
+# These are set for this step only and nothing answers at them: no page is rendered ahead of time.
+RUN DATABASE_URL="postgresql://build@127.0.0.1:1/none?connect_timeout=1" \
+    SITE_URL="http://site.invalid" ADMIN_URL="http://admin.invalid" npx next build
 
 ENV NODE_ENV=production
 EXPOSE 3210
 
 # A missing setting stops the container here, by name, instead of failing on a reader's first request.
-CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname 0.0.0.0 --port 3210"]
+CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${ADMIN_URL:?ADMIN_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname 0.0.0.0 --port 3210"]

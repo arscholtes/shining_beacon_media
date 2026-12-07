@@ -1,6 +1,7 @@
 """The image that serves the live site: built from the code, settings read at start, and nothing from development in it.
 
 The tests marked `image` build and run it, so they need Docker and run from the Mac: `pytest -m image`."""
+import http.client
 import shlex
 import socket
 import subprocess
@@ -19,8 +20,10 @@ from sbm_data.preflight import DEV_SERVER
 
 DOCKERFILE = ROOT / "web" / "Dockerfile.production"
 FLY = ROOT / "web" / "fly.toml"
+POSTGRES = "postgres:18"
 PORT = 3210
-SETTINGS = ("DATABASE_URL", "SITE_URL", "MAIL_DELIVERY")
+ADMIN_HOST = "admin.localhost"
+SETTINGS = ("DATABASE_URL", "SITE_URL", "ADMIN_URL", "MAIL_DELIVERY")
 
 
 def site_service():
@@ -120,7 +123,7 @@ def store():
     docker("network", "create", name)
     docker("run", "--detach", "--name", name, "--network", name, "--network-alias", "db",
            "--publish", f"127.0.0.1:{port}:5432", "--env", "POSTGRES_USER=sbm", "--env", "POSTGRES_DB=sbm",
-           "--env", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:16")
+           "--env", "POSTGRES_HOST_AUTH_METHOD=trust", POSTGRES)
     try:
         here = f"postgresql://sbm@127.0.0.1:{port}/sbm"
         con = wait_until(lambda: connect(here), "the test database")
@@ -139,7 +142,7 @@ def site(image, store):
     """The image running against the sample record, after Fly's release command. Returns (container name, base URL,
     a member's id)."""
     network, database, member = store
-    settings = ["--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", "MAIL_DELIVERY=console"]
+    settings = ["--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console"]
     release = shlex.split(fly()["deploy"]["release_command"])
     docker("run", "--rm", "--network", network, *settings, image, *release)
     name = f"sbm-site-test-{uuid.uuid4().hex[:8]}"
@@ -168,6 +171,18 @@ def test_no_page_carries_the_development_server(site):
 
 
 @pytest.mark.image
+def test_the_admin_address_is_the_one_given_at_start(site):
+    _, base, _ = site
+    assert answer(base + "/admin")[0] == 404
+    asked = http.client.HTTPConnection(base.removeprefix("http://"), timeout=30)
+    asked.request("GET", "/", headers={"Host": ADMIN_HOST})
+    response = asked.getresponse()
+    assert response.status == 307
+    assert response.getheader("Location") == f"http://{ADMIN_HOST}/admin"
+    asked.close()
+
+
+@pytest.mark.image
 def test_the_site_runs_as_production_and_not_as_root(site):
     name, _, _ = site
     assert docker("exec", name, "printenv", "NODE_ENV").stdout.strip() == "production"
@@ -184,7 +199,7 @@ def test_the_release_command_created_the_readers_tables(site, store):
 
 @pytest.mark.image
 def test_without_a_database_address_the_site_stops_instead_of_serving(image):
-    run = docker("run", "--rm", "--env", "SITE_URL=http://localhost", "--env", "MAIL_DELIVERY=console", image,
+    run = docker("run", "--rm", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console", image,
                  check=False, timeout=60)
     assert run.returncode != 0
     assert "DATABASE_URL" in run.stdout + run.stderr
