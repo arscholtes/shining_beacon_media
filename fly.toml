@@ -4,6 +4,7 @@
 # search path as they connect, which the pooler refuses, and apply the schema under an advisory lock. Fly's page says
 # the direct URL is for "migrations, advisory locks, or LISTEN/NOTIFY":
 # https://docs.fly.io/postgres/client-configuration.md
+# The image opens the store before it starts the scheduler, so the wrong address stops the machine at start.
 # There is no services section, so nothing here is reachable from the internet.
 
 # https://docs.fly.io/reference/configuration#the-app-name

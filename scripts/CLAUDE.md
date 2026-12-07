@@ -9,6 +9,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `build_db.py` | Loads those datasets into the store |
 | `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor`; or past Congresses, `history` |
 | `run_job.py` | Runs one scheduled job by name through `sbm_data/jobs.py`: its lock, its row in `job_run`, its exit status kept. What the `crontab` file calls |
+| `check_store.py` | Opens the store as every job does and exits non-zero when it cannot. The collectors' image runs it before the scheduler starts |
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
 | `crawl_site.py` | The total scan's crawl: fetches our own site from a list of starting paths and writes every page and finding as JSON. Asks only this machine |
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |

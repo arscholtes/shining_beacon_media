@@ -16,6 +16,7 @@ def check(url):
 
 def test_a_store_that_opens_passes_and_holds_the_run_record(con, database_url):
     con.execute("DROP TABLE job_run")
+    con.execute("DELETE FROM schema_applied")
     con.commit()
     run = check(database_url)
     assert run.returncode == 0, run.stderr
