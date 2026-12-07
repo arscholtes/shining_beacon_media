@@ -38,6 +38,13 @@ sign-in link goes to staff only and passkeys are made for that address, so neith
 are in `lib/admin.ts`; the infrastructure links are in `admin-links.json` and hold addresses only, never a key or token.
 The admin reads `public_record` and `editorial` and writes nothing.
 
+## Production image
+
+`Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the
+site cannot run without is added to the image's start command, so a container missing it stops instead of serving.
+`npm run db:migrate:env` migrates the database the environment names; `db:migrate` reads `.env.local`.
+`docs/DEVELOPMENT.md` has the commands.
+
 ## Design
 
 The design canvas is the source of truth for every screen:
