@@ -29,6 +29,13 @@ production build: `npm run broadcast`. The development server adds its badge to 
 error happens, and both would be on air. The pre-flight (`scripts/preflight.py`) fails when the graphics come from the
 development server.
 
+## Production image
+
+`Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the
+site cannot run without is added to the image's start command, so a container missing it stops instead of serving.
+`npm run db:migrate:env` migrates the database the environment names; `db:migrate` reads `.env.local`.
+`docs/DEVELOPMENT.md` has the commands.
+
 ## Design
 
 The design canvas is the source of truth for every screen:

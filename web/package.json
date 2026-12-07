@@ -14,6 +14,7 @@
     "db:test": "bash scripts/db-test.sh",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate",
+    "db:migrate:env": "drizzle-kit migrate",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "typecheck": "tsc --noEmit"

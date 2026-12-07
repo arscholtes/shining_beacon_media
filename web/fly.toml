@@ -1,0 +1,31 @@
+# Fly's settings for the site. Each key is described at https://docs.fly.io/reference/configuration
+# The database address is not here: it carries a credential and lives in `fly secrets`.
+
+# https://docs.fly.io/reference/configuration#the-app-name
+app = "shining-beacon-media"
+# https://docs.fly.io/reference/configuration#primary-region
+primary_region = "iad"
+
+# https://docs.fly.io/reference/configuration#specify-a-dockerfile
+[build]
+  dockerfile = "Dockerfile.production"
+
+# Runs in a temporary machine on the new image before any machine is updated; a non-zero exit stops the deploy.
+# https://docs.fly.io/reference/configuration#run-one-off-commands-before-releasing-a-deployment
+[deploy]
+  release_command = "npm run db:migrate:env"
+
+# https://docs.fly.io/reference/configuration#the-env-variables-section
+[env]
+  MAIL_DELIVERY = "console"
+
+# https://docs.fly.io/reference/configuration#the-http_service-section
+[http_service]
+  internal_port = 3210
+  force_https = true
+
+  [[http_service.checks]]
+    path = "/about"
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"

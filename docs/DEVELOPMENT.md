@@ -122,4 +122,19 @@ running website through the mounted folder.
   `npm run dev` before starting the system.
 - Starting `web` creates an empty `web/.env.local` on the Mac if there is none. It is not
   committed. To run the website on the Mac instead, fill it in from `web/.env.example`.
-- The images are for development. Nothing here is the image that serves the live site.
+- The `collector` and `web` images are for development: the repo is mounted into them.
+
+## The image that serves the live site
+
+`web/Dockerfile.production` copies the website's code in, builds it, and starts the built site as the `node` user.
+It reads `DATABASE_URL`, `SITE_URL` and `MAIL_DELIVERY` when the container starts and stops, naming the setting, when
+one is missing. `web/fly.toml` is Fly's settings for it; a deploy to Fly has not been run.
+
+```bash
+docker compose --profile production up --build site                 # the built site on localhost:3216, against sbm_dev
+docker compose --profile production run --rm site npm run db:migrate:env   # the website's tables, as Fly's release command runs it
+pytest -m image                                                     # builds and runs the image; from the Mac, not inside a container
+```
+
+The build takes about two and a half minutes. Most of that is one step: the build loads every page with a database
+address nothing answers at, and waits for each attempt to give up.

@@ -1,0 +1,21 @@
+# The image that serves the live site: the code copied in and built, settings read when it starts.
+# Fly builds it from fly.toml; `docker compose --profile production up site` runs it on this machine.
+FROM node:26-slim
+
+RUN mkdir /app && chown node:node /app
+USER node
+WORKDIR /app
+
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci
+COPY --chown=node:node . .
+
+# The build loads each page's code, and the database client refuses to load without an address.
+# Nothing answers at this one, and it is set for this step only: no page is rendered ahead of time.
+RUN DATABASE_URL="postgresql://build@127.0.0.1:1/none?connect_timeout=1" npx next build
+
+ENV NODE_ENV=production
+EXPOSE 3210
+
+# A missing setting stops the container here, by name, instead of failing on a reader's first request.
+CMD ["sh", "-c", ": \"${DATABASE_URL:?DATABASE_URL is not set}\" \"${SITE_URL:?SITE_URL is not set}\" \"${MAIL_DELIVERY:?MAIL_DELIVERY is not set}\" && exec npx next start --hostname 0.0.0.0 --port 3210"]

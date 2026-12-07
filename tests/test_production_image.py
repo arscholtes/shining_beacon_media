@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+import psycopg
 import pytest
 import yaml
 
@@ -92,7 +93,7 @@ def wait_until(ready, what, seconds=60):
             found = ready()
             if found:
                 return found
-        except (OSError, subprocess.CalledProcessError):
+        except (OSError, psycopg.OperationalError, subprocess.CalledProcessError):
             pass
         time.sleep(0.5)
     pytest.fail(f"{what} was not ready after {seconds} seconds")
