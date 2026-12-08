@@ -9,8 +9,9 @@ if (!url) {
 
 /**
  * The raw postgres.js connection; scripts call `sql.end()` when they finish.
- * Named prepared statements stay off because a transaction pooler moves each query between server
- * connections, where they fail or return another query's columns.
+ * Postgres cancels any statement past 10 s itself, so a query a page gave up on cannot keep running for hours.
+ * It is sent as a startup parameter, which a transaction pooler refuses: production connects to the database directly.
+ * Named prepared statements stay off so the same code also runs behind such a pooler.
  */
-export const sql = postgres(url, { max: 5, prepare: false });
+export const sql = postgres(url, { max: 5, prepare: false, connection: { statement_timeout: 10_000 } });
 export const db = drizzle(sql, { schema });
