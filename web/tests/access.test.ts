@@ -1,6 +1,6 @@
 // Who may reach the site at all: one shared password in front of everything until the site is opened on purpose.
 import { describe, expect, test } from "vitest";
-import { accessSettings, HEALTH_PATH, mayPass } from "../lib/access.ts";
+import { accessSettings, frontSettings, HEALTH_PATH, mayPass, offFront } from "../lib/access.ts";
 
 const basic = (user: string, password: string) => `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
 const closed = accessSettings({ SITE_ACCESS: "password", SITE_PASSWORD: "correct horse: battery" });
@@ -50,5 +50,43 @@ describe("a request to a site behind the password", () => {
 describe("a request to an open site", () => {
   test.each(["/", "/admin", "/up"])("passes at %s with no password", (path) => {
     expect(mayPass(open, path, null)).toBe(true);
+  });
+});
+
+describe("the site's front setting", () => {
+  test("is off when SITE_FRONT is not set, so the site runs anywhere without Cloudflare", () => {
+    expect(frontSettings({})).toEqual({ cloudflare: false });
+    expect(frontSettings({ SITE_FRONT: "" })).toEqual({ cloudflare: false });
+  });
+
+  test("is on when SITE_FRONT is cloudflare", () => {
+    expect(frontSettings({ SITE_FRONT: "cloudflare" })).toEqual({ cloudflare: true });
+  });
+
+  test.each(["Cloudflare", "cloudflre", "yes", "1"])("fails when SITE_FRONT is %j, so a misspelling never goes unnoticed", (value) => {
+    expect(() => frontSettings({ SITE_FRONT: value })).toThrow("SITE_FRONT");
+  });
+});
+
+describe("a request that did not come through Cloudflare", () => {
+  const front = frontSettings({ SITE_FRONT: "cloudflare" });
+  const site = "https://example.org";
+  const at = (path: string) => new URL(`http://shining-beacon-media.fly.dev${path}`);
+
+  test("is sent to the same page and query on the site's own address", () => {
+    expect(offFront(front, site, at("/floor?week=2026-12-07"), null)).toBe("https://example.org/floor?week=2026-12-07");
+    expect(offFront(front, site, at("/"), null)).toBe("https://example.org/");
+  });
+
+  test("goes on when Cloudflare passed it, which marks every request it forwards with cf-ray", () => {
+    expect(offFront(front, site, at("/floor"), "8f2b6c1d3e4a5b6c-IAD")).toBeNull();
+  });
+
+  test("goes on at the health address, which the host asks from inside its own network", () => {
+    expect(offFront(front, site, at(HEALTH_PATH), null)).toBeNull();
+  });
+
+  test("goes on everywhere when the site is not behind Cloudflare", () => {
+    expect(offFront(frontSettings({}), site, at("/floor"), null)).toBeNull();
   });
 });
