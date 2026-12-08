@@ -1,5 +1,11 @@
 # Shining Beacon Media — civic database
 
+> [!IMPORTANT]
+> **Election night: read [`docs/ELECTION_NIGHT.md`](docs/ELECTION_NIGHT.md) first.**
+> Prod is updated only late at night, and never from noon Eastern on election day until noon
+> the next day. The runbook lists what to scale up, in what order, what each step costs and how
+> to undo it. Nothing in it runs until the site's owner says go.
+
 The data layer behind shiningbeaconmedia.com: every federal, state, territorial and local
 office we cover, the people who hold (and held) them, and the tables the site needs for votes,
 "said vs. voted", executive actions, courts, elections, our own content, and reader alerts.

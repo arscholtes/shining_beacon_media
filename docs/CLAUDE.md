@@ -5,6 +5,7 @@
 | `BUILD_BRIEF.md` | The website: look and rules, route to artboard, shared components, data to gather, build order | A route, component or design rule changes |
 | `DEVELOPMENT.md` | How to run, test and debug the system in Docker and PyCharm | `compose.yaml`, an image file or a run button changes |
 | `COVERAGE.md` | What data is loaded and what comes next, with source and key | A loader lands or a source changes |
+| `ELECTION_NIGHT.md` | When prod may change, and what to scale up on an election night, with commands, costs and undo; linked from the top of the README | A Machine size, a plan, a price or a job changes, and after every election night (its log) |
 | `ai/main.md` | The repo-wide instructions; root `CLAUDE.md` and `AGENTS.md` link to it | A convention changes |
 
 `SCHEMA.md` and `README.md` live at the repo root. The README's row counts and commands
