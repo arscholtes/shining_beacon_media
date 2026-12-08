@@ -68,6 +68,12 @@ describe("signing in with a password", () => {
     expect(await passwordSignIn(READER, GOOD, tx)).not.toBeNull();
   }), 30_000);
 
+  test("counts guesses sent all at once like guesses sent one after another: the eleventh is refused even when it is right", () => inRolledBackTransaction(async (tx) => {
+    await createAccount(READER, GOOD, tx);
+    const burst = [...Array.from({ length: 10 }, () => WRONG), GOOD].map((password) => passwordSignIn(READER, password, tx));
+    expect(await Promise.all(burst)).toEqual(Array.from({ length: 11 }, () => null));
+  }), 30_000);
+
   test("forgets earlier wrong passwords once the right one is given", () => inRolledBackTransaction(async (tx) => {
     await createAccount(READER, GOOD, tx);
     for (let tries = 0; tries < 9; tries++) await passwordSignIn(READER, WRONG, tx);
