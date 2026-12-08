@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS public_record.fetch_log (
 ALTER TABLE public_record.fetch_log
   ADD COLUMN IF NOT EXISTS loaded_from BIGINT REFERENCES public_record.fetch_log(id);  -- the earlier download these same bytes repeat
 CREATE INDEX IF NOT EXISTS ix_fetch_log_url ON public_record.fetch_log(url, id);
+CREATE INDEX IF NOT EXISTS ix_fetch_log_source_latest ON public_record.fetch_log(source_id, requested_at DESC, id DESC);  -- each source's latest fetch
 
 -- One row per run of a scheduled job. A row with no result is a run still going, or one that was killed.
 CREATE TABLE IF NOT EXISTS public_record.job_run (
@@ -214,6 +215,8 @@ ALTER TABLE public_record.bill_action
   ADD COLUMN IF NOT EXISTS source_system TEXT,
   ADD COLUMN IF NOT EXISTS roll_call_url TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_bill_action ON public_record.bill_action(bill_id, action_key);
+CREATE INDEX IF NOT EXISTS ix_bill_action_bill_date ON public_record.bill_action(bill_id, date);  -- a bill's latest action, from the index alone
+CREATE INDEX IF NOT EXISTS ix_bill_action_code ON public_record.bill_action(action_code, source_system, bill_id) INCLUDE (date);  -- the bills at one step: sent to the President, vetoed
 CREATE TABLE IF NOT EXISTS public_record.vote_event (
   id TEXT PRIMARY KEY, body_id TEXT REFERENCES public_record.body(id), bill_id TEXT REFERENCES public_record.bill(id),
   date TEXT, roll_number INTEGER, motion TEXT, question TEXT, result TEXT, threshold TEXT,
@@ -617,4 +620,5 @@ CREATE TABLE IF NOT EXISTS editorial.event (
 CREATE INDEX IF NOT EXISTS ix_event_entity ON editorial.event(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS ix_event_occurred ON editorial.event(occurred_at);                  -- the feed, newest first
 CREATE INDEX IF NOT EXISTS ix_event_type_occurred ON editorial.event(event_type, occurred_at);  -- the feed of one kind, newest first
+CREATE INDEX IF NOT EXISTS ix_event_type_entity_latest ON editorial.event(event_type, entity_type, occurred_at DESC NULLS LAST);  -- the latest roll calls, undated last, with no sort
 
