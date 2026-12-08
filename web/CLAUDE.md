@@ -42,6 +42,16 @@ sign-in link goes to staff only and passkeys are made for that address, so neith
 are in `lib/admin.ts`; the infrastructure links are in `admin-links.json` and hold addresses only, never a key or token.
 The admin reads `public_record` and `editorial` and writes nothing.
 
+## Accounts
+
+A reader makes an account at `/sign-up` with an email and a password and signs in with them; the first-run page then
+offers a passkey. The rules for a password are in `lib/password.ts` (15 to 256 characters, a blocklist compared against
+the whole password, a scrypt hash) and the account functions in `lib/db/accounts.ts`. Nothing proves an address belongs
+to whoever types it, so a staff address never has a password and never signs in with one (`mayUsePassword` in
+`lib/admin.ts`), and sign-up refuses an address that already has an account. Every refused sign-in gets the same
+message. The emailed link is offered on the public site only where it can reach a reader (`linkOffered` in
+`lib/mail.ts`). No mail is sent, so there is no password reset.
+
 ## The password in front of the site
 
 `SITE_ACCESS` is `open` or `password`, and has no default: `lib/access.ts` throws on anything else, so a copy of the

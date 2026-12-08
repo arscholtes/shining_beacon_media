@@ -20,7 +20,7 @@ a { color: var(--accent-soft); }
 blockquote { margin: 0 0 28px; padding-left: 16px; border-left: 2px solid var(--gold); }
 blockquote p { font-style: italic; color: var(--gold); margin: 0 0 8px; }
 label.field { display: block; font-size: 14px; color: var(--muted); margin: 20px 0 8px; }
-input[type="email"], input[type="text"] {
+input[type="email"], input[type="text"], input[type="password"] {
   width: 100%; min-height: 52px; padding: 12px 14px; font: inherit; font-size: 17px; color: var(--text);
   background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px;
 }

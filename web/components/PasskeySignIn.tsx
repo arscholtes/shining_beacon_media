@@ -21,7 +21,7 @@ export function PasskeySignIn() {
       if (result?.refused) setProblem(result.refused);
     } catch (error) {
       // The browser throws NotAllowedError when the reader cancels or has no passkey here; that is not a fault.
-      if (error instanceof Error && error.name === "NotAllowedError") setProblem("No passkey was used. If this device has none for this site, use the emailed link.");
+      if (error instanceof Error && error.name === "NotAllowedError") setProblem("No passkey was used. If this device has none for this site, sign in another way.");
       else throw error;
     } finally {
       setBusy(false);
@@ -30,9 +30,9 @@ export function PasskeySignIn() {
 
   return (
     <>
-      <div className="or">or</div>
       <button type="button" className="wide-button" onClick={signIn} disabled={busy}>Sign in with a passkey</button>
       {problem && <div className="notice error" role="alert"><p>{problem}</p></div>}
+      <div className="or">or</div>
     </>
   );
 }

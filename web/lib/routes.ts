@@ -11,6 +11,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/", "Front page", "built"],
   ["/sign-in", "Sign in", "built"],
   ["/sign-in/confirm", "Confirm sign-in", "built"],
+  ["/sign-up", "Create an account", "built"],
   ["/start", "Get started", "built"],
   ["/you", "For you", "built"],
   // Article I: the legislature

@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
 import { PasskeySignIn } from "../../components/PasskeySignIn.tsx";
+import { MAX_FAILED_SIGN_INS, PAUSE_MINUTES } from "../../lib/db/accounts.ts";
+import { linkOffered } from "../../lib/mail.ts";
 import { onAdminAddress } from "../../lib/site.ts";
 import { viewer } from "../../lib/viewer.ts";
-import { emailLink } from "./actions.ts";
+import { emailLink, signInWithPassword } from "./actions.ts";
 
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string }> }) {
+export default async function SignIn({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; refused?: string }> }) {
   if (await viewer()) redirect("/");
-  const { sent, expired } = await searchParams;
+  const { sent, expired, refused } = await searchParams;
   const admin = await onAdminAddress();
   return (
     <>
@@ -28,14 +30,33 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           {expired && (
             <div className="notice error"><p>That link has been used or has expired. Ask for a new one below.</p></div>
           )}
-          <p>No password. We email you a link that signs you in.</p>
-          <form action={emailLink}>
-            <label className="field" htmlFor="email">Email address</label>
-            <input id="email" name="email" type="email" required autoComplete="email" inputMode="email" />
-            <button className="primary" type="submit">Email me a sign-in link</button>
-          </form>
+          {refused && (
+            <div className="notice error">
+              <p>That email and password were not accepted. After {MAX_FAILED_SIGN_INS} wrong passwords, an address waits {PAUSE_MINUTES} minutes before it can try again.</p>
+            </div>
+          )}
           <PasskeySignIn />
-          {!admin && <p className="small">New here? The same link sets up your account.</p>}
+          {!admin && (
+            <form action={signInWithPassword}>
+              <label className="field" htmlFor="email">Email address</label>
+              <input id="email" name="email" type="email" required autoComplete="username" inputMode="email" />
+              <label className="field" htmlFor="password">Password</label>
+              <input id="password" name="password" type="password" required autoComplete="current-password" />
+              <button className="primary" type="submit">Sign in</button>
+            </form>
+          )}
+          {(admin || linkOffered()) && (
+            <>
+              {!admin && <div className="or">or</div>}
+              <p>We email you a link that signs you in.</p>
+              <form action={emailLink}>
+                <label className="field" htmlFor="link-email">Email address</label>
+                <input id="link-email" name="email" type="email" required autoComplete="email" inputMode="email" />
+                <button className="primary" type="submit">Email me a sign-in link</button>
+              </form>
+            </>
+          )}
+          {!admin && <p className="small">New here? <a href="/sign-up">Create an account</a></p>}
         </>
       )}
       {!admin && <p className="small">We never sell your information. Your address is used only to find your districts.</p>}

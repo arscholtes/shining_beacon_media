@@ -1,5 +1,5 @@
 // The reader schema: everything the site knows about a person who signed up. SCHEMA.md describes each table.
-import { bigint, boolean, customType, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, integer, pgSchema, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const reader = pgSchema("reader");
 
@@ -7,6 +7,9 @@ export const appUser = reader.table("app_user", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  passwordHash: text("password_hash"),
+  failedSignIns: integer("failed_sign_ins").notNull().default(0),
+  signInPausedUntil: timestamp("sign_in_paused_until", { withTimezone: true }),
 });
 
 export const loginLink = reader.table("login_link", {

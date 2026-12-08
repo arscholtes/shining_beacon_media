@@ -1,5 +1,6 @@
-// Who a reader is: sign-in links, sessions, and removing an account. Reading and writing them happens only here.
+// Who a reader is: passwords, sign-in links, sessions, and removing an account. Reading and writing them happens only here.
 import { createHash, randomBytes } from "node:crypto";
+import { hashPassword, passwordMatches } from "../password.ts";
 import { sql } from "./client.ts";
 
 type Sql = typeof sql;
@@ -8,6 +9,8 @@ export type Session = { userId: string; email: string };
 
 export const LINK_MINUTES = 15;
 export const SESSION_DAYS = 30;
+export const MAX_FAILED_SIGN_INS = 10;
+export const PAUSE_MINUTES = 15;
 
 // The reader holds the token and the database holds only its hash, so a copy of these tables signs nobody in.
 const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -37,6 +40,40 @@ export async function redeemLink(token: string, q: Sql = sql): Promise<string | 
     insert into reader.app_user (email) values (${link.email})
     on conflict (email) do update set email = excluded.email returning id`;
   return startSession(user!.id, q);
+}
+
+/**
+ * Makes an account with a password and starts a session for its reader.
+ * @return [Promise<string | null>] the token for this browser to keep, or null when the address already has an account
+ */
+export async function createAccount(email: string, password: string, q: Sql = sql): Promise<string | null> {
+  const [user] = await q<{ id: string }[]>`
+    insert into reader.app_user (email, password_hash) values (${email.trim().toLowerCase()}, ${await hashPassword(password)})
+    on conflict (email) do nothing returning id`;
+  return user ? startSession(user.id, q) : null;
+}
+
+/**
+ * Starts a session for the reader whose password this is. Ten wrong passwords in a row pause the address for 15 minutes.
+ * @return [Promise<string | null>] the token for this browser to keep, or null when the address is unknown, has no
+ *   password, is paused, or the password is wrong. The caller cannot tell which.
+ */
+export async function passwordSignIn(email: string, password: string, q: Sql = sql): Promise<string | null> {
+  const [user] = await q<{ id: string; hash: string }[]>`
+    select id, password_hash as hash from reader.app_user
+    where email = ${email.trim().toLowerCase()} and password_hash is not null
+      and (sign_in_paused_until is null or sign_in_paused_until < now())`;
+  if (!user) return null;
+  if (!(await passwordMatches(password, user.hash))) {
+    await q`update reader.app_user set
+              failed_sign_ins = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS} then 0 else failed_sign_ins + 1 end,
+              sign_in_paused_until = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS}
+                                          then now() + make_interval(mins => ${PAUSE_MINUTES}) else sign_in_paused_until end
+            where id = ${user.id}`;
+    return null;
+  }
+  await q`update reader.app_user set failed_sign_ins = 0, sign_in_paused_until = null where id = ${user.id}`;
+  return startSession(user.id, q);
 }
 
 /** @return [Promise<string>] the token for a browser to keep, for a new session of this reader */

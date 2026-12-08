@@ -67,6 +67,14 @@ export function linkMayBeSent(settings: AdminSettings, host: string | null, emai
 }
 
 /**
+ * @return [boolean] whether an address may have a password. Staff may not: nothing proves who types an address when an
+ *   account is made, so a password on a staff address would open the admin to whoever chose it.
+ */
+export function mayUsePassword(settings: AdminSettings, email: string): boolean {
+  return !isStaff(settings, email);
+}
+
+/**
  * @param entries [unknown[]] the settings file's contents
  * @return [AdminLink[]] the links, checked
  * @throws when a link lacks a part, or its address is not plain https with no sign-in details or query
