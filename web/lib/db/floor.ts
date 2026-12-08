@@ -1,6 +1,7 @@
 // What the floor reads: who holds each seat on a day, a chamber's latest roll call, the House's list for the week, and
 // the bills of a Congress. A bill's step comes from public_record.bill_status.
 import { sql } from "./client.ts";
+import { searchText } from "./search.ts";
 import type { StateSeated } from "../floor.ts";
 
 type Sql = typeof sql;
@@ -72,7 +73,7 @@ export async function weekOnTheFloor(day: string, q: Sql = sql): Promise<FloorWe
  * @return [Promise<TrackedBill[]>] the Congress's bills, most recently acted on first, at most `limit`
  */
 export async function trackedBills({ congress, search, limit }: { congress: number; search: string | null; limit: number }, q: Sql = sql): Promise<TrackedBill[]> {
-  const words = search?.trim() || null;
+  const words = (search && searchText(search)) || null;
   const like = words && `%${words.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   // The page of bills is chosen first and each one's step looked up after: joined whole, the view's grouping runs over every bill.
   return q<TrackedBill[]>`

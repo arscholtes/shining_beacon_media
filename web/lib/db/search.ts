@@ -11,9 +11,17 @@ export type SearchResults = {
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/** How much of what a reader types is searched: matching every bill title costs more the longer the text. */
+const MAX_SEARCH_CHARACTERS = 100;
+
+/** @return [string] the first 100 characters of what a reader typed, without the spaces around them */
+export function searchText(typed: string): string {
+  return [...typed.trim()].slice(0, MAX_SEARCH_CHARACTERS).join("").trim();
+}
+
 /** @return [Promise<SearchResults>] up to `limit` of each kind matching the words; a bill whose number matches comes first */
 export async function search(words: string, limit: number, q: Sql = sql): Promise<SearchResults> {
-  const text = words.trim();
+  const text = searchText(words);
   const like = `%${escapeLike(text)}%`;
   const number = text.toLowerCase().replace(/[^a-z0-9]/g, "");
   const [members, bills, committees] = await Promise.all([

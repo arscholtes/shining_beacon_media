@@ -4,7 +4,7 @@ import { PortraitCredit, PortraitImage } from "../../../components/Portrait.tsx"
 import { Sources } from "../../../components/Sources.tsx";
 import { memberNumbers, memberProfile, type RecordFilter, votingRecord } from "../../../lib/db/member.ts";
 import { flagOf, initials, memberIdFrom, resultText, serviceLine, voteTone } from "../../../lib/member.ts";
-import { committeeHref } from "../../../lib/routes.ts";
+import { committeeHref, pageNumber } from "../../../lib/routes.ts";
 
 const FILTERS: [RecordFilter, string][] = [["all", "All votes"], ["flip", "Said ≠ voted"], ["broke", "Broke with party"]];
 const PAGE_SIZE = 50;
@@ -24,7 +24,7 @@ export default async function MemberPage({ params, searchParams }: {
   const id = memberIdFrom((await params).id);
   const query = await searchParams;
   const filter = FILTERS.find(([f]) => f === query.f)?.[0] ?? "all";
-  const page = Math.max(1, Number(query.page) || 1);
+  const page = pageNumber(query.page);
   const profile = await memberProfile(id);
   if (!profile) notFound();
   const [numbers, record] = await Promise.all([memberNumbers(id), votingRecord(id, { filter, page, limit: PAGE_SIZE })]);

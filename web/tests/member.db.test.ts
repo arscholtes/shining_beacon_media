@@ -129,4 +129,41 @@ describe("a member's voting record", () => {
     expect([first.hasMore, first.rows.map((r) => r.voteId)]).toEqual([true, ["us-119-1-h-3", "us-119-1-h-2"]]);
     expect([second.hasMore, second.rows.map((r) => r.voteId)]).toEqual([false, ["us-119-1-h-1"]]);
   }));
+
+  test("filtered, answers within 2 s for a member with thousands of roll calls, on every page", () => inRolledBackTransaction(async (tx) => {
+    await seedMember(tx);
+    await seedLongRecord(tx);
+    await tx`set local statement_timeout = '2s'`;
+    for (const filter of ["broke", "flip"] as const) {
+      for (const page of [1, 2, 60]) await votingRecord("p-rep", { filter, page, limit: 25 }, tx);
+    }
+    const first = await votingRecord("p-rep", { filter: "broke", page: 1, limit: 25 }, tx);
+    expect([first.hasMore, first.rows[0]!.voteId, first.rows.every((r) => r.brokeWithParty)]).toEqual([true, "us-119-1-h-3100", true]);
+  }), 30_000);
 });
+
+/**
+ * Three thousand more House roll calls, each with sixty members voting their party's way and Rita voting against
+ * the Democrats on every even-numbered one, among sixty thousand older Senate roll calls she had no part in,
+ * with the statistics a load leaves behind.
+ */
+async function seedLongRecord(q: typeof sql): Promise<void> {
+  await q`insert into public_record.person (id, name) select 'p-bulk-' || i, 'Bulk ' || i from generate_series(1, 60) i`;
+  await q`insert into public_record.term (person_id, body_id, office, jurisdiction_id, district, party, start_date, end_date, status)
+          select 'p-bulk-' || i, 'us-house', 'Representative', ${IN + "/cd:5"}, '5',
+                 case when i <= 30 then 'Democrat' else 'Republican' end, '2025-01-03', '2027-01-03', 'current'
+          from generate_series(1, 60) i`;
+  await q`insert into public_record.vote_event (id, body_id, congress, session, date, roll_number, question, source_id)
+          select 'us-119-1-h-' || (100 + n), 'us-house', 119, 1, date '2025-04-01' + n / 10, 100 + n, 'On Passage', 'test-votes'
+          from generate_series(1, 3000) n
+          union all
+          select 'us-100-1-s-' || n, 'us-senate', 100, 1, date '1987-01-06' + n / 20, n, 'On the Motion', 'test-votes'
+          from generate_series(1, 60000) n`;
+  await q`insert into public_record.vote_position (vote_event_id, person_id, option)
+          select 'us-119-1-h-' || (100 + n), 'p-bulk-' || i, case when i <= 30 then 'Yea' else 'Nay' end
+          from generate_series(1, 3000) n, generate_series(1, 60) i
+          union all
+          select 'us-119-1-h-' || (100 + n), 'p-rep', case when n % 2 = 0 then 'Nay' else 'Yea' end from generate_series(1, 3000) n`;
+  await q`refresh materialized view public_record.party_side`;
+  await q`analyze public_record.vote_position, public_record.vote_event, public_record.term, public_record.party_side`;
+}
