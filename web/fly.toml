@@ -22,6 +22,8 @@ primary_region = "iad"
   MAIL_DELIVERY = "console"
   # Everything is behind one shared value until this line says "open". The value itself is the SITE_PASSWORD secret.
   SITE_ACCESS = "password"
+  # Every address the site answers on is proxied by Cloudflare; a request that reaches Fly without passing it is sent through it.
+  SITE_FRONT = "cloudflare"
 
 # https://docs.fly.io/reference/configuration#the-http_service-section
 [http_service]

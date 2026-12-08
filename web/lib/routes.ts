@@ -66,6 +66,15 @@ const MATCHERS = SITE_MAP.map(([pattern, title, status]) => ({
 const pathOf = (href: string) => href.split(/[?#]/)[0]!;
 const entryFor = (href: string) => MATCHERS.find((m) => m.test.test(pathOf(href)));
 
+/** The highest page an address may ask for: past every list the site pages through, and a whole-number OFFSET. */
+const MAX_PAGE = 10_000;
+
+/** @return [number] the page an address's `page` names: a whole number from 1 to 10,000, and 1 when it names none */
+export function pageNumber(raw: string | string[] | undefined): number {
+  const page = Math.trunc(Number(raw));
+  return page >= 1 ? Math.min(page, MAX_PAGE) : 1;
+}
+
 /** @return [boolean] whether an address has a page that works today */
 export function isBuilt(href: string): boolean {
   return entryFor(href)?.status === "built";

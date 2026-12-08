@@ -58,7 +58,10 @@ so running the build again rewrites nothing that has not changed.
 Indexes beyond each natural key serve the lookups the pages and loaders make, each leading with the column
 looked up: a member's votes (`vote_position.person_id`), bills, cosponsorships and committees; a chamber's
 latest votes and a Congress's votes; a Congress's newest bills; the feed newest first, all of it or one
-kind. `tests/test_indexes.py` lists them. Measured on the dev store (Nov. 29, 2026): a 19th-century
+kind, and the latest roll calls with the undated last; a bill's latest action; the bills at one step (sent to the
+President, vetoed); each source's latest fetch. `tests/test_indexes.py` lists them. Measured on the dev store
+(Dec. 8, 2026): the front page's latest roll calls 55 ms to 0.5 ms, vetoes 22 ms to 0.7 ms, source health
+112 ms to 0.2 ms, the bill tracker 128 ms to 89 ms. Measured on the dev store (Nov. 29, 2026): a 19th-century
 member's newest 50 votes went from 4.2 s to 10 ms, a member's participation from 2.3 s to 16 ms.
 A member's votes are read from `ix_vote_position_person_vote` alone, which holds the roll call and the
 answer beside the member (1.2 GB). The table is stored in roll-call order, so reading it visited a page

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
-import { committeeHome, isBuilt, plannedPage, SITE_MAP } from "../lib/routes.ts";
+import { committeeHome, isBuilt, pageNumber, plannedPage, SITE_MAP } from "../lib/routes.ts";
 import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
 
 const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "in-congress-assembled"];
@@ -104,5 +104,14 @@ describe("a committee's breadcrumb", () => {
 
   test("goes nowhere for a committee with no chamber", () => {
     expect(committeeHome(null, null)).toBeNull();
+  });
+});
+
+describe("a page number in an address", () => {
+  test.each([
+    [undefined, 1], ["", 1], ["abc", 1], ["0", 1], ["-3", 1], ["3", 3], ["2.7", 2],
+    ["10000", 10_000], ["10001", 10_000], ["1e20", 10_000], ["Infinity", 10_000],
+  ])("%s is page %s", (raw, page) => {
+    expect(pageNumber(raw)).toBe(page);
   });
 });

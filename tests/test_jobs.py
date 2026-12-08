@@ -51,8 +51,8 @@ def runs(con):
     return con.execute("SELECT job, result, finished_at IS NOT NULL, error FROM job_run ORDER BY id").fetchall()
 
 
-def test_the_schedule_holds_the_six_data_jobs_at_the_times_herald_runs_them():
-    assert scheduled() == HERALD
+def test_the_schedule_holds_the_six_data_jobs_at_the_times_herald_runs_them_but_the_backfill_once_a_night():
+    assert scheduled() == {**HERALD, "history": "10 1 * * *"}
 
 
 def test_the_schedule_says_its_times_are_eastern():

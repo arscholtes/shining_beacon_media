@@ -127,9 +127,12 @@ running website through the mounted folder.
 ## The image that serves the live site
 
 `web/Dockerfile.production` copies the website's code in, builds it, and starts the built site as the `node` user.
-It reads `DATABASE_URL`, `SITE_URL`, `ADMIN_URL`, `MAIL_DELIVERY` and `SITE_ACCESS` when the container starts and stops,
+It reads `DATABASE_URL`, `SITE_URL`, `ADMIN_URL`, `MAIL_DELIVERY`, `SITE_ACCESS` and `SITE_FRONT` when the container starts and stops,
 naming the setting, when one is missing. With `SITE_ACCESS=password` everything it serves asks for the value in
 `SITE_PASSWORD`, except `/up`, which the host's health check asks. `web/fly.toml` is Fly's settings for it.
+On Fly its `DATABASE_URL` is the database's direct address too. The site's connections ask Postgres to cancel any
+statement past 10 s, and the pooled address refuses that setting as each connection opens ("unsupported startup
+parameter: statement_timeout").
 
 ```bash
 docker compose --profile production up --build site                 # the built site on localhost:3216, against sbm_dev
@@ -147,7 +150,7 @@ search_path"), as the first scheduled run did.
 docker compose --profile production up --build jobs      # the six data jobs on their schedule, against sbm_dev
 ```
 
-Starting `jobs` asks the real sources on the real schedule, the hourly history load included, and applies this
+Starting `jobs` asks the real sources on the real schedule, the nightly history load included, and applies this
 checkout's `db/schema.sql` to `sbm_dev`.
 
 The website's build takes about two and a half minutes. Most of that is one step: the build loads every page with a database

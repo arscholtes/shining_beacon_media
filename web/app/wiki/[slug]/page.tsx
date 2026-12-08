@@ -5,6 +5,7 @@ import { congressMembers, congressPage, congressRollCalls, wikiEntry } from "../
 import { congressSlug, paragraphs, readSlug } from "../../../lib/wiki.ts";
 import styles from "../wiki.module.css";
 import { easternToday } from "../../../lib/dates.ts";
+import { pageNumber } from "../../../lib/routes.ts";
 
 const PAGE = 50;
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -13,7 +14,7 @@ const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short",
 export default async function WikiEntryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }) {
   const slug = readSlug((await params).slug);
   if (slug.kind === "entry") return <Entry id={slug.id} />;
-  const page = Math.max(1, Number((await searchParams).page ?? 1) || 1);
+  const page = pageNumber((await searchParams).page);
   return <Congress number={slug.number} page={page} />;
 }
 

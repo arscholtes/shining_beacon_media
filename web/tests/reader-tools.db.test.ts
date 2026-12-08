@@ -42,6 +42,13 @@ describe("search", () => {
     expect((await search("100%", 10, tx)).committees).toEqual([{ id: "c-pct", name: "100% Committee" }]);
     expect((await search("%", 10, tx)).committees.map((c) => c.id)).toEqual(["c-pct"]);
   }));
+
+  test("reads only the first 100 characters of what was typed", () => inRolledBackTransaction(async (tx) => {
+    await seedTools(tx);
+    const name = "Border".repeat(16) + "Bill";
+    await tx`insert into public_record.committee (id, body_id, name) values ('c-long', 'us-house', ${name})`;
+    expect((await search(name + " and then a great deal more", 10, tx)).committees.map((c) => c.id)).toEqual(["c-long"]);
+  }));
 });
 
 describe("a calendar week", () => {

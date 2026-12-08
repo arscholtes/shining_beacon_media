@@ -101,22 +101,27 @@ export async function votingRecord(
   id: string, { filter, page, limit }: { filter: RecordFilter; page: number; limit: number }, q: Sql = sql,
 ): Promise<{ rows: RecordRow[]; hasMore: boolean }> {
   // Their own votes are gathered first, from ix_vote_position_person_vote alone: left to itself, Postgres walks every
-  // roll call from the newest back looking for them, which for a member of the 1840s took 3.3 s. The page is chosen
-  // before the views judge each row, because judging all of a long record (18,558 votes) first took 2.7-4.0 s; a
-  // filter on a judgment still has to judge every vote to know which are on the page.
+  // roll call from the newest back looking for them, which for a member of the 1840s took 3.3 s. A filter on a
+  // judgment then asks the view once, for this member's judged votes as a set, before the page is chosen. Asked a
+  // vote at a time inside the paging, Postgres rescanned the member's whole record for every roll call on file:
+  // page 1 of broke-with-party ran past 4 minutes for a member with 2,931 votes, and now takes 53 ms.
   const rows = await q<RecordRow[]>`
     with theirs as materialized (
       select vote_event_id, person_id, option from public_record.vote_position where person_id = ${id}
     ),
-    chosen as materialized (
+    judged as materialized (
       select vp.vote_event_id, vp.person_id, vp.option
       from theirs vp
-      join public_record.vote_event ve on ve.id = vp.vote_event_id
       where (${filter} = 'all'
-             or (${filter} = 'broke' and exists (select 1 from public_record.party_line_vote plv
-                                                 where plv.vote_event_id = vp.vote_event_id and plv.person_id = vp.person_id and not plv.with_party))
-             or (${filter} = 'flip' and exists (select 1 from editorial.said_not_voted s
-                                                where s.person_id = vp.person_id and s.vote_event_id = vp.vote_event_id)))
+             or (${filter} = 'broke' and vp.vote_event_id in (select plv.vote_event_id from public_record.party_line_vote plv
+                                                             where plv.person_id = ${id} and not plv.with_party))
+             or (${filter} = 'flip' and vp.vote_event_id in (select s.vote_event_id from editorial.said_not_voted s
+                                                            where s.person_id = ${id})))
+    ),
+    chosen as materialized (
+      select vp.vote_event_id, vp.person_id, vp.option
+      from judged vp
+      join public_record.vote_event ve on ve.id = vp.vote_event_id
       order by ve.date desc nulls last, ve.time desc nulls last, ve.roll_number desc nulls last, ve.id desc
       limit ${limit + 1} offset ${(page - 1) * limit}
     )
