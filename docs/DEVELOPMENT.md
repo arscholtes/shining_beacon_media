@@ -150,7 +150,7 @@ search_path"), as the first scheduled run did.
 docker compose --profile production up --build jobs      # the six data jobs on their schedule, against sbm_dev
 ```
 
-Starting `jobs` asks the real sources on the real schedule, the hourly history load included, and applies this
+Starting `jobs` asks the real sources on the real schedule, the nightly history load included, and applies this
 checkout's `db/schema.sql` to `sbm_dev`.
 
 The website's build takes about two and a half minutes. Most of that is one step: the build loads every page with a database

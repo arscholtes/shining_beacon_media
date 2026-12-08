@@ -6,6 +6,7 @@ usage: python3 scripts/collect.py bills [--congress 119]
        python3 scripts/collect.py floor [--today 2026-11-16]
        python3 scripts/collect.py portraits
        python3 scripts/collect.py history [--congress 118 --oldest 1] [--minutes 50] [--status]
+       python3 scripts/collect.py detect    (records every event the store shows; the daily job's last step)
 
 Congress and session default to the ones sitting today; for history, --congress is the newest past Congress to load
 and defaults to the one before."""
@@ -19,7 +20,7 @@ from sbm_data.loaders import commons_portraits, congress_photos, floor, govinfo_
 today = date.today()
 term_year = today.year - (1 if (today.month, today.day) < (1, 3) else 0)   # a Congress convenes on January 3
 ap = argparse.ArgumentParser()
-ap.add_argument("source", choices=["bills", "votes", "floor", "portraits", "history"])
+ap.add_argument("source", choices=["bills", "votes", "floor", "portraits", "history", "detect"])
 sitting = (term_year - 1789) // 2 + 1
 ap.add_argument("--congress", type=int)
 ap.add_argument("--oldest", type=int, default=history.OLDEST, help="history: the oldest Congress to load")
@@ -37,7 +38,10 @@ db.changed.clear()
 if a.source == "history" and a.status:
     print(history.report(history.status(con, a.record, congress, a.oldest)))
     sys.exit(0)
-if a.source == "bills":
+started = time.monotonic()
+if a.source == "detect":
+    result = {}
+elif a.source == "bills":
     result = govinfo_bills.load(con, Path(a.archive), congress)
 elif a.source == "history":
     result = history.run(con, Path(a.archive), congress, a.oldest, time.monotonic() + a.minutes * 60, a.record)
@@ -49,11 +53,19 @@ elif a.only_if_in_session and not con.execute("SELECT 1 FROM chamber_status WHER
     sys.exit(0)
 else:
     result = roll_calls.load(con, Path(a.archive), congress, a.session)
+steps = {"load": time.monotonic() - started}
+started = time.monotonic()
 refreshed = db.refresh_judgments(con, db.changed)
-new_events = events.detect(con)
+steps["refresh"] = time.monotonic() - started
+started = time.monotonic()
+new_events = events.detect(con, None if a.source == "detect" else db.changed)
+steps["detect"] = time.monotonic() - started
+started = time.monotonic()
 new_oddities = editorial.note_oddities(con)
+steps["oddities"] = time.monotonic() - started
 con.commit()
 print(result)
+print("seconds:", ", ".join(f"{step} {spent:.1f}" for step, spent in steps.items()))
 print("refreshed:", refreshed)
 print("new events:", new_events)
 print("new oddities:", new_oddities)
