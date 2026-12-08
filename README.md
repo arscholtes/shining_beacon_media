@@ -74,7 +74,7 @@ python3 scripts/collect.py history --status         # what is held per Congress,
 ```
 The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses, then
 Voteview's files for the roll calls before the chambers' own files name their voters. A
-scheduler runs a slice every hour, with no model involved, until every part is loaded: each
+scheduler runs a slice every hour from 12:10 to 6:10 a.m. Eastern, with no model involved, until every part is loaded: each
 slice starts again from the newest Congress, passes quickly over what is already held (the
 servers answer "unchanged"), and goes on where the last one stopped.
 
@@ -86,7 +86,7 @@ flowchart LR
     S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
     V["Voteview<br/>House 1789–2002, Senate 1789–1988<br/>voters named by ICPSR id<br/>no licence stated; cited"]
   end
-  R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
+  R["collect.py history<br/>one slice an hour, 12:10 to 6:10 a.m.<br/>50 minutes each, newest Congress first<br/>a Congress's bills before its roll calls"]
   F["sbm_data/fetch.py<br/>asks whether each file changed<br/>keeps the raw file, logs the request"]
   L["govinfo_bills, roll_calls, voteview<br/>a Congress's own files first,<br/>then Voteview's"]
   P["congress-legislators<br/>Bioguide, Senate and ICPSR ids for<br/>every member since 1789"]
@@ -233,7 +233,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
-| hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
+| hour from 12:10 to 6:10 a.m., until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Overnight only, because beside it the five-minute floor job takes minutes instead of seconds. Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
 **When a job fails.** A source that refuses a request (403 or 429) or does not answer it ends only its own part of
 the run: the run prints it under `refused`, keeps what it stored, and exits cleanly, and the next run asks again.
