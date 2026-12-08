@@ -59,19 +59,17 @@ export async function createAccount(email: string, password: string, q: Sql = sq
  *   password, is paused, or the password is wrong. The caller cannot tell which.
  */
 export async function passwordSignIn(email: string, password: string, q: Sql = sql): Promise<string | null> {
+  // The try is counted before the password is checked, in one statement, so tries sent at the same moment cannot
+  // each be let through by a count none of them has raised yet.
   const [user] = await q<{ id: string; hash: string }[]>`
-    select id, password_hash as hash from reader.app_user
+    update reader.app_user set
+      failed_sign_ins = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS} then 0 else failed_sign_ins + 1 end,
+      sign_in_paused_until = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS}
+                                  then now() + make_interval(mins => ${PAUSE_MINUTES}) end
     where email = ${email.trim().toLowerCase()} and password_hash is not null
-      and (sign_in_paused_until is null or sign_in_paused_until < now())`;
-  if (!user) return null;
-  if (!(await passwordMatches(password, user.hash))) {
-    await q`update reader.app_user set
-              failed_sign_ins = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS} then 0 else failed_sign_ins + 1 end,
-              sign_in_paused_until = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS}
-                                          then now() + make_interval(mins => ${PAUSE_MINUTES}) else sign_in_paused_until end
-            where id = ${user.id}`;
-    return null;
-  }
+      and (sign_in_paused_until is null or sign_in_paused_until < now())
+    returning id, password_hash as hash`;
+  if (!user || !(await passwordMatches(password, user.hash))) return null;
   await q`update reader.app_user set failed_sign_ins = 0, sign_in_paused_until = null where id = ${user.id}`;
   return startSession(user.id, q);
 }

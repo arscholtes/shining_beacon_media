@@ -52,6 +52,13 @@ to whoever types it, so a staff address never has a password and never signs in 
 message. The emailed link is offered on the public site only where it can reach a reader (`linkOffered` in
 `lib/mail.ts`). No mail is sent, so there is no password reset.
 
+Two things to do by hand until an address can be proved:
+
+- Before adding an address to `ADMIN_STAFF`, delete any account already on it. Its sessions and passkeys were made by
+  whoever registered it, and a session is not tied to the address it was started on.
+- Before turning on real mail, decide what a sign-in link does to an account that has a password nobody proved. Today
+  the link signs its reader into that same account, beside whoever set the password.
+
 ## The password in front of the site
 
 `SITE_ACCESS` is `open` or `password`, and has no default: `lib/access.ts` throws on anything else, so a copy of the
