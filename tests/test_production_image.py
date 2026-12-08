@@ -69,6 +69,10 @@ def test_fly_holds_no_setting_that_belongs_in_its_secrets():
     assert not set(fly().get("env", {})) & {"DATABASE_URL", "SITE_PASSWORD"}
 
 
+def test_fly_serves_the_site_only_to_requests_that_came_through_cloudflare():
+    assert fly()["env"]["SITE_FRONT"] == "cloudflare"
+
+
 def test_fly_starts_the_site_behind_the_password_and_checks_its_health_where_none_is_asked():
     assert fly()["env"]["SITE_ACCESS"] == "password"
     assert [check["path"] for check in fly()["http_service"]["checks"]] == ["/up"]
@@ -90,16 +94,17 @@ def free_port():
         return s.getsockname()[1]
 
 
-def answer(url, password=GATE, host=None):
-    """Returns (status, body, Location header) for one request that follows no redirect. `password=None` sends none."""
+def answer(url, password=GATE, host=None, cf_ray=None):
+    """Returns (status, body, Location header) for one request that follows no redirect. `password=None` sends none;
+    `cf_ray` marks the request as Cloudflare marks each one it forwards."""
     address = urllib.parse.urlsplit(url)
-    headers = {}
+    headers = {"CF-Ray": cf_ray} if cf_ray else {}
     if password is not None:
         headers["Authorization"] = "Basic " + base64.b64encode(f"anyone:{password}".encode()).decode()
     if host:
         headers["Host"] = host
     asked = http.client.HTTPConnection(address.netloc, timeout=30)
-    asked.request("GET", address.path or "/", headers=headers)
+    asked.request("GET", (address.path or "/") + (f"?{address.query}" if address.query else ""), headers=headers)
     response = asked.getresponse()
     found = response.status, response.read().decode(), response.getheader("Location")
     asked.close()
@@ -229,6 +234,34 @@ def test_an_open_site_asks_for_no_password(image, store):
         assert answer(base + "/about", password=None)[0] == 200
     finally:
         docker("rm", "--force", name, check=False)
+
+
+@pytest.mark.image
+def test_a_site_behind_cloudflare_sends_whatever_skipped_it_to_its_own_address_and_logs_who(image, store):
+    network, database, _ = store
+    name, port = f"sbm-site-test-{uuid.uuid4().hex[:8]}", free_port()
+    docker("run", "--detach", "--name", name, "--network", network, "--publish", f"127.0.0.1:{port}:{PORT}",
+           "--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}",
+           "--env", "MAIL_DELIVERY=console", "--env", "SITE_ACCESS=open", "--env", "SITE_FRONT=cloudflare", image)
+    try:
+        base = f"http://127.0.0.1:{port}"
+        wait_until(lambda: answer(base + "/up", password=None)[0] == 200, "the site behind Cloudflare")
+        status, _, location = answer(base + "/floor?week=2026-12-07", password=None)
+        assert (status, location) == (301, "http://localhost/floor?week=2026-12-07")
+        assert answer(base + "/about", password=None, cf_ray="8f2b6c1d3e4a5b6c-IAD")[0] == 200
+        logs = docker("logs", name)
+        assert "off-cloudflare: 127.0.0.1" in logs.stdout + logs.stderr and "/floor" in logs.stdout + logs.stderr
+    finally:
+        docker("rm", "--force", name, check=False)
+
+
+@pytest.mark.image
+def test_a_misspelled_front_setting_stops_the_site_instead_of_serving(image):
+    run = docker("run", "--rm", "--env", "DATABASE_URL=postgresql://nobody@127.0.0.1:1/none", "--env", "SITE_URL=http://localhost",
+                 "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console", "--env", "SITE_ACCESS=open",
+                 "--env", "SITE_FRONT=cloudflre", image, check=False, timeout=60)
+    assert run.returncode != 0
+    assert "SITE_FRONT" in run.stdout + run.stderr
 
 
 @pytest.mark.image
