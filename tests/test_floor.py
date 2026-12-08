@@ -30,8 +30,10 @@ def site(con, web):
 def replace(site, name, source):
     """Publish a new version of a served file, with a later modified time."""
     target = site[0] / name
+    before = target.stat().st_mtime if target.exists() else 0
     target.write_bytes(source if isinstance(source, bytes) else (FLOOR / source).read_bytes())
-    later = time.time() + 5
+    # HTTP dates count whole seconds, so a second version published in the same second would be answered "unchanged".
+    later = max(time.time() + 5, before + 2)
     os.utime(target, (later, later))
 
 
@@ -192,6 +194,31 @@ def test_with_no_gallery_post_for_the_day_nothing_is_loaded_and_senate_gov_decid
 
 
 # senate.gov's file records a sitting only once it is over, so until then the Gallery's log is the only word that the Senate sits.
+def test_a_shorter_copy_of_the_days_post_takes_no_line_away(con, site, tmp_path):
+    gallery(site, 168598, newest_dropped=0)
+    load(con, site, tmp_path, today="2026-12-07")
+    gallery(site, 168598, newest_dropped=9)
+    load(con, site, tmp_path, today="2026-12-07")
+
+    assert len(log_lines(con)) == 14
+
+
+def test_the_gallery_log_is_asked_for_past_the_sites_cache(con, site, tmp_path, monkeypatch):
+    from sbm_data import fetch as fetching
+    from sbm_data.loaders import floor
+
+    asked = []
+
+    def recording(con, source_id, url, archive_dir, **options):
+        asked.append((source_id, options))
+        return fetching.fetch(con, source_id, url, archive_dir, **options)
+
+    monkeypatch.setattr(floor, "fetch", recording)
+    load(con, site, tmp_path, today="2026-12-07")
+
+    assert ("senate-floor-log", {"fresh": True}) in asked
+
+
 def test_the_senate_sits_from_its_first_logged_line_until_a_line_says_it_stands_adjourned(con, site, tmp_path):
     replace(site, "floor_schedule.xml", "floor_schedule-dec3.xml")
     gallery(site, 168598, newest_dropped=9)
