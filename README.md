@@ -86,7 +86,7 @@ flowchart LR
     S["Senate roll calls<br/>101st–118th Congress, 1989–2024<br/>voters named by Senate id"]
     V["Voteview<br/>House 1789–2002, Senate 1789–1988<br/>voters named by ICPSR id<br/>no licence stated; cited"]
   end
-  R["collect.py history<br/>one slice an hour, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
+  R["collect.py history<br/>one slice a night, 50 minutes each<br/>newest Congress first<br/>a Congress's bills before its roll calls"]
   F["sbm_data/fetch.py<br/>asks whether each file changed<br/>keeps the raw file, logs the request"]
   L["govinfo_bills, roll_calls, voteview<br/>a Congress's own files first,<br/>then Voteview's"]
   P["congress-legislators<br/>Bioguide, Senate and ICPSR ids for<br/>every member since 1789"]
@@ -227,13 +227,13 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 
 | Every | Command | Why |
 |---|---|---|
-| day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, then loads the current Congress's bills. The store ends up holding what its sources say that morning |
+| day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, loads the current Congress's bills, then records every event the store shows. The store ends up holding what its sources say that morning. Other runs look for events only in the tables they wrote |
 | 5 minutes | `collect.py floor` | three requests that mostly answer "unchanged" |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
-| hour, until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Remove the job when `--status` shows every part done, or failing for a reason the README explains |
+| night, 1:10 a.m., until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Once a night, because a slice keeps the database busy for most of its 50 minutes, and every page and job waits behind it. Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
 **When a job fails.** A source that refuses a request (403 or 429) or does not answer it ends only its own part of
 the run: the run prints it under `refused`, keeps what it stored, and exits cleanly, and the next run asks again.

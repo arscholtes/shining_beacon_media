@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The morning job: pull the open datasets, rebuild the store, load the current Congress's bills.
+# The morning job: pull the open datasets, rebuild the store, load the current Congress's bills, and record every
+# event the store shows.
 # Every line of output goes to data/logs/daily-<date and time>.log. The scheduler sends whatever this
 # prints, so it prints only what needs a person: a step that failed, or a table the build says lost
 # more than 1% of its rows. It exits non-zero when a step fails.
@@ -30,4 +31,5 @@ else
   run build "$python" scripts/build_db.py
 fi
 run bills "$python" scripts/collect.py bills  # after the build: the bill loader stops on a sponsor it does not know yet
+run detect "$python" scripts/collect.py detect  # the build writes outside a collect run, which looks only where it wrote
 grep '^large removal:' "$log" || true

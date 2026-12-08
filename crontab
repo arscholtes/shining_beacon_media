@@ -8,6 +8,7 @@ CRON_TZ=America/New_York
 */5 * * * * python3 scripts/run_job.py floor
 2-59/5 * * * * python3 scripts/run_job.py votes-sitting
 31 * * * * python3 scripts/run_job.py votes
-10 * * * * python3 scripts/run_job.py history
+# history backfills old Congresses for up to 50 minutes a run: once a night, so the database keeps room for the site.
+10 1 * * * python3 scripts/run_job.py history
 0 5 * * * python3 scripts/run_job.py daily
 0 6 * * 0 python3 scripts/run_job.py portraits

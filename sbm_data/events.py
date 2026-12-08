@@ -13,10 +13,18 @@ DETECTORS = {
 }
 
 
-def detect(con):
-    """Record every event the store now shows that is not yet recorded. Returns {event type: new events}."""
+# The detectors that scan a whole table, and the tables a run must have written for them to find anything new. The
+# others read tables editors also write, outside any collect run, and cost a few milliseconds, so they always run.
+SOURCES = {"bill_introduced": ("bill",), "became_law": ("bill", "bill_action"), "vote_result": ("vote_event",)}
+
+
+def detect(con, changed=None):
+    """Record every event the store now shows that is not yet recorded: all of them, or with `changed` (rows written per
+    table, as db.changed counts them) only those a table written this run could have made. Returns {event type: new events}."""
     found = {}
     for event_type, select in DETECTORS.items():
+        if changed is not None and event_type in SOURCES and not any(changed.get(t) for t in SOURCES[event_type]):
+            continue
         new = con.execute(f"INSERT INTO event (key, event_type, entity_type, entity_id, occurred_at) {select}"
                           " ON CONFLICT (key) DO NOTHING").rowcount
         if new:
