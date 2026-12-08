@@ -29,7 +29,7 @@ def test_a_clean_run_prints_nothing_and_logs_every_step_in_order(tmp_path):
     result, log = daily(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout == "" and result.stderr == ""
-    assert log.index("fetched") < log.index("built") < log.index("collected bills")
+    assert log.index("fetched") < log.index("built") < log.index("collected bills") < log.index("collected detect")
 
 
 def test_a_failing_build_stops_the_run_and_says_which_step(tmp_path):
