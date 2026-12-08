@@ -46,9 +46,9 @@ so running the build again rewrites nothing that has not changed.
 | `vote_position` | vote, person | What each member answered, in the source's word: Yea, Aye, Nay, No, Present, Not Voting, or a candidate's name. Voteview's codes are stored in its own words: Yea, Nay, Present, Not Voting, Paired Yea, Announced Yea, Announced Nay, Paired Nay; totals count the paired and announced as not voting, as the chambers did. | roll_calls, voteview |
 | `vote_listed_voter` | vote, scheme, value | A voter a source lists whom we hold no person for, kept as printed (the source's id, name, party, state and answer), so the vote stays whole and its totals match the source's. No person is made up for them. | roll_calls, voteview |
 | `floor_day` | chamber, time convened | One sitting of the House or Senate: convened, adjourned (empty while sitting), next convening, whether that is pro forma | floor |
-| `floor_action` | chamber, the Clerk's action id | What happened on the House floor today, in the Clerk's words, with the bill when it names one | floor |
+| `floor_action` | chamber, the source's action id | What happened on the floor today. The House's in the Clerk's words, with the bill when it names one. The Senate's from its Press Gallery's floor log (`source_id` `senate-floor-log`): one row per line that opens with a time, in the Gallery's words without the time, numbered from the day's first line (`168598-000`: the post's id, then the line). A line whose time cannot be read exactly ("10;43 a.m.", or no a.m. or p.m.) is kept whole with no `acted_at` and waits in the review queue as a `floor_log_time` note. | floor |
 | `schedule_item` | chamber, the House's item id | A measure the House listed for a week, with when it was added and removed. `gone_from_file` marks a removal the House gave no date for. | floor |
-| `chamber_status` (view) | chamber | In session or not, and when it returns | — |
+| `chamber_status` (view) | chamber | In session or not, and when it returns. The chamber's newest `floor_day` decides, unless the Press Gallery's floor log has timed lines after that day's adjournment: senate.gov records a sitting only once it is over. Then the latest line decides: one saying the Senate stands adjourned, stands in recess, is (now) in recess, has adjourned, adjourned or recessed takes it out at that line's time; any other line means it is sitting, since the first line after the last such one. While the log decides there is no return time, `source_id` is `senate-floor-log`, and `log_at` and `log_said` hold its latest line. Read by the web app. | — |
 | `person_portrait` (view) | person | The one portrait a page shows: the official photo when there is one, otherwise the first Commons image by file name. An image whose source gives no licence is never shown; it waits in the review queue as a `portrait_no_license` note. | — |
 | `executive_action`, `agency_rule`, `nomination` | `id` | Orders, rules, nominations | not yet loaded |
 | `court_coverage` | court, jurisdiction | Which states each federal court covers | federal_structure |
@@ -77,6 +77,11 @@ Known limits:
 - Floor times are Eastern local time as text, as published. The House day file is undocumented
   and could change or vanish. That its end time is empty while the House sits is assumed, not seen.
 - The Senate publishes no weekly schedule file of measures; only its sitting days are loaded.
+- The Senate Press Gallery's floor log is typed by hand during the sitting and lags the floor. On Dec 8, 2026 its lines for
+  10:00, 10:03 and 10:23 a.m. appeared together at 10:23. Its site's cache kept answering one address with the night
+  before's copy for more than 12 minutes after that, so the log is asked for at a new address each time, and a shorter
+  copy never takes a line away. Its paragraphs without a time (the announced schedule) and the lists under a line (a
+  wrap-up's measures) are not loaded.
 - A roll call is fetched once. A correction the House or Senate makes to a vote already loaded
   is not picked up.
 - Passing or failing is never worked out from the totals. `vote_event.result` is the source's field.

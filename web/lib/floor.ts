@@ -7,6 +7,8 @@ export type ChamberStatus = {
   body: string; inSession: boolean;
   /** the source's local time, Eastern, as YYYY-MM-DDTHH:MM:SS */
   convenedAt: string; adjournedAt: string | null; nextConveneAt: string | null; nextIsProForma: boolean | null;
+  /** the Senate Press Gallery's latest line, and its time, while its floor log decides; null otherwise */
+  logAt: string | null; logSaid: string | null;
 };
 
 // The source's times carry no zone and are already Eastern, so they are read and printed as written.
@@ -18,11 +20,13 @@ const time = (stamp: string) => `${TIME.format(asWritten(stamp)).replace(/ /g,
 
 /**
  * @param now [Date] the moment the line is for
- * @return [string] one sentence saying whether a chamber is sitting and when it returns. A return time that has passed is
- *   "due back, not yet confirmed": the sources record a sitting only once it is over, so we cannot say it began.
+ * @return [string] one sentence saying whether a chamber is sitting and when it returns. A chamber the Press Gallery's log
+ *   has taken out is quoted in the Gallery's own words, which carry its return time. A return time that has passed is
+ *   "due back, not yet confirmed": no source has yet said the chamber began sitting.
  */
 export function statusLine(s: ChamberStatus, now: Date = new Date()): string {
   if (s.inSession) return `In session since ${time(s.convenedAt)}, ${day(s.convenedAt)}.`;
+  if (s.logAt && s.logSaid) return `Out since ${time(s.logAt)}: “${s.logSaid}”`;
   if (!s.nextConveneAt) return "Not in session. No return time published.";
   const when = `${day(s.nextConveneAt)} at ${time(s.nextConveneAt)}${s.nextIsProForma ? " (pro forma)" : ""}`;
   return s.nextConveneAt <= easternStamp(now) ? `Due back ${when}; not yet confirmed.` : `Not in session. Returns ${when}.`;

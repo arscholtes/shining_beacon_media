@@ -26,10 +26,10 @@ export type Source = { id: string; name: string; url: string | null };
 export async function chamberStatuses(q: Sql = sql): Promise<Chamber[]> {
   return q<Chamber[]>`
     select s.body_id as body, b.name, s.in_session as "inSession", s.convened_at as "convenedAt", s.adjourned_at as "adjournedAt",
-           s.next_convene_at as "nextConveneAt", s.next_is_pro_forma as "nextIsProForma", d.source_id as "sourceId"
+           s.next_convene_at as "nextConveneAt", s.next_is_pro_forma as "nextIsProForma", s.source_id as "sourceId",
+           s.log_at as "logAt", s.log_said as "logSaid"
     from public_record.chamber_status s
     join public_record.body b on b.id = s.body_id
-    join public_record.floor_day d on d.body_id = s.body_id and d.convened_at = s.convened_at
     order by case s.body_id when 'us-house' then 1 when 'us-senate' then 2 else 3 end, s.body_id`;
 }
 

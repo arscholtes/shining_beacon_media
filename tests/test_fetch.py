@@ -160,3 +160,36 @@ def test_every_request_names_the_project_and_links_its_website(con, source, tmp_
         server.shutdown()
 
     assert _RecordsAgent.agents == ["civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"]
+
+
+class _RecordsPath(__import__("http.server").server.SimpleHTTPRequestHandler):
+    """Serves files and keeps the path and query of every request in `asked`."""
+    asked = []
+
+    def do_GET(self):
+        self.asked.append(self.path)
+        super().do_GET()
+
+
+# A source whose own cache answers an address with a stale copy is asked at an address that cache has never seen.
+def test_a_fresh_fetch_asks_an_address_no_cache_has_seen_and_records_the_one_it_was_given(con, source, tmp_path):
+    import functools, http.server, threading
+
+    from sbm_data.fetch import fetch
+
+    served = tmp_path / "served"
+    served.mkdir()
+    (served / "posts").write_bytes(b'[{"id": 1}]')
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_RecordsPath, directory=str(served)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/posts?per_page=3"
+    try:
+        first = fetch(con, source, url, tmp_path / "archive", fresh=True)
+        second = fetch(con, source, url, tmp_path / "archive", fresh=True)
+    finally:
+        server.shutdown()
+
+    assert len(_RecordsPath.asked) == 2 and len(set(_RecordsPath.asked)) == 2
+    assert all(path.startswith("/posts?per_page=3&") for path in _RecordsPath.asked)
+    assert [row[0] for row in log(con)] == [url, url]
+    assert first.path == second.path and not second.changed

@@ -38,6 +38,11 @@ ODDITIES = {
         jsonb_build_object('what', 'The source gives no licence for this portrait, so no page shows it. It is kept as published.',
                            'person_id', pt.person_id, 'source_id', pt.source_id, 'file', pt.file)
         FROM public_record.portrait pt WHERE pt.license IS NULL""",
+    "floor_log_time": """SELECT 'floor_log_time:' || a.body_id || ':' || a.source_action_id, a.url,
+        (SELECT max(f.id) FROM public_record.fetch_log f WHERE f.source_id = a.source_id AND f.status = 200),
+        jsonb_build_object('what', 'The floor log gives this line a time we cannot read exactly. It is kept as written, with no time, and does not count toward whether the chamber is sitting.',
+                           'body_id', a.body_id, 'source_action_id', a.source_action_id, 'line', a.description)
+        FROM public_record.floor_action a WHERE a.source_id = 'senate-floor-log' AND a.acted_at IS NULL""",
 }
 
 

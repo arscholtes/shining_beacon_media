@@ -22,6 +22,8 @@ are in the root `CLAUDE.md`; these apply to this folder.
   including the ones that fail.
 - It commits the open transaction so the log row survives a later failure. Call it before
   you start writing rows you would want rolled back, not in the middle.
+- `fresh=True` asks at the address with a throwaway value added, for a source whose own cache answers stale copies
+  (the Senate Press Gallery's posts API). The file is still logged and archived under the address given.
 - `redact` strips keys and tokens from anything logged. A new parameter name that carries a
   secret goes into `SECRET`.
 - Every failed request raises `URLError` (an `HTTPError` when the server answered with a

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><CongressSessionDayConvenings Congress="119" FileType="SessionDays" SessionNumber="2">
+    <LegislativeDay LegislativeDayDate="2026-12-02T00:00:00-05:00">
+    <SessionDay>
+      <ConveneDate>2026-12-02T10:00:00-05:00</ConveneDate>
+      <AdjournDate>2026-12-02T19:03:00-05:00</AdjournDate>
+      <AdjournType>Adjourn</AdjournType>
+      <NextConveneDate>2026-12-03T10:00:00-05:00</NextConveneDate>
+      <IsNextConveneProforma>N</IsNextConveneProforma>
+      <LastUpdateDate>2026-12-02T19:03:54-05:00</LastUpdateDate>
+    </SessionDay>
+  </LegislativeDay>
+  <LegislativeDay LegislativeDayDate="2026-12-03T00:00:00-05:00">
+    <SessionDay>
+      <ConveneDate>2026-12-03T10:00:00-05:00</ConveneDate>
+      <AdjournDate>2026-12-03T19:49:00-05:00</AdjournDate>
+      <AdjournType>Adjourn</AdjournType>
+      <NextConveneDate>2026-12-07T15:00:00-05:00</NextConveneDate>
+      <IsNextConveneProforma>N</IsNextConveneProforma>
+      <LastUpdateDate>2026-12-03T19:53:10-05:00</LastUpdateDate>
+    </SessionDay>
+  </LegislativeDay>
+</CongressSessionDayConvenings>
