@@ -12,7 +12,7 @@ HERALD = {
     "floor": "*/5 * * * *",
     "votes-sitting": "2-59/5 * * * *",
     "votes": "31 * * * *",
-    "history": "10 * * * *",
+    "history": "10 0-6 * * *",
     "daily": "0 5 * * *",
     "portraits": "0 6 * * 0",
 }
@@ -57,6 +57,25 @@ def test_the_schedule_holds_the_six_data_jobs_at_the_times_herald_runs_them():
 
 def test_the_schedule_says_its_times_are_eastern():
     assert "CRON_TZ=America/New_York" in SCHEDULE.read_text().splitlines()
+
+
+def hours(field):
+    """Returns the set of hours a cron hour field names: *, an hour, a-b, or a list of those, each with an optional /step."""
+    found = set()
+    for part in field.split(","):
+        span, _, step = part.partition("/")
+        first, last = (0, 23) if span == "*" else (int(span.split("-")[0]), int(span.split("-")[-1]))
+        found |= set(range(first, last + 1, int(step or 1)))
+    return found
+
+
+# Beside the history backfill the five-minute floor job takes minutes instead of seconds, so the backfill runs only at night.
+def test_the_history_backfill_runs_only_overnight_and_is_done_by_seven_eastern():
+    from sbm_data import jobs
+
+    minute, hour = scheduled()["history"].split()[:2]
+    budget = float(jobs.JOBS["history"].command[-1])
+    assert all(h * 60 + int(minute) + budget <= 7 * 60 for h in hours(hour))
 
 
 def test_every_scheduled_job_is_one_the_runner_knows_and_runs_the_command_the_readme_lists():
