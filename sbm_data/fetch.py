@@ -2,6 +2,7 @@
 import hashlib
 import http.client
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import timedelta
@@ -42,16 +43,19 @@ def _log(con, source_id, url, **fields):
     return fetch_id
 
 
-def fetch(con, source_id, url, archive_dir):
+def fetch(con, source_id, url, archive_dir, fresh=False):
     """Download url into the archive unless the server says our copy is current.
 
+    fresh: ask at the address with a value added that no cache has seen, for a source whose own cache answers stale
+    copies. The file is still logged and archived under `url`.
     Commits the open transaction so the fetch_log row survives a later failure.
     Raises urllib.error.HTTPError, or URLError when no answer came, after recording the failure.
     """
     path = _archive_path(archive_dir, source_id, url)
     last = con.execute("SELECT id, last_modified, etag, sha256 FROM fetch_log WHERE url = %s AND status = 200 AND loaded_from IS NULL ORDER BY id DESC LIMIT 1",
                        (redact(url),)).fetchone()
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    asked = f"{url}{'&' if '?' in url else '?'}_={time.time_ns()}" if fresh else url
+    request = urllib.request.Request(asked, headers={"User-Agent": USER_AGENT})
     if last and path.exists():
         if last[1]:
             request.add_header("If-Modified-Since", last[1])

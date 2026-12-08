@@ -292,7 +292,7 @@ CREATE TABLE IF NOT EXISTS public_record.floor_day (        -- one sitting of a 
   source_id TEXT REFERENCES public_record.source(id),
   PRIMARY KEY (body_id, convened_at)
 );
-CREATE TABLE IF NOT EXISTS public_record.floor_action (     -- what happened on the House floor, as the Clerk logs it
+CREATE TABLE IF NOT EXISTS public_record.floor_action (     -- what happened on the floor: the House as the Clerk logs it, the Senate as its Press Gallery does
   body_id TEXT NOT NULL REFERENCES public_record.body(id),
   source_action_id TEXT NOT NULL,
   acted_at TEXT, action_code TEXT, legis_num TEXT, bill_id TEXT REFERENCES public_record.bill(id),
@@ -309,9 +309,39 @@ CREATE TABLE IF NOT EXISTS public_record.schedule_item (    -- a measure the Hou
   source_id TEXT REFERENCES public_record.source(id),
   PRIMARY KEY (body_id, source_item_id)
 );
+-- Whether each chamber is sitting. Its newest floor_day decides, unless the Senate Press Gallery's floor log has timed
+-- lines after that day's adjournment: senate.gov's file records a sitting only once it is over, so until then the log is
+-- the only word that the Senate sits. Then the log's latest line decides. A line saying the Senate stands adjourned, stands
+-- in recess, is (now) in recess, has adjourned, adjourned or recessed takes it out, at that line's time; any other line
+-- means it is sitting, since the first line after the last such one. While the log decides, there is no return time:
+-- the log gives one only in its own words, which log_said carries.
 CREATE OR REPLACE VIEW public_record.chamber_status AS
-SELECT DISTINCT ON (body_id) body_id, adjourned_at IS NULL AS in_session, convened_at, adjourned_at, next_convene_at, next_is_pro_forma
-FROM public_record.floor_day ORDER BY body_id, convened_at DESC;
+WITH recorded AS (
+  SELECT DISTINCT ON (body_id) body_id, adjourned_at IS NULL AS in_session, convened_at, adjourned_at, next_convene_at,
+         next_is_pro_forma, source_id
+  FROM public_record.floor_day ORDER BY body_id, convened_at DESC
+), lines AS (
+  SELECT a.body_id, a.acted_at, a.source_action_id, a.description,
+         a.description ~* '^the senate\M.*\m(stands adjourned|stands in recess|is (now )?in recess|has adjourned|adjourned|recessed)\M' AS out
+  FROM public_record.floor_action a JOIN recorded r ON r.body_id = a.body_id
+  WHERE a.source_id = 'senate-floor-log' AND a.acted_at > r.adjourned_at
+), latest AS (
+  SELECT DISTINCT ON (body_id) body_id, acted_at, description, out FROM lines ORDER BY body_id, acted_at DESC, source_action_id DESC
+), logged AS (
+  SELECT l.body_id, l.acted_at AS log_at, l.description AS log_said, l.out,
+         (SELECT min(s.acted_at) FROM lines s WHERE s.body_id = l.body_id AND s.acted_at > coalesce(
+            (SELECT max(o.acted_at) FROM lines o WHERE o.body_id = l.body_id AND o.out AND o.acted_at < l.acted_at), '')) AS sitting_since
+  FROM latest l
+)
+SELECT r.body_id,
+       CASE WHEN g.body_id IS NULL THEN r.in_session ELSE NOT g.out END AS in_session,
+       CASE WHEN g.body_id IS NULL THEN r.convened_at ELSE g.sitting_since END AS convened_at,
+       CASE WHEN g.body_id IS NULL THEN r.adjourned_at WHEN g.out THEN g.log_at END AS adjourned_at,
+       CASE WHEN g.body_id IS NULL THEN r.next_convene_at END AS next_convene_at,
+       CASE WHEN g.body_id IS NULL THEN r.next_is_pro_forma END AS next_is_pro_forma,
+       CASE WHEN g.body_id IS NULL THEN r.source_id ELSE 'senate-floor-log' END AS source_id,
+       g.log_at, g.log_said
+FROM recorded r LEFT JOIN logged g ON g.body_id = r.body_id;
 
 -- How far a bill has got, worked out from the Library of Congress action codes in its history:
 -- 8000 passed House, 17000 passed Senate, 28000 presented to the President, 36000 and 41000 became law.

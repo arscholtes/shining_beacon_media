@@ -16,6 +16,10 @@
   from 1989 (see the README's History section). A House roll call past 999, which has no XML file,
   is read from its page on the Clerk's site. Roll calls before those, back to 1789, come from
   Voteview's files, voters matched by ICPSR id or Voteview's Bioguide id (no licence stated; cited).
+- **Floor status:** whether the House and the Senate are sitting, and when each returns. The House from the Clerk's
+  day file (live.house.gov, undocumented); the Senate from senate.gov's session days, which record a sitting once it
+  is over, and while it sits from the Senate Periodical Press Gallery's floor log (dailypress.senate.gov, a Senate
+  office's work with no licence notice), typed by hand and some minutes behind the floor.
 - **Territories:** Guam, USVI, American Samoa and CNMI as jurisdictions, their legislatures
   as bodies with seat counts; their delegates to Congress are in. **Their legislators are not
   yet sourced** (no open dataset covers them).
