@@ -45,9 +45,24 @@ describe("floor status", () => {
       ('us-senate', '2026-11-24T15:00:01', null, null, null, 'test-floor')`;
     expect(await chamberStatuses(tx)).toEqual([
       { body: "us-house", name: "U.S. House", inSession: false, convenedAt: "2026-11-24T12:00:00", adjournedAt: "2026-11-24T12:03:26",
-        nextConveneAt: "2026-11-27T12:00:00", nextIsProForma: null, sourceId: "test-floor" },
+        nextConveneAt: "2026-11-27T12:00:00", nextIsProForma: null, sourceId: "test-floor", logAt: null, logSaid: null },
       { body: "us-senate", name: "U.S. Senate", inSession: true, convenedAt: "2026-11-24T15:00:01", adjournedAt: null,
-        nextConveneAt: null, nextIsProForma: null, sourceId: "test-floor" },
+        nextConveneAt: null, nextIsProForma: null, sourceId: "test-floor", logAt: null, logSaid: null },
+    ]);
+  }));
+
+  test("lists a Senate sitting known only from the Press Gallery's floor log, with the log as its source", () => inRolledBackTransaction(async (tx) => {
+    await seedRecord(tx);
+    await tx`insert into public_record.source (id, name, url) values ('senate-floor-log', 'Senate floor log', 'https://www.dailypress.senate.gov/')`;
+    await tx`insert into public_record.floor_day (body_id, convened_at, adjourned_at, next_convene_at, next_is_pro_forma, source_id) values
+      ('us-senate', '2026-12-03T10:00:00', '2026-12-03T19:49:00', '2026-12-07T15:00:00', null, 'test-floor')`;
+    await tx`insert into public_record.floor_action (body_id, source_action_id, acted_at, description, source_id) values
+      ('us-senate', '168598-000', '2026-12-07T15:00:00', 'The Senate is in session and are now in a period of morning business.', 'senate-floor-log'),
+      ('us-senate', '168598-001', '2026-12-07T15:08:00', 'Majority Leader Thune spoke on the NDAA.', 'senate-floor-log')`;
+    expect(await chamberStatuses(tx)).toEqual([
+      { body: "us-senate", name: "U.S. Senate", inSession: true, convenedAt: "2026-12-07T15:00:00", adjournedAt: null,
+        nextConveneAt: null, nextIsProForma: null, sourceId: "senate-floor-log",
+        logAt: "2026-12-07T15:08:00", logSaid: "Majority Leader Thune spoke on the NDAA." },
     ]);
   }));
 

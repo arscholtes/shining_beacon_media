@@ -5,7 +5,7 @@ import { isBuilt } from "../lib/routes.ts";
 
 const house: ChamberStatus = {
   body: "us-house", inSession: false, convenedAt: "2026-11-24T12:00:00", adjournedAt: "2026-11-24T12:03:26",
-  nextConveneAt: "2026-11-27T12:00:00", nextIsProForma: null,
+  nextConveneAt: "2026-11-27T12:00:00", nextIsProForma: null, logAt: null, logSaid: null,
 };
 
 describe("the floor status line", () => {
@@ -26,6 +26,22 @@ describe("the floor status line", () => {
 
   test("does not invent a return time the source has not given", () => {
     expect(statusLine({ ...house, nextConveneAt: null }, before)).toBe("Not in session. No return time published.");
+  });
+
+  test("quotes the Press Gallery's own line when its log has the Senate out before senate.gov's file records it", () => {
+    const recess: ChamberStatus = {
+      body: "us-senate", inSession: false, convenedAt: "2026-11-17T10:00:00", adjournedAt: "2026-11-17T12:00:00",
+      nextConveneAt: null, nextIsProForma: null, logAt: "2026-11-17T12:00:00", logSaid: "The Senate stands in recess until 2:15 p.m.",
+    };
+    expect(statusLine(recess, new Date("2026-11-17T17:30:00Z"))).toBe("Out since 12:00 PM ET: “The Senate stands in recess until 2:15 p.m.”");
+  });
+
+  test("says a Senate sitting known from the log is in session since its first line", () => {
+    const sitting: ChamberStatus = {
+      body: "us-senate", inSession: true, convenedAt: "2026-12-07T15:00:00", adjournedAt: null, nextConveneAt: null, nextIsProForma: null,
+      logAt: "2026-12-07T15:58:00", logSaid: "Senator Wicker spoke on defense spending.",
+    };
+    expect(statusLine(sitting, new Date("2026-12-07T21:00:00Z"))).toBe("In session since 3:00 PM ET, Mon, Dec 7.");
   });
 
   test("never shows a return time that has passed as still to come", () => {
