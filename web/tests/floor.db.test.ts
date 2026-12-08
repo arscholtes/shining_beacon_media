@@ -104,4 +104,10 @@ describe("the bill tracker", () => {
     expect((await trackedBills({ congress: 119, search: "hr 2", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-2"]);
     expect((await trackedBills({ congress: 119, search: "first", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-1"]);
   }));
+
+  test("reads only the first 100 characters of what was typed", () => inRolledBackTransaction(async (tx) => {
+    await seedFloor(tx);
+    const typed = "First Act".padEnd(100, " ") + "and then a great deal more";
+    expect((await trackedBills({ congress: 119, search: typed, limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-1"]);
+  }));
 });
