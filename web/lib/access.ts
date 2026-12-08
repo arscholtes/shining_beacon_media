@@ -45,3 +45,30 @@ export function mayPass(settings: AccessSettings, path: string, authorization: s
   const password = given(authorization);
   return password !== null && timingSafeEqual(digest(password), digest(settings.password));
 }
+
+export type FrontSettings = { cloudflare: boolean };
+
+/**
+ * @param env [Env] the process's settings
+ * @return [FrontSettings] whether the site is served only through Cloudflare (SITE_FRONT=cloudflare) or to anyone (unset)
+ * @throws when SITE_FRONT is set to anything else, so a misspelling stops the site instead of going unnoticed
+ */
+export function frontSettings(env: Env = process.env): FrontSettings {
+  const front = env.SITE_FRONT;
+  if (!front) return { cloudflare: false };
+  if (front === "cloudflare") return { cloudflare: true };
+  throw new Error('SITE_FRONT must be "cloudflare" or unset; see .env.example');
+}
+
+/**
+ * @param site [string] the site's own address, SITE_URL
+ * @param url [URL] the request's address
+ * @param cfRay [string | null] the request's cf-ray header, which Cloudflare puts on every request it forwards
+ * @return [string | null] where to send a request that reached the site without passing Cloudflare, or null when it
+ *   goes on. Such requests skip Cloudflare's bot checks, so they are sent where those checks apply; the health
+ *   address always goes on, since the host asks it from inside its own network.
+ */
+export function offFront(settings: FrontSettings, site: string, url: URL, cfRay: string | null): string | null {
+  if (!settings.cloudflare || cfRay || url.pathname === HEALTH_PATH) return null;
+  return `${site}${url.pathname}${url.search}`;
+}
