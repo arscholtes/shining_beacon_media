@@ -20,25 +20,27 @@ export async function placesOf(divisions: string[], q: Sql = sql): Promise<Place
  * @return [Promise<MemberVote[]>] the `limit` newest roll calls any of them voted on, each with only their positions, as the source recorded them
  */
 export async function memberVotes(people: string[], limit: number, q: Sql = sql): Promise<MemberVote[]> {
+  // The newest roll calls are picked first so positions are gathered for those alone: gathered for every roll call
+  // a long-serving delegation answered (54,581 positions for one Massachusetts district), it took 288-317 ms.
   return q<MemberVote[]>`
-    with theirs as (
-      select vp.vote_event_id,
-             json_agg(json_build_object('personId', p.id, 'name', p.name, 'option', vp.option) order by p.name) as positions
-      from public_record.vote_position vp
-      join public_record.person p on p.id = vp.person_id
-      where vp.person_id = any(${people}::text[])
-      group by vp.vote_event_id
+    with picked as materialized (
+      select v.id from public_record.vote_event v
+      where v.id in (select vp.vote_event_id from public_record.vote_position vp where vp.person_id = any(${people}::text[]))
+      order by v.date desc nulls last, v.time desc nulls last, v.id desc
+      limit ${limit}
     )
     select v.id, b.name as chamber, v.date, v.question, v.result, v.yea, v.nay, v.not_voting as "notVoting",
            case when bl.id is null then null
                 else json_build_object('id', bl.id, 'identifier', bl.identifier, 'title', coalesce(bl.short_title, bl.title)) end as bill,
-           v.url, v.source_id as "sourceId", t.positions
-    from theirs t
-    join public_record.vote_event v on v.id = t.vote_event_id
+           v.url, v.source_id as "sourceId",
+           (select json_agg(json_build_object('personId', p.id, 'name', p.name, 'option', vp.option) order by p.name)
+            from public_record.vote_position vp join public_record.person p on p.id = vp.person_id
+            where vp.vote_event_id = v.id and vp.person_id = any(${people}::text[])) as positions
+    from picked k
+    join public_record.vote_event v on v.id = k.id
     join public_record.body b on b.id = v.body_id
     left join public_record.bill bl on bl.id = v.bill_id
-    order by v.date desc nulls last, v.time desc nulls last, v.id desc
-    limit ${limit}`;
+    order by v.date desc nulls last, v.time desc nulls last, v.id desc`;
 }
 
 /** @return [Promise<BillEntry[]>] the `limit` newest bills these people introduced */

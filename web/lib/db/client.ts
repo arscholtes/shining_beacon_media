@@ -13,5 +13,5 @@ if (!url) {
  * It is sent as a startup parameter, which a transaction pooler refuses: production connects to the database directly.
  * Named prepared statements stay off so the same code also runs behind such a pooler.
  */
-export const sql = postgres(url, { max: 5, prepare: false, connection: { statement_timeout: 10_000 } });
+export const sql = postgres(url, { max: 10, prepare: false, connection: { statement_timeout: 10_000 } });
 export const db = drizzle(sql, { schema });
