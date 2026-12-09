@@ -5,6 +5,7 @@
 export const WRITERS = {
   franklin: "Benjamin Franklin", lincoln: "Abraham Lincoln", wells: "Ida B. Wells", twain: "Mark Twain",
   douglass: "Frederick Douglass", bly: "Nellie Bly",
+  madison: "James Madison", addams: "Jane Addams", muir: "John Muir", whitman: "Walt Whitman",
 } as const;
 export type Writer = keyof typeof WRITERS;
 
