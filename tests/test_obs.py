@@ -31,10 +31,54 @@ def source(collection, name):
     return next(s for s in collection["sources"] if s["name"] == name)
 
 
-def test_the_collection_runs_the_open_then_a_host_and_a_desk_for_each_segment_then_the_end():
+LIGHTHOUSE = {
+    "Offline": "offline",
+    "Before · 1 Lighting up": "light-up",
+    "Before · 2 Out to the desk": "lamp-out",
+    "After · Home": "lamp-home",
+    "Any time · One lap": "lamp-lap",
+    "At the desk · Shows its source": "lamp-source",
+    "At the desk · Shutters": "lamp-hold",
+    "Between scenes · Beam wipe": "beam-wipe",
+}
+
+
+def test_the_collection_runs_the_lighthouse_into_the_desk_then_the_open_a_host_and_a_desk_for_each_segment_and_the_end_then_home():
     order = [s["name"] for s in built()["scene_order"]]
 
-    assert order == ["Open", *[f"{kind} · {segment}" for segment in SEGMENTS for kind in ("Host", "Desk")], "End"]
+    assert order == ["Offline", "Before · 1 Lighting up", "Before · 2 Out to the desk",
+                     "Open", *[f"{kind} · {segment}" for segment in SEGMENTS for kind in ("Host", "Desk")], "End",
+                     "After · Home", "Any time · One lap", "At the desk · Shows its source", "At the desk · Shutters", "Between scenes · Beam wipe"]
+
+
+def test_obs_opens_on_lighting_up():
+    c = built()
+
+    assert c["current_scene"] == c["current_program_scene"] == "Before · 1 Lighting up"
+
+
+def test_each_lighthouse_scene_is_one_4k_browser_source_showing_its_page_at_double_scale():
+    c = built()
+    for name, page in LIGHTHOUSE.items():
+        (item,) = scene(c, name)
+        graphic = source(c, item["name"])
+
+        assert graphic["id"] == "browser_source"
+        assert (graphic["settings"]["width"], graphic["settings"]["height"]) == (3840, 2160)
+        assert graphic["settings"]["url"] == f"{SITE}/broadcast/lighthouse/{page}?scale=2"
+
+
+def test_a_move_plays_from_the_top_each_time_its_scene_is_cut_to_and_offline_runs_on_without_restarting():
+    c = built()
+    restarts = {name: source(c, scene(c, name)[0]["name"])["settings"]["restart_when_active"] for name in LIGHTHOUSE}
+
+    assert restarts == {name: name != "Offline" for name in LIGHTHOUSE}
+
+
+def test_every_move_on_the_canvas_has_a_scene():
+    moves = json.loads((ROOT / "web/lib/lighthouse-moves.json").read_text())["moves"]
+
+    assert {m["id"].replace(".", "-") for m in moves} == set(LIGHTHOUSE.values()) - {"offline"}
 
 
 def test_every_graphic_is_a_4k_browser_source_on_its_scene_page_with_the_episode_the_segment_and_double_scale():
