@@ -1,7 +1,7 @@
 """What Shining Beacon's own people write: proposals awaiting review, approved stated positions, corrections, and notes
 on odd parts of the record for a person to close. Nothing a tool or an agent proposes is published until a named reviewer
 approves it."""
-from datetime import date
+from datetime import date, datetime
 
 from psycopg.types.json import Jsonb
 
@@ -275,7 +275,7 @@ def add_topic_bill(con, topic_id, bill_id, editor):
 def set_topic_date(con, topic_id, key_date, label, source, editor):
     """Give an open topic its one dated fact: the date, what it is, and the link it comes from."""
     _open_topic(con, topic_id, editor, "setting a topic's date")
-    date.fromisoformat(key_date)  # a date that is not a real date stops here
+    key_date = datetime.fromisoformat(key_date).date().isoformat()  # a date that is not a real date stops here
     if not label:
         raise ValueError("a topic's date needs a label saying what it is")
     if not source.startswith(("https://", "http://")):
