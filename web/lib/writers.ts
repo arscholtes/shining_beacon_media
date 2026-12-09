@@ -4,6 +4,7 @@
 /** The writers, by the key a draft names, and the person whose style each writes in. */
 export const WRITERS = {
   franklin: "Benjamin Franklin", lincoln: "Abraham Lincoln", wells: "Ida B. Wells", twain: "Mark Twain",
+  douglass: "Frederick Douglass", bly: "Nellie Bly",
 } as const;
 export type Writer = keyof typeof WRITERS;
 
