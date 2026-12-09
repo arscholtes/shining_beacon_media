@@ -166,3 +166,32 @@ def test_a_rewrite_is_checked_the_same_as_a_first_draft(sheet):
     first = problems(sheet, summary="A vote of 218 to 1 was not enough.")
     rewrite = problems(sheet, summary="A vote of 218 to 1 was not enough.", round=2, notes="The editor asked for a shorter summary.")
     assert rewrite == first != []
+
+
+@pytest.mark.parametrize("quoted", ["‘a made-up triumph’", "'a made-up triumph'", "«a made-up triumph»", "„a made-up triumph“"])
+def test_a_quotation_in_any_kind_of_quote_marks_is_checked(sheet, quoted):
+    found = problems(sheet, body=f"The bill failed. One member called it {quoted}.")
+    assert len(found) == 1 and "a made-up triumph" in found[0]
+
+
+def test_an_apostrophe_is_not_taken_for_a_quote_mark(sheet):
+    assert problems(sheet, body="The bill failed. The House's count stands, and so do the members' answers. It wasn't close.") == []
+
+
+def test_a_district_number_does_not_vouch_for_that_number_elsewhere(sheet):
+    stated = {str(fact["value"]) for fact in sheet["facts"]}
+    place, number = next((person["place"], person["place"].split("-")[1]) for person in sheet["people"]
+                         if person["place"] and "-" in person["place"] and person["place"].split("-")[1] not in stated)
+    assert problems(sheet, body=f"The bill failed. The member from {place} answered the roll.") == []
+    found = problems(sheet, body=f"The bill failed, and {number} members stayed home.")
+    assert len(found) == 1 and number in found[0]
+
+
+def test_a_draft_that_gives_the_opposite_result_fails(sheet):
+    found = problems(sheet, headline="The Example Roads Act passes the House", body="The House voted on H.R. 1, and the bill passed.")
+    assert found and all("Failed" in problem for problem in found)
+
+
+def test_a_number_spelled_with_an_odd_letter_does_not_stop_the_check(sheet):
+    assert isinstance(problems(sheet, body="The bill failed, and ſeven members and fıve more looked on."), list)
+
