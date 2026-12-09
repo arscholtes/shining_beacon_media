@@ -1,0 +1,164 @@
+"""What a writer agent is handed, and the check its draft passes before a person reads it.
+
+A fact sheet is the only source of facts a writer has: rows from the public record, each with the link to its source.
+`check` is plain code and no model. It fails closed: a number, date, name or quotation it cannot find on the sheet is a
+problem, even where a person would see it is harmless, and the writer rewrites."""
+import datetime
+import re
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+UNITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+         "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+TENS = ("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+NUMBER_WORDS = {**{word: n for n, word in enumerate(UNITS)}, **{word: 20 + 10 * n for n, word in enumerate(TENS)},
+                "hundred": 100, "thousand": 1000, "million": 1_000_000}
+# Capitalised words a draft may use without the sheet holding them: the institutions every story is about.
+COMMON_NAMES = {"I", "Congress", "House", "Senate", "Representatives", "Constitution", "America", "American", "Americans",
+                "United", "States", "Capitol", "Washington", "Republic", "Union", *MONTHS, *WEEKDAYS}
+
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+WORD = re.compile(r"[A-Za-z]+(?:[’'][a-z]+)?")
+DATE = re.compile(rf"\b({'|'.join(MONTHS)}) (\d{{1,2}})(?:, (\d{{4}}))?")
+QUOTED = re.compile(r"[“\"]([^”\"]+)[”\"]")
+SENTENCE_END = re.compile(r"(?:[.!?:][”\"’']?[ \t]*|\n\s*|^\s*)$")
+SPELLED = re.compile(rf"\b(?:{'|'.join(NUMBER_WORDS)})(?:(?:[ -]| and )(?:{'|'.join(NUMBER_WORDS)}))*\b", re.IGNORECASE)
+
+
+def written_date(iso):
+    """Returns an ISO date as prose writes it, e.g. 'February 11, 2025'."""
+    day = datetime.date.fromisoformat(iso)
+    return f"{MONTHS[day.month - 1]} {day.day}, {day.year}"
+
+
+def fact_sheet(con, vote_id):
+    """Returns the fact sheet for one roll call: {"story", "facts": [{"id", "label", "value", "source"}], "people":
+    [{"name", "party", "place", "answer"}]}. Values are the source's own words and the record's own totals.
+
+    Raises LookupError for an id the record holds no roll call for."""
+    row = con.execute("""
+        SELECT ve.question, ve.motion, ve.result, ve.yea, ve.nay, ve.present, ve.not_voting, ve.date, ve.threshold, ve.vote_type,
+               ve.roll_number, bd.name, b.identifier, coalesce(b.short_title, b.title), coalesce(ve.url, s.url)
+        FROM vote_event ve
+        LEFT JOIN body bd ON bd.id = ve.body_id
+        LEFT JOIN bill b ON b.id = ve.bill_id
+        LEFT JOIN source s ON s.id = ve.source_id
+        WHERE ve.id = %s""", (vote_id,)).fetchone()
+    if row is None:
+        raise LookupError(f"no roll call {vote_id!r} in the record")
+    (question, motion, result, yea, nay, present, not_voting, date, threshold, vote_type, roll_number, chamber, bill, bill_title,
+     source) = row
+    labelled = [
+        ("question", "The question, in the source's words", question), ("motion", "The motion, in the source's words", motion),
+        ("result", "The result, in the source's word", result), ("yea", "Yeas", yea), ("nay", "Nays", nay),
+        ("present", "Present", present), ("not_voting", "Not voting", not_voting),
+        ("date", "The day of the vote", written_date(date) if date else None), ("weekday", "The weekday of the vote",
+                                                                                 WEEKDAYS[datetime.date.fromisoformat(date).weekday()] if date else None),
+        ("chamber", "The chamber", chamber), ("roll_number", "The chamber's roll call number", roll_number),
+        ("vote_type", "The kind of vote, in the source's words", vote_type), ("threshold", "What was needed", threshold),
+        ("bill", "The bill", bill), ("bill_title", "The bill's title", bill_title),
+    ]
+    people = con.execute("""
+        SELECT p.name, t.party, j.name, vp.option
+        FROM vote_position vp
+        JOIN vote_event ve ON ve.id = vp.vote_event_id
+        JOIN person p ON p.id = vp.person_id
+        LEFT JOIN LATERAL (
+          SELECT t.party, t.jurisdiction_id FROM term t
+          WHERE t.person_id = vp.person_id AND t.body_id = ve.body_id AND t.start_date <= ve.date AND ve.date < t.end_date
+          ORDER BY t.start_date DESC LIMIT 1
+        ) t ON true
+        LEFT JOIN jurisdiction j ON j.id = t.jurisdiction_id
+        WHERE vp.vote_event_id = %s
+        ORDER BY p.name, vp.person_id""", (vote_id,)).fetchall()
+    return {
+        "story": {"kind": "roll_call", "id": vote_id},
+        "facts": [{"id": key, "label": label, "value": value, "source": source} for key, label, value in labelled if value is not None],
+        "people": [{"name": name, "party": party, "place": place, "answer": answer} for name, party, place, answer in people],
+    }
+
+
+def _sheet_text(sheet):
+    """Returns every word and figure the sheet holds, as one text."""
+    facts = [str(fact["value"]) for fact in sheet["facts"]]
+    people = [str(value) for person in sheet["people"] for value in person.values() if value is not None]
+    return "\n".join(facts + people)
+
+
+def _numbers(text):
+    """Returns the numbers a text states in figures, as a set of strings without commas."""
+    return {found.replace(",", "") for found in NUMBER.findall(text)}
+
+
+def _spelled_numbers(text):
+    """Yields (the words, the number they spell) for each number a text writes out, e.g. ("two hundred eighteen", 218)."""
+    for found in SPELLED.finditer(text):
+        total = part = 0
+        for word in re.findall(r"[a-z]+", found.group().lower()):
+            if word == "and":
+                continue
+            value = NUMBER_WORDS[word]
+            if value == 100:
+                part = max(part, 1) * 100
+            elif value > 100:
+                total, part = total + max(part, 1) * value, 0
+            else:
+                part += value
+        yield found.group(), total + part
+
+
+def _capitalised_runs(text):
+    """Yields each run of capitalised words that reads as a name: (the run's words, whether it opens a sentence)."""
+    run, opens, last_end = [], False, 0
+    for found in WORD.finditer(text):
+        word, between = found.group(), text[last_end:found.start()]
+        joined = run and re.fullmatch(r"[ .]{1,2}", between)
+        if word[0].isupper() and (joined or not run):
+            if not run:
+                opens = bool(SENTENCE_END.search(text[:found.start()]))
+            run.append(word)
+        else:
+            if run:
+                yield run, opens
+            run, opens = ([word], bool(SENTENCE_END.search(text[:found.start()]))) if word[0].isupper() else ([], False)
+        last_end = found.end()
+    if run:
+        yield run, opens
+
+
+def check(draft, sheet):
+    """Returns the problems that keep a draft from a person's desk, as sentences; an empty list passes it.
+
+    A draft is {"headline", "summary", "body", "sources": [{"says", "fact"}]}; any other key is ignored, so a rewrite
+    is checked exactly as a first draft is."""
+    if not draft.get("sources"):
+        return ["The draft has no source list."]
+    held = _sheet_text(sheet)
+    fact_ids = {fact["id"] for fact in sheet["facts"]}
+    text = "\n".join(str(draft.get(part, "")) for part in ("headline", "summary", "body"))
+    problems = [f"The source list points at {line.get('fact')!r}, which is not a fact on the sheet."
+                for line in draft["sources"] if line.get("fact") not in fact_ids]
+
+    dates = {(month, day): year for month, day, year in DATE.findall(held)}
+    for month, day, year in DATE.findall(text):
+        if (month, day) not in dates or (year and year != dates[(month, day)]):
+            problems.append(f"The date {month} {day}{', ' + year if year else ''} is not on the fact sheet.")
+
+    held_numbers = _numbers(held)
+    for number in sorted(_numbers(text) - held_numbers):
+        problems.append(f"The number {number} is not on the fact sheet.")
+    for words, number in _spelled_numbers(text):
+        if str(number) not in held_numbers:
+            problems.append(f"The number {words.lower()} is not on the fact sheet.")
+
+    held_words = set(WORD.findall(held))
+    for run, opens in _capitalised_runs(text):
+        # A sentence's first word is capitalised whatever it is, so it alone is never taken for a name.
+        named = run[1:] if opens and run[0] not in held_words else run
+        if any(word not in held_words and word not in COMMON_NAMES for word in named):
+            problems.append(f"The name {' '.join(named)} is not on the fact sheet.")
+
+    for quoted in QUOTED.findall(text):
+        if quoted.strip(" ,.") not in held:
+            problems.append(f"The quotation “{quoted}” is not on the fact sheet.")
+    return list(dict.fromkeys(problems))

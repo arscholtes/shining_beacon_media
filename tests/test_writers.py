@@ -72,8 +72,8 @@ def test_a_number_that_is_not_on_the_sheet_fails_the_draft(sheet):
 
 
 def test_a_number_written_as_a_word_is_checked_like_any_other(sheet):
-    found = problems(sheet, summary="Only seven members answered.")
-    assert len(found) == 1 and "seven" in found[0]
+    found = problems(sheet, summary="Only forty-three members answered.")
+    assert found == ["The number forty-three is not on the fact sheet."]
     assert problems(sheet, summary="One member said yea and one said nay.") == []
 
 
