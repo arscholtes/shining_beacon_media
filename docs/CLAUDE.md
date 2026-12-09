@@ -6,6 +6,7 @@
 | `DEVELOPMENT.md` | How to run, test and debug the system in Docker and PyCharm | `compose.yaml`, an image file or a run button changes |
 | `COVERAGE.md` | What data is loaded and what comes next, with source and key | A loader lands or a source changes |
 | `ELECTION_NIGHT.md` | When prod may change, and what to scale up on an election night, with commands, costs and undo; linked from the top of the README | A Machine size, a plan, a price or a job changes, and after every election night (its log) |
+| `writers/rules.md` | The rules every writer agent shares. Each `.claude/agents/writer-*.md` carries this text word for word, and a test holds them to it | A rule for the writers changes: edit it here, then paste it over the same section in each writer file |
 | `ai/main.md` | The repo-wide instructions; root `CLAUDE.md` and `AGENTS.md` link to it | A convention changes |
 
 `SCHEMA.md` and `README.md` live at the repo root. The README's row counts and commands
