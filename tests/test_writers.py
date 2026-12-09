@@ -55,6 +55,33 @@ def test_the_sheet_names_each_member_and_their_answer_in_the_sources_word(sheet,
     assert set(held.values()) == {"Yea", "Nay"}
 
 
+def test_the_sheet_says_what_the_bill_does_and_where_it_stands_from_the_bills_own_page(people, site, tmp_path):
+    from sbm_data import writers
+
+    load(people, site, tmp_path)
+    people.execute("""UPDATE bill SET summary = '<p><strong>Example Roads Act</strong></p><p>This bill repairs 12 made-up roads &amp; bridges.</p>',
+                      status_text = 'Became Public Law No: 119-999.', law_number = '119-999', url = 'https://example.org/bill/hr1'
+                      WHERE id = 'us-119-hr-1'""")
+    facts = {fact["id"]: fact for fact in writers.fact_sheet(people, VOTE)["facts"]}
+    assert facts["bill_summary"]["value"] == "Example Roads Act This bill repairs 12 made-up roads & bridges."
+    assert (facts["bill_status"]["value"], facts["law_number"]["value"]) == ("Became Public Law No: 119-999.", "119-999")
+    assert {facts[key]["source"] for key in ("bill_summary", "bill_status", "law_number")} == {"https://example.org/bill/hr1"}
+
+
+def test_a_bill_the_record_has_no_summary_for_gets_none_on_the_sheet(sheet):
+    assert not {"bill_summary", "bill_status", "law_number"} & {fact["id"] for fact in sheet["facts"]}
+
+
+def test_the_sheet_counts_the_answers_within_each_party(sheet):
+    from collections import Counter
+
+    counted = Counter((person["answer"], person["party"]) for person in sheet["people"] if person["party"])
+    facts = {fact["id"]: fact["value"] for fact in sheet["facts"]}
+    assert counted
+    for (answer, party), count in counted.items():
+        assert facts[f"count_{answer}_{party}".lower().replace(" ", "_")] == count
+
+
 def test_a_roll_call_the_record_does_not_hold_has_no_fact_sheet(people):
     from sbm_data import writers
 
