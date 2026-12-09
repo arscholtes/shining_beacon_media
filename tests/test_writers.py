@@ -92,6 +92,21 @@ def test_a_member_the_sheet_names_may_be_named(sheet):
     assert problems(sheet, body=f"The bill failed. {name} answered the roll.") == []
 
 
+def test_a_name_that_ends_a_sentence_is_not_joined_to_the_next_sentences_first_word(sheet):
+    assert problems(sheet, body="The House voted on the Example Roads Act. The bill failed.") == []
+
+
+def test_a_name_with_a_middle_initial_is_still_read_as_one_name(sheet):
+    found = problems(sheet, body="The bill failed, and Zebulon Q. Quartermaine was pleased.")
+    assert len(found) == 1 and "Zebulon Q Quartermaine" in found[0]
+
+
+def test_a_party_the_sheet_names_may_be_written_in_the_plural(sheet):
+    party = next(person["party"] for person in sheet["people"] if person["party"])
+    assert problems(sheet, body=f"The bill failed. The {party}s answered the roll.") == []
+    assert len(problems(sheet, body="The bill failed. The Quartermaines answered the roll.")) == 1
+
+
 def test_a_quotation_that_is_not_on_the_sheet_fails_the_draft(sheet):
     found = problems(sheet, body="The bill failed. “We will try again in the spring,” the sponsor said.")
     assert any("We will try again in the spring" in problem for problem in found)
