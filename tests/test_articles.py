@@ -1,0 +1,155 @@
+"""Articles: a writer's draft stored with the fact sheet it rests on, and published by a named editor (sbm_data/editorial.py)."""
+import pytest
+
+from test_roll_calls import load, people, site  # noqa: F401  (fixtures)
+from test_writers import VOTE, draft, sheet  # noqa: F401  (fixture and sample draft)
+
+ARTICLE = f"{VOTE}-made-up-writer"
+
+
+def store(con, sheet, **over):
+    from sbm_data import editorial
+
+    return editorial.store_article(con, draft(**over), sheet)
+
+
+def item(con):
+    return con.execute("SELECT kind, title, dek, published FROM media_item WHERE id = %s", (ARTICLE,)).fetchone()
+
+
+def test_a_stored_draft_is_an_article_with_no_published_date(people, sheet):
+    assert store(people, sheet) == ARTICLE
+
+    assert item(people) == ("article", "The Example Roads Act fails in the House", "A vote of 1 to 1 was not enough.", None)
+    writer, vote, body, edited_by, published_by = people.execute(
+        "SELECT writer, vote_event_id, body, edited_by, published_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone()
+    assert (writer, vote, edited_by, published_by) == ("made-up-writer", VOTE, None, None)
+    assert body == draft()["body"]
+
+
+def test_an_article_keeps_the_writers_draft_and_the_whole_fact_sheet(people, sheet):
+    store(people, sheet)
+
+    kept_draft, kept_sheet = people.execute("SELECT draft, sheet FROM article WHERE media_id = %s", (ARTICLE,)).fetchone()
+    assert kept_draft == draft()
+    assert kept_sheet == sheet
+
+
+def test_a_draft_the_checker_refuses_is_not_stored(people, sheet):
+    from sbm_data import editorial
+
+    with pytest.raises(editorial.Refused) as refused:
+        store(people, sheet, body="The count was 219 to 1, and the bill failed.")
+
+    assert "The number 219 is not on the fact sheet." in refused.value.problems
+    assert item(people) is None
+
+
+def test_a_draft_names_its_writer(people, sheet):
+    with pytest.raises(ValueError, match="writer"):
+        store(people, sheet, writer="")
+
+
+def test_an_article_is_about_its_roll_call_its_bill_and_each_member_it_names(people, sheet):
+    person_id, name = people.execute("""SELECT p.id, p.name FROM vote_position vp JOIN person p ON p.id = vp.person_id
+                                        WHERE vp.vote_event_id = %s ORDER BY p.name LIMIT 1""", (VOTE,)).fetchone()
+    text = draft()["body"] + f" {name} answered."
+    store(people, sheet, body=text)
+
+    links = set(people.execute("SELECT entity_type, entity_id FROM media_link WHERE media_id = %s", (ARTICLE,)).fetchall())
+    assert links == {("vote_event", VOTE), ("bill", "us-119-hr-1"), ("person", person_id)}
+
+
+def test_storing_a_rewrite_replaces_the_draft_and_what_it_is_about(people, sheet):
+    name = people.execute("""SELECT p.name FROM vote_position vp JOIN person p ON p.id = vp.person_id
+                             WHERE vp.vote_event_id = %s ORDER BY p.name LIMIT 1""", (VOTE,)).fetchone()[0]
+    store(people, sheet, body=draft()["body"] + f" {name} answered.")
+    store(people, sheet, headline="The Example Roads Act fails")
+
+    assert item(people)[1] == "The Example Roads Act fails"
+    assert people.execute("SELECT count(*) FROM article").fetchone()[0] == 1
+    assert set(people.execute("SELECT entity_type FROM media_link WHERE media_id = %s", (ARTICLE,)).fetchall()) == {("vote_event",), ("bill",)}
+
+
+def test_publishing_needs_a_named_editor(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    with pytest.raises(ValueError, match="named editor"):
+        editorial.publish_article(people, ARTICLE, "", "2026-12-09")
+
+    assert item(people)[3] is None
+
+
+def test_a_named_editor_publishes_an_article_on_a_date(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    editorial.publish_article(people, ARTICLE, "An Editor", "2026-12-09")
+
+    assert item(people)[3] == "2026-12-09"
+    assert people.execute("SELECT published_by, edited_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == ("An Editor", None)
+
+
+@pytest.mark.parametrize("typed", ["20261209", "2026-12-09T08:00:00"])
+def test_a_published_date_is_stored_as_a_plain_date(people, sheet, typed):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    editorial.publish_article(people, ARTICLE, "An Editor", typed)
+
+    assert item(people)[3] == "2026-12-09"
+
+
+def test_an_article_is_checked_again_at_the_moment_it_is_published(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    people.execute("UPDATE article SET body = body || ' It was the 400th such vote.' WHERE media_id = %s", (ARTICLE,))
+    people.commit()
+
+    with pytest.raises(editorial.Refused) as refused:
+        editorial.publish_article(people, ARTICLE, "An Editor", "2026-12-09")
+
+    assert "The number 400 is not on the fact sheet." in refused.value.problems
+    assert item(people)[3] is None
+
+
+def test_an_edit_is_checked_and_names_its_editor_only_when_the_text_differs(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    editorial.edit_article(people, ARTICLE, "An Editor", **{part: draft()[part] for part in ("headline", "summary", "body")})
+    assert people.execute("SELECT edited_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == (None,)
+
+    editorial.edit_article(people, ARTICLE, "An Editor", headline="The Example Roads Act fails", summary=draft()["summary"], body=draft()["body"])
+    assert people.execute("SELECT edited_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == ("An Editor",)
+    assert item(people)[1] == "The Example Roads Act fails"
+    assert people.execute("SELECT draft FROM article WHERE media_id = %s", (ARTICLE,)).fetchone()[0] == draft()
+
+    with pytest.raises(editorial.Refused):
+        editorial.edit_article(people, ARTICLE, "An Editor", headline="219 votes", summary=draft()["summary"], body=draft()["body"])
+    with pytest.raises(ValueError, match="named editor"):
+        editorial.edit_article(people, ARTICLE, None, headline="The Example Roads Act fails", summary="", body=draft()["body"])
+
+
+def test_a_published_article_is_never_rewritten(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    editorial.publish_article(people, ARTICLE, "An Editor", "2026-12-09")
+
+    for change in (lambda: store(people, sheet, headline="The Example Roads Act fails"),
+                   lambda: editorial.edit_article(people, ARTICLE, "An Editor", headline="The Example Roads Act fails",
+                                                  summary=draft()["summary"], body=draft()["body"]),
+                   lambda: editorial.publish_article(people, ARTICLE, "Another Editor", "2026-12-10")):
+        with pytest.raises(ValueError, match="record a correction instead"):
+            change()
+
+    assert item(people) == ("article", "The Example Roads Act fails in the House", "A vote of 1 to 1 was not enough.", "2026-12-09")
+    assert people.execute("SELECT published_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == ("An Editor",)
+
+
+def test_a_sheet_that_is_not_a_roll_calls_is_refused(people, sheet):
+    with pytest.raises(ValueError, match="roll call"):
+        store(people, {**sheet, "story": {"kind": "race", "id": "in-07"}})
