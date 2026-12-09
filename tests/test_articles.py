@@ -153,3 +153,27 @@ def test_a_published_article_is_never_rewritten(people, sheet):
 def test_a_sheet_that_is_not_a_roll_calls_is_refused(people, sheet):
     with pytest.raises(ValueError, match="roll call"):
         store(people, {**sheet, "story": {"kind": "race", "id": "in-07"}})
+
+
+def test_the_command_stores_a_draft_refuses_a_bad_one_and_publishes_only_under_an_editors_name(people, sheet, database_url, tmp_path):
+    import json, os, subprocess, sys
+    from conftest import ROOT
+
+    run = lambda *args, editor=None: subprocess.run(
+        [sys.executable, "scripts/articles.py", *map(str, args)], cwd=ROOT, capture_output=True, text=True,
+        env={**{k: v for k, v in os.environ.items() if k != "SBM_EDITOR"}, "SBM_DATABASE_URL": database_url,
+             **({"SBM_EDITOR": editor} if editor else {})})
+    good, bad, sheet_file = tmp_path / "good.json", tmp_path / "bad.json", tmp_path / "sheet.json"
+    good.write_text(json.dumps(draft()))
+    bad.write_text(json.dumps(draft(body="The count was 219 to 1, and the bill failed.")))
+    sheet_file.write_text(json.dumps(sheet))
+
+    refused = run("store", bad, sheet_file)
+    assert refused.returncode == 1 and "The number 219 is not on the fact sheet." in refused.stdout
+    stored = run("store", good, sheet_file)
+    assert stored.returncode == 0 and ARTICLE in stored.stdout
+    assert run("publish", ARTICLE, "--date", "2026-12-09").returncode != 0
+    assert "draft" in run("list").stdout
+    assert run("publish", ARTICLE, "--date", "2026-12-09", editor="A. Made-up Editor").returncode == 0
+    listed = run("list").stdout
+    assert "2026-12-09" in listed and "A. Made-up Editor" in listed and "made-up-writer" in listed
