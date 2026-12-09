@@ -1,4 +1,4 @@
-import { FOOTER_COLUMNS } from "../lib/nav.ts";
+import { FOOTER_COLUMNS, SITE_LINE } from "../lib/nav.ts";
 
 /** The site's footer: every section, by column. */
 export function Footer() {
@@ -10,7 +10,7 @@ export function Footer() {
             <span className="wordmark">Shining Beacon</span>
             <span className="motto">MEDIA</span>
           </a>
-          <p className="small">Federal, state and local government, covered from the record. Votes are always blue and orange, never party colors.</p>
+          <p className="small">{SITE_LINE} Votes are always blue and orange, never party colors.</p>
         </div>
         {FOOTER_COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>

@@ -63,3 +63,7 @@ export const BRANCHES: { kicker: string; title: string; links: NavLink[] }[] = [
     { label: "For you", href: "/" }, { label: "Explainers", href: "/explainers" },
   ] },
 ];
+
+export const SITE_NAME = "Shining Beacon Media";
+/** What the site is, in one line: under the footer's wordmark and wherever a link to the site is described. */
+export const SITE_LINE = "Federal, state and local government, covered from the record.";

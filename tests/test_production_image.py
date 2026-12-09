@@ -332,12 +332,14 @@ def test_without_a_database_address_the_site_stops_instead_of_serving(image):
 
 
 @pytest.fixture(scope="module")
-def roll_calls(site):
-    """The addresses of two roll calls the front page links to."""
-    _, base, _ = site
-    found = list(dict.fromkeys(re.findall(r'href="(/votes/[^"/?#]+)"', answer(base + "/")[1])))
-    assert len(found) >= 2, "the front page links to fewer than two roll calls"
-    return found[:2]
+def roll_calls(store, site):
+    """Two made-up roll calls with totals, put in the sample record, which holds none. Returns their addresses. The
+    database's container has the network's name."""
+    docker("exec", store[0], "psql", "--username", "sbm", "--set", "ON_ERROR_STOP=1", "--command",
+           "INSERT INTO public_record.vote_event (id, date, question, result, yea, nay, present, not_voting) VALUES "
+           "('made-up-vote-1', '2026-11-20', 'On a made-up question', 'Passed', 218, 212, 1, 4), "
+           "('made-up-vote-2', '2026-11-21', 'On another made-up question', 'Rejected', 47, 53, 0, 0)")
+    return ["/votes/made-up-vote-1", "/votes/made-up-vote-2"]
 
 
 @pytest.mark.image
@@ -359,6 +361,17 @@ def test_a_roll_calls_picture_is_a_png_the_shape_link_cards_use(site, roll_calls
     status, kind, data = picture(f"{base}{roll_calls[0]}/opengraph-image")
     assert (status, kind) == (200, "image/png")
     assert png_size(data) == (1200, 630)
+
+
+@pytest.mark.image
+def test_a_decided_roll_calls_picture_may_be_kept_for_a_day_by_whoever_fetched_it(site, roll_calls):
+    _, base, _ = site
+    address = urllib.parse.urlsplit(base)
+    asked = http.client.HTTPConnection(address.netloc, timeout=30)
+    asked.request("GET", f"{roll_calls[0]}/opengraph-image", headers={"Authorization": "Basic " + base64.b64encode(f"anyone:{GATE}".encode()).decode()})
+    kept = asked.getresponse().getheader("Cache-Control")
+    asked.close()
+    assert kept == "public, max-age=86400"
 
 
 @pytest.mark.image
