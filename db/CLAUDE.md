@@ -28,8 +28,12 @@ So every statement must be safe to run again:
   plain words how it decides. Change the rule there and nowhere else.
 - A judgment too slow to work out per request is a materialized view (`party_side`), listed in
   `STORED_JUDGMENTS` in `sbm_data/db.py` with the tables it reads. It is dropped and made again
-  whenever this file changes, so its rule is always the one written here, and a load that writes
-  one of those tables refreshes it with `db.refresh_judgments`.
+  only when it is missing or its rule changed: the file keeps a fingerprint of the rule beside it
+  (`'rule:…'`, the view's comment), and `tests/test_schema_apply.py` fails until the fingerprint
+  matches the rule as written. Change the rule, run that test, and paste in the fingerprint it
+  expects; that deploy rebuilds the view and locks its readers while it does. Any other edit to
+  the file leaves the stored view alone. A load that writes one of those tables refreshes it with
+  `db.refresh_judgments`.
 - `reader` holds the least we can: districts and never street addresses, and no record of
   how a reader answered a poll.
 - Name no person in a table, column or comment.
