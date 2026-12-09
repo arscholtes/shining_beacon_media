@@ -29,6 +29,12 @@ production build: `npm run broadcast`. The development server adds its badge to 
 error happens, and both would be on air. The pre-flight (`scripts/preflight.py`) fails when the graphics come from the
 development server.
 
+The lighthouse (`/broadcast/lighthouse/<page>`) is the design canvas's LighthouseMoves board: the tower at rest
+(`offline`) and one page per move in `lib/lighthouse-moves.json`, the canvas's own file. `lib/lighthouse.ts` works out what
+the stage shows at each moment the way the board does, and `LighthouseStage.tsx` is the board's drawing. A page plays its
+move once from when it loads, then holds where the move leaves the lamp. The lower third saying the co-anchor is an AI is
+up whenever the lamp is out of the lantern.
+
 A Desk scene's document is our saved copy of it, never the publisher's page. `/broadcast/yea-or-nay/document` shows it,
 and `/broadcast/saved/[fetchId]` sends the file, but only a download that `editorial.episode_document` puts on air.
 Only PDFs go on air for now.

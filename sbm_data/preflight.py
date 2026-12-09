@@ -76,7 +76,8 @@ def _obs(obs_dir, episode_id, log):
         found.append((FAIL, "OBS collection", f"no '{COLLECTION}' collection: run scripts/obs_setup.py"))
     else:
         collection = json.loads(path.read_text())
-        episodes = sorted({parse_qs(urlsplit(url).query).get("episode", ["?"])[0] for _, url in _local_graphics(collection)})
+        queries = [parse_qs(urlsplit(url).query) for _, url in _local_graphics(collection)]
+        episodes = sorted({q["episode"][0] for q in queries if "episode" in q})
         found.append((PASS, "OBS collection", f"'{COLLECTION}', for {episode_id}") if episodes == [episode_id]
                      else (FAIL, "OBS collection", f"made for {', '.join(episodes)}, not {episode_id}: run scripts/obs_setup.py again"))
     found.append((PASS, "OBS profile", f"'{PROFILE}'") if (Path(obs_dir) / "profiles" / PROFILE / "basic.ini").exists()

@@ -49,6 +49,10 @@ def setup(web, tmp_path):
     for scene in ("open", "desk", "end"):
         (pages / scene).write_text("<div class=broadcast></div>")
     (pages / "host").write_text("<div class=broadcast><span>Pat Example</span><span>HOST</span></div>")
+    lighthouse = served / "broadcast/lighthouse"
+    lighthouse.mkdir()
+    for page in ("offline", "light-up", "lamp-out", "lamp-lap", "lamp-source", "lamp-hold", "lamp-home", "beam-wipe"):
+        (lighthouse / page).write_text("<div class=broadcast></div>")
     (tmp_path / "takes").mkdir()
     return basic, tmp_path / "takes", served
 
@@ -95,6 +99,20 @@ def test_a_graphic_that_does_not_load_fails_naming_its_scene(episode, setup):
 
     status, detail = checks(episode, setup)["Graphics load from the site"]
     assert status == "FAIL" and "Desk graphic · Bill Breakdown" in detail
+
+
+def test_the_lighthouse_scenes_belong_to_no_episode_so_a_collection_made_for_this_one_passes(episode, setup):
+    status, detail = checks(episode, setup)["OBS collection"]
+
+    assert (status, detail) == ("PASS", "'Yea or Nay', for yon-001")
+
+
+def test_a_lighthouse_page_that_does_not_load_fails_naming_it(episode, setup):
+    _, _, served = setup
+    (served / "broadcast/lighthouse/lamp-out").unlink()
+
+    status, detail = checks(episode, setup)["Graphics load from the site"]
+    assert status == "FAIL" and "Lighthouse · lamp-out" in detail
 
 
 def test_a_missing_episode_fails(episode, setup):
