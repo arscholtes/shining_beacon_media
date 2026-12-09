@@ -640,6 +640,17 @@ CREATE TABLE IF NOT EXISTS editorial.episode (
   ticker TEXT,                    -- the host overlay's NOW line
   published_by TEXT               -- the editor who published it
 );
+-- An article's own fields; its headline, summary and published date are its media_item. A draft has no published date.
+CREATE TABLE IF NOT EXISTS editorial.article (
+  media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),
+  writer TEXT NOT NULL,           -- the writer's key, as its agent file names it
+  vote_event_id TEXT NOT NULL REFERENCES public_record.vote_event(id),
+  body TEXT NOT NULL,
+  draft JSONB NOT NULL,           -- the writer's draft as stored: headline, summary, body and source list
+  sheet JSONB NOT NULL,           -- the fact sheet it was written from, whole
+  edited_by TEXT,                 -- the editor whose text differs from the draft
+  published_by TEXT               -- the editor who published it
+);
 -- Every document an episode shows, in the order added within its segment.
 CREATE TABLE IF NOT EXISTS editorial.episode_source (
   media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,
