@@ -1,7 +1,7 @@
 // What a link to a roll call shows when it is posted: the vote's own words and totals, and a seat for every member counted.
 import { describe, expect, test } from "vitest";
 import type { VotePage } from "../lib/db/vote.ts";
-import { pictureKeeping, PREVIEW_SIZE, votePreview } from "../lib/preview.ts";
+import { clip, pictureKeeping, PREVIEW_SIZE, votePreview } from "../lib/preview.ts";
 
 const vote = (over: Partial<VotePage> = {}): VotePage => ({
   id: "made-up-1", chamber: "House", congress: 119, session: 2, rollNumber: 300, date: "2026-12-03", time: null,
@@ -72,3 +72,22 @@ describe("how long a roll call's picture may be kept", () => {
     expect(pictureKeeping(false, "password")).toBe("no-store");
   });
 });
+
+describe("a line too long for the picture", () => {
+  const title = "H.R. 0000 · Making appropriations for made-up construction, the Department of Made-up Affairs, and related agencies";
+
+  test("is shortened at the end of a whole word, never inside one", () => {
+    expect(clip(title, 70)).toBe("H.R. 0000 · Making appropriations for made-up construction, the…");
+    expect(clip(title, 59)).toBe("H.R. 0000 · Making appropriations for made-up construction…");
+  });
+
+  test("is left alone when it fits", () => {
+    expect(clip("On Passage", 70)).toBe("On Passage");
+    expect(clip(title, title.length)).toBe(title);
+  });
+
+  test("is cut where it must be when its first word alone is too long", () => {
+    expect(clip("Supercalifragilisticexpialidocious", 10)).toBe("Supercali…");
+  });
+});
+
