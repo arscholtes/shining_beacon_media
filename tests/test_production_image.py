@@ -1,6 +1,7 @@
 """The image that serves the live site: built from the code, settings read at start, and nothing from development in it.
 
 The tests marked `image` build and run it, so they need Docker and run from the Mac: `pytest -m image`."""
+import html
 import http.client
 import base64
 import re
@@ -110,6 +111,31 @@ def answer(url, password=GATE, host=None, cf_ray=None):
     asked.close()
     return found
 
+
+
+def picture(url, password=GATE):
+    """Returns (status, Content-Type header, the body's bytes) for one request."""
+    address = urllib.parse.urlsplit(url)
+    headers = {"Authorization": "Basic " + base64.b64encode(f"anyone:{password}".encode()).decode()} if password is not None else {}
+    asked = http.client.HTTPConnection(address.netloc, timeout=30)
+    asked.request("GET", address.path + (f"?{address.query}" if address.query else ""), headers=headers)
+    response = asked.getresponse()
+    found = response.status, response.getheader("Content-Type"), response.read()
+    asked.close()
+    return found
+
+
+def png_size(data):
+    """Returns (width, height) from a PNG's header; fails when the bytes are not a PNG."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+    return int.from_bytes(data[16:20]), int.from_bytes(data[20:24])
+
+
+def head_tag(page, name):
+    """Returns the content of the page's <meta> tag with that property or name; fails when the page has none."""
+    found = re.search(rf'<meta (?:property|name)="{re.escape(name)}" content="([^"]*)"', page)
+    assert found, f"the page has no {name} tag"
+    return html.unescape(found.group(1))
 
 
 def wait_until(ready, what, seconds=60):
@@ -303,3 +329,84 @@ def test_without_a_database_address_the_site_stops_instead_of_serving(image):
                  check=False, timeout=60)
     assert run.returncode != 0
     assert "DATABASE_URL" in run.stdout + run.stderr
+
+
+@pytest.fixture(scope="module")
+def roll_calls(site):
+    """The addresses of two roll calls the front page links to."""
+    _, base, _ = site
+    found = list(dict.fromkeys(re.findall(r'href="(/votes/[^"/?#]+)"', answer(base + "/")[1])))
+    assert len(found) >= 2, "the front page links to fewer than two roll calls"
+    return found[:2]
+
+
+@pytest.mark.image
+def test_a_roll_call_names_its_own_title_description_and_picture_on_the_sites_public_address(site, roll_calls):
+    _, base, _ = site
+    page = answer(base + roll_calls[0])[1]
+    front = answer(base + "/")[1]
+    assert head_tag(page, "og:title") != head_tag(front, "og:title")
+    assert re.search(r"Yea \d+, Nay \d+", head_tag(page, "og:description"))
+    assert head_tag(page, "description") == head_tag(page, "og:description")
+    assert head_tag(page, "og:image").startswith(f"http://localhost{roll_calls[0]}/opengraph-image")
+    assert (head_tag(page, "og:image:width"), head_tag(page, "og:image:height")) == ("1200", "630")
+    assert head_tag(page, "twitter:card") == "summary_large_image"
+
+
+@pytest.mark.image
+def test_a_roll_calls_picture_is_a_png_the_shape_link_cards_use(site, roll_calls):
+    _, base, _ = site
+    status, kind, data = picture(f"{base}{roll_calls[0]}/opengraph-image")
+    assert (status, kind) == (200, "image/png")
+    assert png_size(data) == (1200, 630)
+
+
+@pytest.mark.image
+def test_two_roll_calls_have_two_different_pictures(site, roll_calls):
+    _, base, _ = site
+    one, other = (picture(f"{base}{path}/opengraph-image")[2] for path in roll_calls)
+    assert one != other
+
+
+@pytest.mark.image
+def test_a_roll_call_that_does_not_exist_has_no_picture(site):
+    _, base, _ = site
+    assert picture(f"{base}/votes/no-such-roll-call/opengraph-image")[0] == 404
+
+
+@pytest.mark.image
+def test_the_front_page_says_what_the_site_is_and_has_a_picture(site):
+    _, base, _ = site
+    page = answer(base + "/")[1]
+    assert head_tag(page, "og:title") == "Shining Beacon Media"
+    assert head_tag(page, "description") == "Federal, state and local government, covered from the record."
+    address = head_tag(page, "og:image")
+    assert address.startswith("http://localhost/opengraph-image")
+    status, kind, data = picture(base + address.removeprefix("http://localhost"))
+    assert (status, kind) == (200, "image/png")
+    assert png_size(data) == (1200, 630)
+
+
+@pytest.mark.image
+def test_a_page_with_no_picture_of_its_own_shows_the_sites(site):
+    _, base, member = site
+    assert head_tag(answer(f"{base}/members/{member}")[1], "og:image").startswith("http://localhost/opengraph-image")
+
+
+@pytest.mark.image
+def test_the_site_has_an_icon_for_the_browser_tab_and_the_phone_home_screen(site):
+    _, base, _ = site
+    page = answer(base + "/")[1]
+    for rel in ("icon", "apple-touch-icon"):
+        link = re.search(rf'<link rel="{rel}" href="([^"]+)"', page)
+        assert link, f"the page links no {rel}"
+        status, kind, data = picture(base + html.unescape(link.group(1)))
+        assert (status, kind) == (200, "image/png")
+        png_size(data)
+
+
+@pytest.mark.image
+def test_no_picture_is_served_without_the_password(site, roll_calls):
+    _, base, _ = site
+    for path in ("/opengraph-image", f"{roll_calls[0]}/opengraph-image", "/icon", "/apple-icon"):
+        assert picture(base + path, password=None)[0] == 401, f"{path} answered without the password"
