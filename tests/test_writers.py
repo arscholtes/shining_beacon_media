@@ -134,6 +134,11 @@ def test_a_party_the_sheet_names_may_be_written_in_the_plural(sheet):
     assert len(problems(sheet, body="The bill failed. The Quartermaines answered the roll.")) == 1
 
 
+def test_a_name_the_sheet_holds_may_be_written_as_a_possessive(sheet):
+    assert problems(sheet, body="The bill failed. The House's record holds the count, and so does the Senate’s.") == []
+    assert len(problems(sheet, body="The bill failed. It was Quartermaine's doing.")) == 1
+
+
 def test_a_quotation_that_is_not_on_the_sheet_fails_the_draft(sheet):
     found = problems(sheet, body="The bill failed. “We will try again in the spring,” the sponsor said.")
     assert any("We will try again in the spring" in problem for problem in found)
