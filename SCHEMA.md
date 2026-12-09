@@ -123,6 +123,8 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `event_type` | `id` | The kinds of alert the site can send. Read by the web app. |
 | `show` | `id` (`so-ordered`) | Our six shows: name, what each covers, its proposed slot, and its place in the slate. Read by the web app. |
 | `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded with Yea or Nay's six from its show board. Read by the web app's broadcast graphics. |
+| `topic` | `id` (`budget`) | A sustained story we follow, such as a funding fight: its name, the kicker and line shown with it, one dated fact (the date, what it is, and the link it comes from), the editor who opened it, and when it was closed. Read by the web app, which gives each open topic a tab. |
+| `topic_bill` | `topic_id`, `bill_id` | The bills an editor has said belong to a topic, and who added each. Everything a topic's page shows about a bill is read from `public_record`; nothing about the bill is copied here. Read by the web app. |
 | `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
 | `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
@@ -141,6 +143,16 @@ Written through `sbm_data/editorial.py` (`scripts/episodes.py`). Each rule is a 
 5. A key fact names one of the episode's sources, and a segment holds at most three.
 6. A segment's on-air document (`episode_document`) is the first of its sources we hold a saved copy of: the newest
    download of that address that kept a file. A segment none of whose sources is saved shows no document.
+
+### A topic
+
+Written through `sbm_data/editorial.py` (`scripts/topics.py`). Each rule is a test in `tests/test_topics.py`.
+
+1. Which bills belong to a topic is an editor's judgement, so opening a topic, adding a bill, setting its date and
+   closing it each need a named editor.
+2. A topic holds only bills the record holds.
+3. Its dated fact is a real date with a label and the link it comes from, or it is absent.
+4. A closed topic gains no bills and has no tab. Its page stays.
 
 ### When `said_not_voted` shows a row
 
