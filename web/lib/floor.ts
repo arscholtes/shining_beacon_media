@@ -55,8 +55,8 @@ export type Seated = { personId: string; name: string; party: string | null; pla
 export type StateSeated = Seated & { state: string | null; stateName: string | null; admitted: string | null };
 
 // The design's drawing area for the half circle, in its own units.
-const MAP_WIDTH = 960;
-const MAP_HEIGHT = 520;
+export const MAP_WIDTH = 960;
+export const MAP_HEIGHT = 520;
 const RING_ORDER: Ring[] = ["dem", "other", "rep"];
 
 /** @return [{ rows: number; seat: number }] the design's rows and seat size for a chamber of `members` */

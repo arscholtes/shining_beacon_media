@@ -73,6 +73,15 @@ does not carry `SITE_PASSWORD` (the browser's own prompt, HTTP Basic; the user n
 included. `/up` is the one address outside it: it answers "ok" once the database does. It sits in front of sign-in and
 the admin rules and changes neither. Nothing limits guesses, so the value must be long and random.
 
+## Link pictures
+
+A link to the site shows a picture the site draws: `app/opengraph-image.tsx` for every page, and a page's own
+`opengraph-image.tsx` beside it where it has one (roll calls do). `lib/preview.ts` holds the words and numbers,
+`components/PreviewFrame.tsx` the shared ground, `lib/mark.ts` the mark. The drawer lays out with flex only and has one
+typeface until the site's own are added as files. A picture reads as little as it can: a roll call's reads the vote's one
+row and no member's, because crawlers fetch pictures in bulk. With `SITE_ACCESS=password` the pictures are behind the
+password too, so link cards are blank.
+
 ## Production image
 
 `Dockerfile.production` is the image that serves the live site, and `fly.toml` is Fly's settings for it. A setting the

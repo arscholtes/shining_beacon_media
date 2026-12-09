@@ -1,18 +1,30 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { listedVoters, voteMembers, votePage } from "../../../lib/db/vote.ts";
 import { resultText, voteTone } from "../../../lib/member.ts";
+import { cardMetadata, votePreview } from "../../../lib/preview.ts";
 import { answerGroups, rollLabel, statedTotalsText } from "../../../lib/vote.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const NO_PARTY = "No party on record";
+// The page and its link card read the same row, once per request.
+const loadVote = cache((id: string) => votePage(id));
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const vote = await loadVote((await params).id);
+  if (!vote) notFound();
+  const { title, description } = votePreview(vote);
+  return cardMetadata(title, description);
+}
 
 /** A roll call's page, built from the designed vote card, bill page and vote colours: the vote as its source gives it, and
  * every member's answer. There is no artboard for it yet. */
 export default async function VotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const vote = await votePage(id);
+  const vote = await loadVote(id);
   if (!vote) notFound();
   const [members, listed] = await Promise.all([voteMembers(id), listedVoters(id)]);
   const groups = answerGroups(members);
