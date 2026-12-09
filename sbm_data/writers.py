@@ -112,7 +112,8 @@ def _capitalised_runs(text):
     run, opens, last_end = [], False, 0
     for found in WORD.finditer(text):
         word, between = found.group(), text[last_end:found.start()]
-        joined = run and re.fullmatch(r"[ .]{1,2}", between)
+        # A full stop joins two words of a name only after an initial, as in "Neal P. Dunn"; after a word it ends the sentence.
+        joined = run and (between == " " or (between in (".", ". ") and len(run[-1]) == 1))
         if word[0].isupper() and (joined or not run):
             if not run:
                 opens = bool(SENTENCE_END.search(text[:found.start()]))
@@ -151,7 +152,7 @@ def check(draft, sheet):
         if str(number) not in held_numbers:
             problems.append(f"The number {words.lower()} is not on the fact sheet.")
 
-    held_words = set(WORD.findall(held))
+    held_words = set(WORD.findall(held)) | {person["party"] + "s" for person in sheet["people"] if person["party"]}
     for run, opens in _capitalised_runs(text):
         # A sentence's first word is capitalised whatever it is, so it alone is never taken for a name.
         named = run[1:] if opens and run[0] not in held_words else run
