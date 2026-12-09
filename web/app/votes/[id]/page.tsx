@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { ArticlesAbout } from "../../../components/ArticlesAbout.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { listedVoters, voteMembers, votePage } from "../../../lib/db/vote.ts";
@@ -114,6 +115,8 @@ export default async function VotePage({ params }: { params: Promise<{ id: strin
           </div>
         )}
       </section>
+
+      <ArticlesAbout kind="vote_event" id={id} />
 
       <Epigraph cite="U.S. Constitution · Article I, Section 5"
         text="…the Yeas and Nays of the Members of either House on any question shall, at the Desire of one fifth of those Present, be entered on the Journal."

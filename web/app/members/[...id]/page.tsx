@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ArticlesAbout } from "../../../components/ArticlesAbout.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { PortraitCredit, PortraitImage } from "../../../components/Portrait.tsx";
 import { Sources } from "../../../components/Sources.tsx";
@@ -107,10 +108,7 @@ export default async function MemberPage({ params, searchParams }: {
         <p className="small">None on record. A vote is shown here only when all six conditions in our standards hold.</p>
       </section>
 
-      <section aria-labelledby="cov-h" className="member-section">
-        <div className="section-head"><h2 id="cov-h">Our coverage</h2></div>
-        <p className="small">We have not covered {profile.name} yet.</p>
-      </section>
+      <ArticlesAbout kind="person" id={id} none={`We have not covered ${profile.name} yet.`} />
 
       <Epigraph cite="U.S. Constitution · Article I, Section 6"
         text="…for any Speech or Debate in either House, they shall not be questioned in any other Place."

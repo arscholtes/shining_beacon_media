@@ -19,6 +19,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/members/:id*", "Member", "built"],
   ["/bills/:id", "Bill", "built"],
   ["/votes/:id", "Roll call", "built"],
+  ["/articles/:id", "Article", "built"],
   ["/committees/:id", "Committee", "built"],
   // Article II: the White House
   ["/white-house", "White House", "built"],

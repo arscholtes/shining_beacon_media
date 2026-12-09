@@ -27,7 +27,7 @@ async function seedArticles(q: typeof sql): Promise<void> {
     await q`insert into editorial.media_item (id, kind, branch, title, dek, published) values (${id}, 'article', 'legislative', ${headline}, ${summary}, ${published})`;
     await q`insert into editorial.article (media_id, writer, vote_event_id, body, draft, sheet, edited_by, published_by) values
       (${id}, ${writer}, 'us-119-2-h-10', ${"First paragraph.\n\nSecond paragraph."},
-       ${q.json({ writer, headline, summary, body: "First paragraph.\n\nSecond paragraph.", sources: SOURCES })}, ${q.json(SHEET)}, ${editedBy}, ${publishedBy})`;
+       ${JSON.stringify({ writer, headline, summary, body: "First paragraph.\n\nSecond paragraph.", sources: SOURCES })}::jsonb, ${JSON.stringify(SHEET)}::jsonb, ${editedBy}, ${publishedBy})`;
     await q`insert into editorial.media_link (media_id, entity_type, entity_id) values
       (${id}, 'vote_event', 'us-119-2-h-10'), (${id}, 'bill', 'us-119-hr-1'), (${id}, 'person', 'p-rep')`;
   }
