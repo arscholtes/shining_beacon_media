@@ -4,7 +4,9 @@ A fact sheet is the only source of facts a writer has: rows from the public reco
 `check` is plain code and no model. It fails closed: a number, date, name or quotation it cannot find on the sheet is a
 problem, even where a person would see it is harmless, and the writer rewrites."""
 import datetime
+import html
 import re
+from collections import Counter
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -33,12 +35,14 @@ def written_date(iso):
 
 def fact_sheet(con, vote_id):
     """Returns the fact sheet for one roll call: {"story", "facts": [{"id", "label", "value", "source"}], "people":
-    [{"name", "party", "place", "answer"}]}. Values are the source's own words and the record's own totals.
+    [{"name", "party", "place", "answer"}]}. Values are the source's own words and the record's own totals, and the
+    answers counted within each party.
 
     Raises LookupError for an id the record holds no roll call for."""
     row = con.execute("""
         SELECT ve.question, ve.motion, ve.result, ve.yea, ve.nay, ve.present, ve.not_voting, ve.date, ve.threshold, ve.vote_type,
-               ve.roll_number, bd.name, b.identifier, coalesce(b.short_title, b.title), coalesce(ve.url, s.url)
+               ve.roll_number, bd.name, b.identifier, coalesce(b.short_title, b.title), coalesce(ve.url, s.url),
+               b.summary, b.status_text, b.law_number, b.url
         FROM vote_event ve
         LEFT JOIN body bd ON bd.id = ve.body_id
         LEFT JOIN bill b ON b.id = ve.bill_id
@@ -47,7 +51,7 @@ def fact_sheet(con, vote_id):
     if row is None:
         raise LookupError(f"no roll call {vote_id!r} in the record")
     (question, motion, result, yea, nay, present, not_voting, date, threshold, vote_type, roll_number, chamber, bill, bill_title,
-     source) = row
+     source, summary, status, law_number, bill_page) = row
     labelled = [
         ("question", "The question, in the source's words", question), ("motion", "The motion, in the source's words", motion),
         ("result", "The result, in the source's word", result), ("yea", "Yeas", yea), ("nay", "Nays", nay),
@@ -57,6 +61,10 @@ def fact_sheet(con, vote_id):
         ("chamber", "The chamber", chamber), ("roll_number", "The chamber's roll call number", roll_number),
         ("vote_type", "The kind of vote, in the source's words", vote_type), ("threshold", "What was needed", threshold),
         ("bill", "The bill", bill), ("bill_title", "The bill's title", bill_title),
+    ]
+    from_the_bill = [
+        ("bill_summary", "What the bill does, in the latest official summary on its record", _plain(summary) if summary else None),
+        ("bill_status", "Where the bill stands, in its record's words", status), ("law_number", "The public law it became", law_number),
     ]
     people = con.execute("""
         SELECT p.name, t.party, j.name, vp.option
@@ -71,11 +79,20 @@ def fact_sheet(con, vote_id):
         LEFT JOIN jurisdiction j ON j.id = t.jurisdiction_id
         WHERE vp.vote_event_id = %s
         ORDER BY p.name, vp.person_id""", (vote_id,)).fetchall()
+    counted = Counter((answer, party) for _, party, _, answer in people if party)
+    by_party = [(f"count_{answer}_{party}".lower().replace(" ", "_"), f"Members listed as {party} who answered {answer}", count)
+                for (answer, party), count in sorted(counted.items())]
+    facts = [(*fact, source) for fact in labelled + by_party] + [(*fact, bill_page) for fact in from_the_bill]
     return {
         "story": {"kind": "roll_call", "id": vote_id},
-        "facts": [{"id": key, "label": label, "value": value, "source": source} for key, label, value in labelled if value is not None],
+        "facts": [{"id": key, "label": label, "value": value, "source": link} for key, label, value, link in facts if value is not None],
         "people": [{"name": name, "party": party, "place": place, "answer": answer} for name, party, place, answer in people],
     }
+
+
+def _plain(markup):
+    """Returns a summary's text without its tags, as one line."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", markup)).split())
 
 
 def _sheet_text(sheet):

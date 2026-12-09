@@ -6,6 +6,8 @@ You are handed the path of a fact sheet, a JSON file. Read it. It holds `story`,
 
 - Every number, date, name and quotation in the draft is on the fact sheet. Nothing comes from memory, and you have no web.
 - If the sheet does not say what a bill does, the draft does not say it either. A bill's title is a title, not a description of its effect.
+- What a bill does comes only from the `bill_summary` fact. Put it in your own plain words, go no further than it does, and say it is the bill's official summary: it may describe an earlier version than the one voted on.
+- A count within a party comes only from a `count_…` fact.
 - Do not work out new numbers. A margin, a sum, a share or a count of members by party is a number; if it is not on the sheet it is not in the draft.
 - Say what the record shows. Do not guess why anyone voted as they did, or what will happen next.
 - Name a person, a party and a place exactly as the sheet does.
