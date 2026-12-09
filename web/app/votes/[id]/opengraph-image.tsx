@@ -3,13 +3,11 @@ import { notFound } from "next/navigation";
 import { PREVIEW_COLORS, PreviewFrame } from "../../../components/PreviewFrame.tsx";
 import { accessSettings } from "../../../lib/access.ts";
 import { votePage } from "../../../lib/db/vote.ts";
-import { pictureKeeping, PREVIEW_SIZE, votePreview } from "../../../lib/preview.ts";
+import { PREVIEW_SIZE, clip, pictureKeeping, votePreview } from "../../../lib/preview.ts";
 
 export const alt = "The roll call's result and count, with a seat for every member counted";
 export const size = PREVIEW_SIZE;
 export const contentType = "image/png";
-
-const clip = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
 
 /** The picture a link to a roll call shows: the source's result, the record's count, and the chamber by seat. It reads
  * the vote's one row and no member's, so a crawler fetching pictures asks the database for little. */

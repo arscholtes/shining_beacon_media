@@ -70,3 +70,16 @@ export function votePreview(vote: VotePage): VotePreview {
     ...(counted ? chamberSeats(vote.yea!, vote.nay!, (vote.present ?? 0) + (vote.notVoting ?? 0)) : { seats: [], seatSize: 0 }),
   };
 }
+
+/**
+ * @param text [string] a line for a link picture
+ * @param most [number] the most characters the line has room for
+ * @return [string] the text, or as many of its whole words as fit followed by "…"; a first word longer than the room is cut
+ */
+export function clip(text: string, most: number): string {
+  if (text.length <= most) return text;
+  const room = text.slice(0, most - 1);
+  const words = /[\s,;:.]/.test(text[most - 1]) || !room.includes(" ") ? room : room.slice(0, room.lastIndexOf(" "));
+  return `${words.replace(/[\s,;:·-]+$/, "")}…`;
+}
+
