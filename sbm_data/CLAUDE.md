@@ -87,6 +87,11 @@ quits.
 A Desk scene's document is our saved copy, loaded from our own site (`/broadcast/yea-or-nay/document`), never the
 publisher's page. `editorial.episode_document` decides which copy; a segment none of whose documents is saved shows none.
 
+The lighthouse scenes sit around the show in the same collection: Offline, Lighting up and Out to the desk before it, Home
+after it, and the moves used during it, each named for when it is used. OBS opens on Lighting up. Each shows one page of
+`/broadcast/lighthouse/`; a move's page reloads whenever its scene goes live, so it plays from the top. Those pages belong
+to no episode, so the pre-flight leaves them out when it works out which episode the collection was made for.
+
 ## preflight.py
 
 The checks before recording or going live (`scripts/preflight.py`). Each is PASS, FAIL (blocks recording), NOTE (worth

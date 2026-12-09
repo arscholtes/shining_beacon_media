@@ -1,4 +1,4 @@
-"""The Yea or Nay scene collection and the 4K profile for OBS, built from the collection and profile already in OBS and
+"""The Yea or Nay scene collection, with the lighthouse scenes around the show, and the 4K profile for OBS, built from the collection and profile already in OBS and
 written beside them, never over them. OBS reads a collection from <its folder>/scenes/<name>.json and a profile from
 <its folder>/profiles/<name>/basic.ini."""
 import configparser
@@ -22,14 +22,21 @@ ALIGN_TOP_LEFT, SCALE_INSIDE = 5, 2  # OBS's codes: top (4) plus left (1); scale
 CAMERA = "macos-avcapture-fast"  # the source id of a Mac camera in this OBS
 BROWSER_CSS = "body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }"  # OBS's own default
 DOCUMENT_CSS = BROWSER_CSS + " html { zoom: 2; }"  # a document page laid out at 1280 wide and drawn twice as sharp
+# The lighthouse scenes and the page each shows, named for when the operator uses them: these before the show,
+LIGHTHOUSE_BEFORE = [("Offline", "offline"), ("Before · 1 Lighting up", "light-up"), ("Before · 2 Out to the desk", "lamp-out")]
+# and these after it or during it, where the lamp has to be for each.
+LIGHTHOUSE_AFTER = [("After · Home", "lamp-home"), ("Any time · One lap", "lamp-lap"), ("At the desk · Shows its source", "lamp-source"),
+                    ("At the desk · Shutters", "lamp-hold"), ("Between scenes · Beam wipe", "beam-wipe")]
+OPENS_ON = "Before · 1 Lighting up"  # the scene OBS shows when it opens
 
 
-def _browser(like, name, url, width=WIDTH, height=HEIGHT, css=BROWSER_CSS):
-    """Returns a browser source, its common fields taken from an existing source."""
+def _browser(like, name, url, width=WIDTH, height=HEIGHT, css=BROWSER_CSS, restart=False):
+    """Returns a browser source, its common fields taken from an existing source. restart: OBS reloads its page each time
+    its scene goes live."""
     source = copy.deepcopy(like)
     source.update(name=name, uuid=str(uuid.uuid4()), id="browser_source", versioned_id="browser_source", hotkeys={}, private_settings={},
                   settings={"url": url, "width": width, "height": height, "fps": 30, "fps_custom": False, "css": css,
-                            "reroute_audio": False, "shutdown": False, "restart_when_active": False})
+                            "reroute_audio": False, "shutdown": False, "restart_when_active": restart})
     return source
 
 
@@ -47,7 +54,8 @@ def _item(like, source, item_id, pos=(0, 0), bounds=(WIDTH, HEIGHT), crop=(0, 0)
 
 
 def collection(template, episode_id, segments, documents, site):
-    """Returns the Yea or Nay collection for an episode: the open, a host and a desk scene for each segment, then the end.
+    """Returns the Yea or Nay collection for an episode: the lighthouse up to the desk, the open, a host and a desk scene
+    for each segment and the end, then the lighthouse's moves for after and during the show. OBS opens on Lighting up.
 
     template: an existing collection, whose camera, microphone and field layout are kept. documents: segment -> the address
     of the document its desk shows. site: where the broadcast pages are served, e.g. http://localhost:3213.
@@ -69,6 +77,12 @@ def collection(template, episode_id, segments, documents, site):
         sources.append(scene)
         order.append(name)
 
+    def lighthouse(scenes):
+        for name, page in scenes:
+            sources.append(_browser(camera, f"Lighthouse · {page}", f"{site}/broadcast/lighthouse/{page}?scale=2", restart=page != "offline"))
+            add_scene(name, [(sources[-1],)])
+
+    lighthouse(LIGHTHOUSE_BEFORE)
     add_scene("Open", [(graphic("Open graphic", "open"),)])
     for segment in segments:
         add_scene(f"Host · {segment}", [(camera,), (graphic(f"Host graphic · {segment}", "host", segment=segment),)])
@@ -79,10 +93,11 @@ def collection(template, episode_id, segments, documents, site):
         layers.append((camera, *CAMERA_BOX, (CAMERA_CROP, CAMERA_CROP)))
         add_scene(f"Desk · {segment}", layers)
     add_scene("End", [(graphic("End graphic", "end"),)])
+    lighthouse(LIGHTHOUSE_AFTER)
 
     built = copy.deepcopy(template)
-    built.update(name=COLLECTION, sources=sources, scene_order=[{"name": n} for n in order], current_scene=order[0],
-                 current_program_scene=order[0], resolution={"x": WIDTH, "y": HEIGHT}, groups=[], saved_projectors=[])
+    built.update(name=COLLECTION, sources=sources, scene_order=[{"name": n} for n in order], current_scene=OPENS_ON,
+                 current_program_scene=OPENS_ON, resolution={"x": WIDTH, "y": HEIGHT}, groups=[], saved_projectors=[])
     return built
 
 
