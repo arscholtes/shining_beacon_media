@@ -37,6 +37,7 @@ export async function addPasskey(response: RegistrationResponseJSON): Promise<{ 
   const { userId } = await requireViewer();
   const added = await finishRegistration(userId, response, undefined, await requestSite());
   revalidatePath("/you");
+  revalidatePath("/start");
   revalidatePath("/admin");
   return { added };
 }

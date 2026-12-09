@@ -2,7 +2,8 @@
 
 import type { AuthenticationResponseJSON, PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/server";
 import { redirect } from "next/navigation";
-import { redeemLink, requestLink, sessionFor } from "../../lib/db/accounts.ts";
+import { adminSettings, mayUsePassword } from "../../lib/admin.ts";
+import { passwordSignIn, redeemLink, requestLink, sessionFor } from "../../lib/db/accounts.ts";
 import { locationOf } from "../../lib/db/reader.ts";
 import { sendSignInLink } from "../../lib/mail.ts";
 import { finishSignIn, signInOptions } from "../../lib/passkey.ts";
@@ -13,6 +14,16 @@ import { keepSession } from "../../lib/viewer.ts";
 async function landing(userId: string): Promise<string> {
   if (await onAdminAddress()) return "/admin";
   return (await locationOf(userId)).length ? "/" : "/start";
+}
+
+/** Signs this browser in with the email and password in the form. Every refusal lands on the same message. */
+export async function signInWithPassword(form: FormData): Promise<void> {
+  const email = String(form.get("email"));
+  const session = mayUsePassword(adminSettings(), email) ? await passwordSignIn(email, String(form.get("password"))) : null;
+  if (!session) redirect("/sign-in?refused=1");
+  await keepSession(session);
+  const reader = (await sessionFor(session))!;
+  redirect(await landing(reader.userId));
 }
 
 /** Sends a sign-in link to the address in the form. */
@@ -43,7 +54,7 @@ export async function passkeySignInOptions(): Promise<PublicKeyCredentialRequest
 /** Signs this browser in with a passkey. Returns a message only when the passkey is refused. */
 export async function signInWithPasskey(response: AuthenticationResponseJSON): Promise<{ refused: string }> {
   const session = await finishSignIn(response, undefined, await requestSite());
-  if (!session) return { refused: "That passkey was not accepted. Use the emailed link instead." };
+  if (!session) return { refused: "That passkey was not accepted. Sign in another way." };
   await keepSession(session);
   const reader = (await sessionFor(session))!;
   redirect(await landing(reader.userId));

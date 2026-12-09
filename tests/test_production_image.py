@@ -24,6 +24,8 @@ FLY = ROOT / "web" / "fly.toml"
 POSTGRES = "postgres:18"
 PORT = 3210
 ADMIN_HOST = "admin.localhost"
+STAFF = "staff@example.org"
+PASSWORD = "vexing-Cobalt-harbor-93"
 GATE = "a-test-value-for-the-gate"
 SETTINGS = ("DATABASE_URL", "SITE_URL", "ADMIN_URL", "MAIL_DELIVERY", "SITE_PASSWORD")
 
@@ -111,6 +113,26 @@ def answer(url, password=GATE, host=None, cf_ray=None):
     return found
 
 
+def submit(base, path, fields):
+    """Fills in and sends the form on `path` that has a password field, as a browser without scripts does. Returns
+    (status, Location header, whether a session cookie came back)."""
+    page = answer(base + path)[1]
+    form = next(f for f in re.findall(r"<form\b.*?</form>", page, re.S) if 'name="password"' in f)
+    hidden = {name: value for name, value in re.findall(r'<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?', form)}
+    mark = uuid.uuid4().hex
+    body = "".join(f'--{mark}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
+                   for name, value in {**hidden, **fields}.items()) + f"--{mark}--\r\n"
+    address = urllib.parse.urlsplit(base)
+    asked = http.client.HTTPConnection(address.netloc, timeout=30)
+    asked.request("POST", path, body=body.encode(), headers={
+        "Content-Type": f"multipart/form-data; boundary={mark}", "Origin": base,
+        "Authorization": "Basic " + base64.b64encode(f"anyone:{GATE}".encode()).decode()})
+    response = asked.getresponse()
+    response.read()
+    found = response.status, response.getheader("Location"), "sbm_session=" in (response.getheader("Set-Cookie") or "")
+    asked.close()
+    return found
+
 
 def wait_until(ready, what, seconds=60):
     """Calls `ready` until it returns something true; fails with `what` when it never does."""
@@ -167,7 +189,7 @@ def site(image, store):
     a member's id)."""
     network, database, member = store
     settings = ["--env", f"DATABASE_URL={database}", "--env", "SITE_URL=http://localhost", "--env", f"ADMIN_URL=http://{ADMIN_HOST}", "--env", "MAIL_DELIVERY=console",
-                "--env", "SITE_ACCESS=password", "--env", f"SITE_PASSWORD={GATE}"]
+                "--env", f"ADMIN_STAFF={STAFF}", "--env", "SITE_ACCESS=password", "--env", f"SITE_PASSWORD={GATE}"]
     release = shlex.split(fly()["deploy"]["release_command"])
     docker("run", "--rm", "--network", network, *settings, image, *release)
     name = f"sbm-site-test-{uuid.uuid4().hex[:8]}"
@@ -201,6 +223,33 @@ def test_the_admin_address_is_the_one_given_at_start(site):
     assert answer(base + "/admin")[0] == 404
     status, _, location = answer(base + "/", host=ADMIN_HOST)
     assert (status, location) == (307, f"http://{ADMIN_HOST}/admin")
+
+
+@pytest.mark.image
+def test_a_reader_creates_an_account_and_signs_in_with_its_password(site):
+    _, base, _ = site
+    reader = {"email": f"reader-{uuid.uuid4().hex[:8]}@example.org", "password": PASSWORD}
+    assert submit(base, "/sign-up", reader) == (303, "/start", True)
+    assert submit(base, "/sign-in", reader) == (303, "/start", True)
+    assert submit(base, "/sign-in", {**reader, "password": PASSWORD + "x"}) == (303, "/sign-in?refused=1", False)
+
+
+@pytest.mark.image
+def test_creating_an_account_is_refused_for_a_short_password_a_taken_address_and_a_staff_address(site):
+    _, base, _ = site
+    taken = f"reader-{uuid.uuid4().hex[:8]}@example.org"
+    assert submit(base, "/sign-up", {"email": taken, "password": PASSWORD})[2]
+    assert submit(base, "/sign-up", {"email": "new@example.org", "password": "too-short"}) == (303, "/sign-up?problem=short", False)
+    assert submit(base, "/sign-up", {"email": taken, "password": PASSWORD}) == (303, "/sign-up?problem=taken", False)
+    assert submit(base, "/sign-up", {"email": STAFF, "password": PASSWORD}) == (303, "/sign-up?problem=taken", False)
+
+
+@pytest.mark.image
+def test_the_emailed_link_is_offered_to_staff_and_not_on_the_public_site(site):
+    _, base, _ = site
+    assert "Email me a sign-in link" not in answer(base + "/sign-in")[1]
+    assert "Email me a sign-in link" in answer(base + "/sign-in", host=ADMIN_HOST)[1]
+    assert 'name="password"' not in answer(base + "/sign-in", host=ADMIN_HOST)[1]
 
 
 @pytest.mark.image

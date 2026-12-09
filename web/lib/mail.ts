@@ -1,5 +1,15 @@
 // Getting a sign-in link to a reader. No mail provider is chosen yet, so the only delivery is the server's terminal.
 
+type Env = Record<string, string | undefined>;
+
+/**
+ * @return [boolean] whether the public sign-in page offers the emailed link. On the live site a link written to the
+ *   server's terminal reaches no reader, so the page does not offer one.
+ */
+export function linkOffered(env: Env = process.env): boolean {
+  return !(env.MAIL_DELIVERY === "console" && env.NODE_ENV === "production");
+}
+
 /**
  * @param email [string] who the link is for
  * @param link [string] the address that signs them in

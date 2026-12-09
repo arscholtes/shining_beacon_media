@@ -168,7 +168,7 @@ reads these tables.
 
 | Table | Key | What it holds |
 |---|---|---|
-| `app_user` | `id` | A reader's account: an email address and when it was made |
+| `app_user` | `id` | A reader's account: an email address and when it was made. `password_hash` is the scrypt hash of the reader's password with its settings and salt, never the password, and is empty for an account that signs in only by link or passkey. `failed_sign_ins` counts wrong passwords since the last right one, and `sign_in_paused_until` is when password sign-in for the address resumes after ten of them (15 minutes). Nothing proves an address belongs to whoever made the account. |
 | `login_link` | `token_hash` | A sign-in link that was emailed: the hash of its token, the address it went to, when it expires (15 minutes), when it was used. The link itself is not stored. |
 | `session` | `token_hash` | A signed-in browser: the hash of its token and when it expires (30 days) |
 | `user_location` | user, division | The districts a reader lives in, as Open Civic Data division ids. The address that found them is sent once to the Census geocoder and kept nowhere. |
