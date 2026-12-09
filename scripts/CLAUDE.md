@@ -15,6 +15,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `scan_report.py` | Adds a check, finding or coverage line to a total scan's report and draws it again; `done` stops its refresh |
 | `episodes.py` | Drafts an episode, adds the documents it shows and its key facts, lists them in rundown order, writes its YouTube kit (`kit`: title and description with chapters; `thumbnail`: taken by Chrome), and publishes it under `SBM_EDITOR` once its video is up |
 | `rundown.py` | Writes the prep sheet for an episode about one bill: the store's facts for each segment of the show's rundown, each with its source, and blanks naming what a person must find |
+| `writers.py` | `sheet VOTE_ID` prints the fact sheet a writer agent drafts one roll call from; `check DRAFT.json SHEET.json` prints what in a draft is not on its sheet and exits 1 when anything is. A writer is run with `claude --agent writer-NAME -p "The fact sheet is at PATH. Write your draft."` |
 | `obs_setup.py` | Writes the Yea or Nay scene collection and the 4K profile into OBS for one episode, beside the existing ones, which it copies from and never changes. Quit OBS first |
 | `preflight.py` | The checks before every recording or live session: OBS, the graphics, the episode's record and the disk, then what only the host can check. Exits non-zero when anything fails |
 | `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
