@@ -369,22 +369,38 @@ FROM (
 -- Kept, one row per roll call and party: the side most of the party took (yea, nay, or none when evenly split). Working it
 -- out reads every member vote, about 29 s over the whole record, so Postgres stores the result. sbm_data.db.refresh_judgments
 -- refreshes it after any load that writes votes or terms; until then a new vote is missing from party_line_vote, never wrong.
--- It is dropped and made again whenever this file changes, so its rule is always the one written here.
-DROP MATERIALIZED VIEW IF EXISTS public_record.party_side CASCADE;
-CREATE MATERIALIZED VIEW public_record.party_side AS
-SELECT vote_event_id, party,
-       CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
-            WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
-FROM (
-  SELECT vp.vote_event_id, t.party,
-         CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
-  FROM public_record.vote_event ve
-  JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
-  JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
-                           AND t.start_date <= ve.date AND ve.date < t.end_date
-  WHERE t.party IN ('Republican', 'Democrat')
-) cast_vote
-GROUP BY vote_event_id, party;
+-- It is dropped and made again only when it is missing or its rule below has changed, because making it locks every
+-- page that reads it for as long as that takes. 'rule:…' is the first 12 hex digits of the SHA-256 of the rule's text
+-- with its whitespace collapsed, kept as the view's comment; tests/test_schema_apply.py fails when it does not match the
+-- rule written here. Any other edit to this file leaves the stored view alone.
+DO $$
+DECLARE
+  built_from text := obj_description(to_regclass('public_record.party_side'), 'pg_class');
+BEGIN
+  -- One built before fingerprints was built from the rule of 2026-11-29, whose fingerprint this is.
+  IF to_regclass('public_record.party_side') IS NOT NULL AND built_from IS NULL THEN
+    built_from := 'rule:' || '9e01fa5d4fdc';
+    EXECUTE 'COMMENT ON MATERIALIZED VIEW public_record.party_side IS ' || quote_literal(built_from);
+  END IF;
+  IF built_from IS DISTINCT FROM 'rule:9e01fa5d4fdc' THEN
+    DROP MATERIALIZED VIEW IF EXISTS public_record.party_side CASCADE;
+    CREATE MATERIALIZED VIEW public_record.party_side AS
+    SELECT vote_event_id, party,
+           CASE WHEN count(*) FILTER (WHERE side = 'yea') > count(*) FILTER (WHERE side = 'nay') THEN 'yea'
+                WHEN count(*) FILTER (WHERE side = 'nay') > count(*) FILTER (WHERE side = 'yea') THEN 'nay' END AS side
+    FROM (
+      SELECT vp.vote_event_id, t.party,
+             CASE WHEN vp.option IN ('Yea', 'Aye') THEN 'yea' WHEN vp.option IN ('Nay', 'No') THEN 'nay' END AS side
+      FROM public_record.vote_event ve
+      JOIN public_record.vote_position vp ON vp.vote_event_id = ve.id
+      JOIN public_record.term t ON t.person_id = vp.person_id AND t.body_id = ve.body_id
+                               AND t.start_date <= ve.date AND ve.date < t.end_date
+      WHERE t.party IN ('Republican', 'Democrat')
+    ) cast_vote
+    GROUP BY vote_event_id, party;
+    COMMENT ON MATERIALIZED VIEW public_record.party_side IS 'rule:9e01fa5d4fdc';
+  END IF;
+END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_party_side ON public_record.party_side(vote_event_id, party);  -- also what a refresh that does not block readers needs
 
 CREATE OR REPLACE VIEW public_record.party_line_vote AS
