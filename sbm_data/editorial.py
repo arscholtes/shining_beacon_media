@@ -239,3 +239,59 @@ def episode_facts(con, media_id):
                          WHERE f.media_id = %s ORDER BY s.position, f.position""", (media_id,))
     names = [column.name for column in cur.description]
     return [dict(zip(names, row)) for row in cur]
+
+
+def _open_topic(con, topic_id, editor, doing):
+    """Raise unless a named editor is acting on a topic that exists and is open."""
+    if not editor:
+        raise ValueError(f"{doing} needs a named editor")
+    row = con.execute("SELECT closed_at FROM topic WHERE id = %s", (topic_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no topic {topic_id}")
+    if row[0] is not None:
+        raise ValueError(f"topic {topic_id} was closed on {row[0]:%Y-%m-%d}")
+
+
+def open_topic(con, topic_id, name, editor, kicker=None, line=None):
+    """Open a topic under a named editor: its name, and the kicker and line shown with it. Returns its id."""
+    if not editor:
+        raise ValueError("opening a topic needs a named editor")
+    if con.execute("SELECT 1 FROM topic WHERE id = %s", (topic_id,)).fetchone():
+        raise ValueError(f"topic {topic_id} already exists")
+    con.execute("INSERT INTO topic (id, name, kicker, line, opened_by) VALUES (%s, %s, %s, %s, %s)", (topic_id, name, kicker, line, editor))
+    con.commit()
+    return topic_id
+
+
+def add_topic_bill(con, topic_id, bill_id, editor):
+    """Say that a bill the record holds belongs to an open topic. Adding it again changes nothing."""
+    _open_topic(con, topic_id, editor, "adding a bill to a topic")
+    if not con.execute("SELECT 1 FROM bill WHERE id = %s", (bill_id,)).fetchone():
+        raise ValueError(f"no bill {bill_id} in the record")
+    con.execute("INSERT INTO topic_bill (topic_id, bill_id, added_by) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (topic_id, bill_id, editor))
+    con.commit()
+
+
+def set_topic_date(con, topic_id, key_date, label, source, editor):
+    """Give an open topic its one dated fact: the date, what it is, and the link it comes from."""
+    _open_topic(con, topic_id, editor, "setting a topic's date")
+    date.fromisoformat(key_date)  # a date that is not a real date stops here
+    if not label:
+        raise ValueError("a topic's date needs a label saying what it is")
+    if not source.startswith(("https://", "http://")):
+        raise ValueError("a topic's date needs the link it comes from")
+    con.execute("UPDATE topic SET key_date = %s, key_date_label = %s, key_date_source = %s WHERE id = %s", (key_date, label, source, topic_id))
+    con.commit()
+
+
+def close_topic(con, topic_id, editor):
+    """Close an open topic. Its page stays; it gains no bills and has no tab."""
+    _open_topic(con, topic_id, editor, "closing a topic")
+    con.execute("UPDATE topic SET closed_at = now() WHERE id = %s", (topic_id,))
+    con.commit()
+
+
+def topic_bills(con, topic_id):
+    """Returns a topic's bills as (identifier, title, status_text, added_by), in the order they were added."""
+    return con.execute("""SELECT b.identifier, b.title, b.status_text, tb.added_by FROM topic_bill tb JOIN bill b ON b.id = tb.bill_id
+                          WHERE tb.topic_id = %s ORDER BY tb.added_at, b.id""", (topic_id,)).fetchall()

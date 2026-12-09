@@ -584,6 +584,20 @@ INSERT INTO editorial.show VALUES
  ('in-congress-assembled','In Congress Assembled','History, from the Congressional Wiki','First Sunday, 6 PM',6)
 ON CONFLICT (id) DO NOTHING;
 
+-- A sustained story we follow, such as a funding fight. Which bills belong to it is an editor's judgement; what the
+-- site shows about each bill is read from public_record. key_date is one dated fact with the link it comes from.
+CREATE TABLE IF NOT EXISTS editorial.topic (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, kicker TEXT, line TEXT,
+  key_date TEXT, key_date_label TEXT, key_date_source TEXT,
+  opened_by TEXT NOT NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ,
+  CHECK ((key_date IS NULL) = (key_date_label IS NULL) AND (key_date IS NULL) = (key_date_source IS NULL))
+);
+CREATE TABLE IF NOT EXISTS editorial.topic_bill (
+  topic_id TEXT NOT NULL REFERENCES editorial.topic(id), bill_id TEXT NOT NULL REFERENCES public_record.bill(id),
+  added_by TEXT NOT NULL, added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (topic_id, bill_id)
+);
+
 -- Each show's rundown, segment by segment (docs/BUILD_BRIEF.md 7.10). Yea or Nay's six come from its show board.
 CREATE TABLE IF NOT EXISTS editorial.show_segment (
   show_id TEXT NOT NULL REFERENCES editorial.show(id), position INTEGER NOT NULL,

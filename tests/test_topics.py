@@ -1,0 +1,121 @@
+"""Topics: a sustained story an editor opens, the bills they say belong to it, and its one dated fact (sbm_data/editorial.py)."""
+import os
+import subprocess
+import sys
+
+import pytest
+
+from conftest import ROOT, ROSTER, SOURCES
+
+
+@pytest.fixture
+def record(con):
+    from sbm_data import build
+
+    build.run(con, SOURCES, ROSTER, today="2026-11-23")
+    con.execute("""INSERT INTO bill (id, body_id, session, identifier, title) VALUES
+                   ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A test funding bill'),
+                   ('us-119-hr-2', 'us-house', '119', 'H.R. 2', 'A second test funding bill')""")
+    con.commit()
+    return con
+
+
+def opened(con, editor="A. Made-up Editor"):
+    from sbm_data import editorial
+
+    return editorial.open_topic(con, "budget", "The War Over Budget", editor, kicker="Art. I, Sec. 9", line="A test line.")
+
+
+def bills(con):
+    return [row[0] for row in con.execute("SELECT bill_id FROM topic_bill WHERE topic_id = 'budget' ORDER BY bill_id")]
+
+
+def test_an_editor_opens_a_topic_and_says_which_bills_belong_to_it(record):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "A. Made-up Editor")
+    editorial.add_topic_bill(record, "budget", "us-119-hr-2", "B. Made-up Editor")
+
+    assert record.execute("SELECT name, kicker, line, opened_by, closed_at FROM topic WHERE id = 'budget'").fetchone() == (
+        "The War Over Budget", "Art. I, Sec. 9", "A test line.", "A. Made-up Editor", None)
+    assert record.execute("SELECT bill_id, added_by FROM topic_bill ORDER BY bill_id").fetchall() == [
+        ("us-119-hr-1", "A. Made-up Editor"), ("us-119-hr-2", "B. Made-up Editor")]
+
+
+@pytest.mark.parametrize("editor", ["", None])
+def test_nothing_about_a_topic_changes_without_a_named_editor(record, editor):
+    from sbm_data import editorial
+
+    with pytest.raises(ValueError):
+        opened(record, editor=editor)
+    opened(record)
+    for change in (lambda: editorial.add_topic_bill(record, "budget", "us-119-hr-1", editor),
+                   lambda: editorial.set_topic_date(record, "budget", "2026-12-11", "Funding runs through", "https://example.org/law", editor),
+                   lambda: editorial.close_topic(record, "budget", editor)):
+        with pytest.raises(ValueError):
+            change()
+    assert bills(record) == []
+
+
+def test_a_topic_that_is_already_open_is_not_opened_again(record):
+    opened(record)
+    with pytest.raises(ValueError):
+        opened(record)
+
+
+def test_a_topic_holds_only_bills_the_record_holds(record):
+    from sbm_data import editorial
+
+    opened(record)
+    with pytest.raises(ValueError):
+        editorial.add_topic_bill(record, "budget", "us-119-hr-999", "A. Made-up Editor")
+    with pytest.raises(ValueError):
+        editorial.add_topic_bill(record, "no-such-topic", "us-119-hr-1", "A. Made-up Editor")
+
+
+def test_adding_the_same_bill_twice_keeps_one_row_and_its_first_editor(record):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "A. Made-up Editor")
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "B. Made-up Editor")
+    assert record.execute("SELECT bill_id, added_by FROM topic_bill").fetchall() == [("us-119-hr-1", "A. Made-up Editor")]
+
+
+def test_a_topics_date_is_a_real_date_with_a_label_and_the_link_it_comes_from(record):
+    from sbm_data import editorial
+
+    opened(record)
+    for date, label, source in (("2026-13-45", "Funding runs through", "https://example.org/law"),
+                                ("2026-12-11", "", "https://example.org/law"), ("2026-12-11", "Funding runs through", "a rumour")):
+        with pytest.raises(ValueError):
+            editorial.set_topic_date(record, "budget", date, label, source, "A. Made-up Editor")
+    editorial.set_topic_date(record, "budget", "2026-12-11", "Funding runs through", "https://example.org/law", "A. Made-up Editor")
+    assert record.execute("SELECT key_date, key_date_label, key_date_source FROM topic WHERE id = 'budget'").fetchone() == (
+        "2026-12-11", "Funding runs through", "https://example.org/law")
+
+
+def test_a_closed_topic_gains_no_bills(record):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "A. Made-up Editor")
+    editorial.close_topic(record, "budget", "A. Made-up Editor")
+    with pytest.raises(ValueError):
+        editorial.add_topic_bill(record, "budget", "us-119-hr-2", "A. Made-up Editor")
+    assert bills(record) == ["us-119-hr-1"]
+    assert record.execute("SELECT closed_at IS NOT NULL FROM topic WHERE id = 'budget'").fetchone() == (True,)
+
+
+def test_the_command_refuses_to_act_without_an_editors_name(record, database_url):
+    run = lambda *args, editor=None: subprocess.run(
+        [sys.executable, "scripts/topics.py", *args], cwd=ROOT, capture_output=True, text=True,
+        env={**{k: v for k, v in os.environ.items() if k != "SBM_EDITOR"}, "SBM_DATABASE_URL": database_url,
+             **({"SBM_EDITOR": editor} if editor else {})})
+
+    assert run("open", "budget", "--name", "The War Over Budget").returncode != 0
+    assert run("open", "budget", "--name", "The War Over Budget", editor="A. Made-up Editor").returncode == 0
+    assert run("add", "budget", "us-119-hr-1", editor="A. Made-up Editor").returncode == 0
+    listed = run("list", "budget")
+    assert listed.returncode == 0 and "H.R. 1" in listed.stdout and "A. Made-up Editor" in listed.stdout

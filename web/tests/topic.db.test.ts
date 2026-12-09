@@ -1,0 +1,68 @@
+// What a topic's tab and page read: the open topics, and for one topic its bills as the record has them and their roll calls.
+import { afterAll, describe, expect, test } from "vitest";
+import { sql } from "../lib/db/client.ts";
+import { openTopics, topicPage } from "../lib/db/topic.ts";
+import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
+
+afterAll(() => sql.end());
+
+/** Two topics, one closed, over three bills and three roll calls; one bill and one roll call belong to no topic. */
+async function seedTopics(q: typeof sql): Promise<void> {
+  await seedIndiana(q);
+  await q`insert into public_record.bill (id, body_id, identifier, title, short_title, introduced, law_number, status_text) values
+    ('us-119-hr-1', 'us-house', 'H.R. 1', 'A made-up stopgap', null, '2026-07-01', '119-900', 'Became Public Law No: 119-900.'),
+    ('us-119-hr-2', 'us-house', 'H.R. 2', 'A made-up spending bill', 'Spending Act', '2026-05-01', null, 'Received in the Senate.'),
+    ('us-119-hr-3', 'us-house', 'H.R. 3', 'A bill in no topic', null, '2026-06-01', null, 'Referred to committee.')`;
+  await q`insert into public_record.bill_action (bill_id, date, description, action_code, source_system) values
+    ('us-119-hr-1', '2026-09-02', 'Became Public Law No: 119-900.', '36000', 'Library of Congress'),
+    ('us-119-hr-2', '2026-07-29', 'Received in the Senate.', 'H14000', 'Library of Congress')`;
+  await q`insert into public_record.vote_event (id, body_id, bill_id, date, time, roll_number, question, result, yea, nay, not_voting) values
+    ('us-119-2-h-10', 'us-house', 'us-119-hr-1', '2026-09-01', '14:05', 10, 'On Passage', 'Passed', 370, 48, 14),
+    ('us-119-2-h-11', 'us-house', 'us-119-hr-2', '2026-07-15', '11:00', 11, 'On Passage', 'Passed', 217, 209, 5),
+    ('us-119-2-h-12', 'us-house', 'us-119-hr-3', '2026-10-01', '11:00', 12, 'On Passage', 'Passed', 300, 100, 30)`;
+  await q`insert into editorial.topic (id, name, kicker, line, key_date, key_date_label, key_date_source, opened_by, opened_at, closed_at) values
+    ('budget', 'The War Over Budget', 'Art. I, Sec. 9', 'A made-up line.', '2026-12-11', 'Funding runs through', 'https://example.org/law', 'A. Made-up Editor', '2026-12-01', null),
+    ('older', 'An older fight', null, null, null, null, null, 'A. Made-up Editor', '2026-01-01', '2026-02-01'),
+    ('second', 'A second open topic', null, null, null, null, null, 'A. Made-up Editor', '2026-12-05', null)`;
+  await q`insert into editorial.topic_bill (topic_id, bill_id, added_by) values
+    ('budget', 'us-119-hr-1', 'A. Made-up Editor'), ('budget', 'us-119-hr-2', 'A. Made-up Editor'), ('older', 'us-119-hr-3', 'A. Made-up Editor')`;
+}
+
+describe("the topics that have a tab", () => {
+  test("are the open ones, in the order they were opened", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    expect(await openTopics(tx)).toEqual([
+      { id: "budget", name: "The War Over Budget", kicker: "Art. I, Sec. 9" }, { id: "second", name: "A second open topic", kicker: null }]);
+  }));
+});
+
+describe("a topic's page", () => {
+  test("gives the topic as its editor wrote it, with its dated fact and the link it comes from", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    const page = await topicPage("budget", tx);
+    expect(page?.topic).toEqual({ id: "budget", name: "The War Over Budget", kicker: "Art. I, Sec. 9", line: "A made-up line.",
+      keyDate: "2026-12-11", keyDateLabel: "Funding runs through", keyDateSource: "https://example.org/law", closed: false });
+  }));
+
+  test("lists its bills as the record has them, the newest step first", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    const page = await topicPage("budget", tx);
+    expect(page?.bills.map((b) => [b.identifier, b.title, b.lawNumber, b.statusText, b.lastAction])).toEqual([
+      ["H.R. 1", "A made-up stopgap", "119-900", "Became Public Law No: 119-900.", "2026-09-02"],
+      ["H.R. 2", "Spending Act", null, "Received in the Senate.", "2026-07-29"]]);
+    expect(page?.bills.every((b) => b.step >= 1 && b.stepName.length > 0)).toBe(true);
+  }));
+
+  test("lists the roll calls on its bills and on no other, the newest first", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    const page = await topicPage("budget", tx);
+    expect(page?.votes.map((v) => [v.id, v.result, v.yea, v.nay, v.bill?.identifier])).toEqual([
+      ["us-119-2-h-10", "Passed", 370, 48, "H.R. 1"], ["us-119-2-h-11", "Passed", 217, 209, "H.R. 2"]]);
+  }));
+
+  test("stays for a closed topic, and is nothing for a topic that was never opened", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    expect((await topicPage("older", tx))?.topic.closed).toBe(true);
+    expect(await topicPage("no-such-topic", tx)).toBeNull();
+  }));
+});

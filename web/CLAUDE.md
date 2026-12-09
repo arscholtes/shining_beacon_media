@@ -119,3 +119,11 @@ Sections are built on separate branches that must merge in any order. A section 
 - changes only its own group's lines in `SITE_MAP` (`lib/routes.ts`), from planned to built;
 - never edits a shared component, `tests/helpers/`, `lib/sample.ts`, `db/schema.sql`, `SCHEMA.md` or the docs. A change
   one of those needs is its own branch.
+
+## Topics
+
+A topic is a sustained story an editor has opened (`editorial.topic`, written by `scripts/topics.py`). Each open topic
+gets a tab in the header after the fixed sections, and a page at `/topics/[id]`: its dated fact, the board of its bills
+and every roll call on them. The page reads the bills and votes from the record; only which bills belong is the topic's.
+A closed topic loses its tab and keeps its page.
+
