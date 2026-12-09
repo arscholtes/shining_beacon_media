@@ -173,7 +173,8 @@ def check(draft, sheet):
     for run, opens in _capitalised_runs(text):
         # A sentence's first word is capitalised whatever it is, so it alone is never taken for a name.
         named = run[1:] if opens and run[0] not in held_words else run
-        if any(word not in held_words and word not in COMMON_NAMES for word in named):
+        owners = [re.sub(r"[’']s$", "", word) for word in named]
+        if any(word not in held_words and word not in COMMON_NAMES for word in owners):
             problems.append(f"The name {' '.join(named)} is not on the fact sheet.")
 
     for quoted in QUOTED.findall(text):
