@@ -1,7 +1,7 @@
 // What a link to a roll call shows when it is posted: the vote's own words and totals, and a seat for every member counted.
 import { describe, expect, test } from "vitest";
 import type { VotePage } from "../lib/db/vote.ts";
-import { PREVIEW_SIZE, votePreview } from "../lib/preview.ts";
+import { pictureKeeping, PREVIEW_SIZE, votePreview } from "../lib/preview.ts";
 
 const vote = (over: Partial<VotePage> = {}): VotePage => ({
   id: "made-up-1", chamber: "House", congress: 119, session: 2, rollNumber: 300, date: "2026-12-03", time: null,
@@ -55,5 +55,20 @@ describe("a roll call's link preview", () => {
     const bare = votePreview(vote({ yea: null, nay: null, present: null, notVoting: null, result: null }));
     expect(bare.seats).toEqual([]);
     expect(bare.description).toBe("Not in our source · House · December 3, 2026");
+  });
+});
+
+describe("how long a roll call's picture may be kept", () => {
+  test("is a day for a decided vote, by anyone on an open site", () => {
+    expect(pictureKeeping(true, "open")).toBe("public, max-age=86400");
+  });
+
+  test("is a day for a decided vote behind the password, but only by the browser that gave it, never a shared cache", () => {
+    expect(pictureKeeping(true, "password")).toBe("private, max-age=86400");
+  });
+
+  test("is not at all for a vote with no result yet", () => {
+    expect(pictureKeeping(false, "open")).toBe("no-store");
+    expect(pictureKeeping(false, "password")).toBe("no-store");
   });
 });

@@ -364,14 +364,14 @@ def test_a_roll_calls_picture_is_a_png_the_shape_link_cards_use(site, roll_calls
 
 
 @pytest.mark.image
-def test_a_decided_roll_calls_picture_may_be_kept_for_a_day_by_whoever_fetched_it(site, roll_calls):
+def test_behind_the_password_a_decided_roll_calls_picture_is_kept_only_by_the_browser_that_gave_it(site, roll_calls):
     _, base, _ = site
     address = urllib.parse.urlsplit(base)
     asked = http.client.HTTPConnection(address.netloc, timeout=30)
     asked.request("GET", f"{roll_calls[0]}/opengraph-image", headers={"Authorization": "Basic " + base64.b64encode(f"anyone:{GATE}".encode()).decode()})
     kept = asked.getresponse().getheader("Cache-Control")
     asked.close()
-    assert kept == "public, max-age=86400"
+    assert kept == "private, max-age=86400"
 
 
 @pytest.mark.image
