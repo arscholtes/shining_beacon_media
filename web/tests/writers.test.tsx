@@ -3,7 +3,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { ArticleCard } from "../components/EntryCard.tsx";
-import { articleLabel, draftPage, WRITERS, type Draft, type FactSheet } from "../lib/writers.ts";
+import { draftPage } from "../lib/draft-page.ts";
+import { articleLabel, WRITERS, type Draft, type FactSheet } from "../lib/writers.ts";
 
 const draft: Draft = {
   writer: "franklin", headline: "A made-up bill fails by a hair", summary: "One yea and one nay settle nothing.",

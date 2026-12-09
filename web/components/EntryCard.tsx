@@ -1,6 +1,7 @@
 import type { Position } from "../lib/db/foryou.ts";
 import type { BillEntry, VoteEntry } from "../lib/db/home.ts";
 import { optionTone } from "../lib/tone.ts";
+import { articleLabel, type Draft } from "../lib/writers.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (date: string | null) => (date ? DATE.format(new Date(date)) : null);
@@ -53,6 +54,19 @@ export function BillCard({ bill }: { bill: BillEntry }) {
       </div>
       <p className="result">{bill.stepName}</p>
       <p className="entry-foot small"><span>{dated(bill.date)}</span></p>
+    </article>
+  );
+}
+
+/** One article by a writer agent: its headline, its one-line summary, and the label saying an AI drafted it. It links
+ * nowhere until articles have a page. */
+export function ArticleCard({ article }: { article: Pick<Draft, "writer" | "headline" | "summary"> & { editor: string | null } }) {
+  return (
+    <article className="entry">
+      <span className="eyebrow blue">Article</span>
+      <h3>{article.headline}</h3>
+      <p className="small">{article.summary}</p>
+      <p className="entry-foot small"><span>{articleLabel(article.writer, article.editor)}</span></p>
     </article>
   );
 }
