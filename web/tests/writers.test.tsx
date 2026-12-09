@@ -1,5 +1,6 @@
 // A writer's draft as the editor reads it: the article's card as the site's index would show it, the full article, and
 // the fact sheet it was written from. The label says an AI wrote the draft, and names an editor only once one has edited it.
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { ArticleCard } from "../components/EntryCard.tsx";
@@ -78,5 +79,22 @@ describe("a draft's page", () => {
   test("puts what the checker found above everything else", () => {
     expect(page.indexOf("The number 9 is not on the fact sheet.")).toBeLessThan(page.indexOf('<article class="entry'));
     expect(draftPage(draft, sheet, [], "")).toContain("The checker found nothing");
+  });
+});
+
+describe.each(Object.entries(WRITERS))("the writer file for %s", (key, person) => {
+  const file = () => readFileSync(`../.claude/agents/writer-${key}.md`, "utf8");
+
+  test("carries the rules every writer shares, word for word", () => {
+    expect(file()).toContain(readFileSync("../docs/writers/rules.md", "utf8").trim());
+  });
+
+  test("is named for its key and says whose style it writes in", () => {
+    expect(file()).toMatch(new RegExp(`^---\\nname: writer-${key}\\n`));
+    expect(file()).toContain(person);
+  });
+
+  test("may read files and use no other tool, so it has no web to take a fact from", () => {
+    expect(file()).toMatch(/^tools: Read$/m);
   });
 });
