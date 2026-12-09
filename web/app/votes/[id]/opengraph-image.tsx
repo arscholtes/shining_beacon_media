@@ -1,15 +1,14 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { PREVIEW_COLORS, PreviewFrame } from "../../../components/PreviewFrame.tsx";
+import { accessSettings } from "../../../lib/access.ts";
 import { votePage } from "../../../lib/db/vote.ts";
-import { PREVIEW_SIZE, votePreview } from "../../../lib/preview.ts";
+import { pictureKeeping, PREVIEW_SIZE, votePreview } from "../../../lib/preview.ts";
 
 export const alt = "The roll call's result and count, with a seat for every member counted";
 export const size = PREVIEW_SIZE;
 export const contentType = "image/png";
 
-// A vote its source has given a result for is kept a day by whoever fetched it; a source can still correct one.
-const DECIDED = "public, max-age=86400";
 const clip = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
 
 /** The picture a link to a roll call shows: the source's result, the record's count, and the chamber by seat. It reads
@@ -38,6 +37,6 @@ export default async function VotePicture({ params }: { params: Promise<{ id: st
         {card.sub && <span style={{ marginTop: 10, maxWidth: 600, fontSize: 24, color: PREVIEW_COLORS.muted }}>{clip(card.sub, 90)}</span>}
       </PreviewFrame>
     ),
-    { ...size, headers: { "Cache-Control": vote.result ? DECIDED : "no-store" } },
+    { ...size, headers: { "Cache-Control": pictureKeeping(vote.result !== null, accessSettings().mode) } },
   );
 }

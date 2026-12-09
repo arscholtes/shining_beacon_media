@@ -1,5 +1,6 @@
 // What a link to the site shows when it is posted: each page's title and line, and the numbers its picture is drawn from.
 import type { Metadata } from "next";
+import type { AccessSettings } from "./access.ts";
 import type { VotePage } from "./db/vote.ts";
 import { chamberShape, hemicycle, MAP_HEIGHT, MAP_WIDTH } from "./floor.ts";
 import { resultText } from "./member.ts";
@@ -29,6 +30,17 @@ export function cardMetadata(title: string, description: string): Metadata {
     openGraph: { title, description, siteName: SITE_NAME, type: "website" },
     twitter: { card: "summary_large_image", title, description },
   };
+}
+
+/**
+ * @param decided [boolean] whether the vote's source has given a result; a source can still correct one, so a day and no longer
+ * @param access [AccessSettings["mode"]] how the site is reached
+ * @return [string] the Cache-Control for a roll call's picture: behind the password no shared cache may keep it, since
+ *   a cache would hand it to someone who never gave the password
+ */
+export function pictureKeeping(decided: boolean, access: AccessSettings["mode"]): string {
+  if (!decided) return "no-store";
+  return `${access === "open" ? "public" : "private"}, max-age=86400`;
 }
 
 /** @return [PreviewSeat[]] the floor's half circle scaled into the picture, yeas from the left and nays from the right */
