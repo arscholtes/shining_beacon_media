@@ -22,9 +22,14 @@ COMMON_NAMES = {"I", "Congress", "House", "Senate", "Representatives", "Constitu
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 WORD = re.compile(r"[A-Za-z]+(?:[’'][a-z]+)?")
 DATE = re.compile(rf"\b({'|'.join(MONTHS)}) (\d{{1,2}})(?:, (\d{{4}}))?")
-QUOTED = re.compile(r"[“\"]([^”\"]+)[”\"]")
+# Each way a draft can mark words as someone's: double, single, angled and low-high quote marks. A single mark between
+# letters is an apostrophe, and one after a plural's s opens nothing.
+QUOTED = re.compile(r"""[“"]([^”"]+)[”"]|‘(.+?)’(?![A-Za-z])|(?<![A-Za-z])'(.+?)'(?![A-Za-z])|«([^»]+)»|„([^“”]+)[“”]""")
+# The words a draft gives a result in, by which way they say it went.
+OUTCOMES = {"carried": ("passed", "passes", "agreed to", "agrees to", "confirmed", "confirms", "adopted", "adopts"),
+            "lost": ("failed", "fails", "rejected", "rejects", "defeated", "defeats")}
 SENTENCE_END = re.compile(r"(?:[.!?:][”\"’']?[ \t]*|\n\s*|^\s*)$")
-SPELLED = re.compile(rf"\b(?:{'|'.join(NUMBER_WORDS)})(?:(?:[ -]| and )(?:{'|'.join(NUMBER_WORDS)}))*\b", re.IGNORECASE)
+SPELLED = re.compile(rf"\b(?:{'|'.join(NUMBER_WORDS)})(?:(?:[ -]| and )(?:{'|'.join(NUMBER_WORDS)}))*\b", re.IGNORECASE | re.ASCII)
 
 
 def written_date(iso):
@@ -162,12 +167,22 @@ def check(draft, sheet):
         if (month, day) not in dates or (year and year != dates[(month, day)]):
             problems.append(f"The date {month} {day}{', ' + year if year else ''} is not on the fact sheet.")
 
-    held_numbers = _numbers(held)
-    for number in sorted(_numbers(text) - held_numbers):
+    # A district's number belongs to its district: "IN-7" on the sheet does not put a 7 there for any other use.
+    places = sorted({person["place"] for person in sheet["people"] if person["place"]}, key=len, reverse=True)
+    counted = re.sub("|".join(map(re.escape, places)), " ", text) if places else text
+    held_numbers = _numbers("\n".join(str(fact["value"]) for fact in sheet["facts"]))
+    for number in sorted(_numbers(counted) - held_numbers):
         problems.append(f"The number {number} is not on the fact sheet.")
     for words, number in _spelled_numbers(text):
         if str(number) not in held_numbers:
             problems.append(f"The number {words.lower()} is not on the fact sheet.")
+
+    result = next((str(fact["value"]) for fact in sheet["facts"] if fact["id"] == "result"), "")
+    went = next((way for way, words in OUTCOMES.items() if any(word in result.lower() for word in words)), None)
+    for way, words in OUTCOMES.items():
+        for word in words:
+            if went and way != went and word not in held.lower() and re.search(rf"\b{word}\b", text, re.IGNORECASE):
+                problems.append(f"The draft says “{word}”, and the record's result is “{result}”.")
 
     held_words = set(WORD.findall(held)) | {person["party"] + "s" for person in sheet["people"] if person["party"]}
     for run, opens in _capitalised_runs(text):
@@ -177,7 +192,7 @@ def check(draft, sheet):
         if any(word not in held_words and word not in COMMON_NAMES for word in owners):
             problems.append(f"The name {' '.join(named)} is not on the fact sheet.")
 
-    for quoted in QUOTED.findall(text):
+    for quoted in ("".join(groups) for groups in QUOTED.findall(text)):
         if quoted.strip(" ,.") not in held:
             problems.append(f"The quotation “{quoted}” is not on the fact sheet.")
     return list(dict.fromkeys(problems))
