@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Store a writer's draft with its fact sheet, list the articles, and publish one. Your name comes from SBM_EDITOR; the
+"""Store a writer's draft about one roll call, list the articles, and publish one. Your name comes from SBM_EDITOR; the
 store from SBM_DATABASE_URL.
 
-usage: articles.py store DRAFT.json SHEET.json        (prints its id; prints each problem and exits 1 when refused)
+usage: articles.py store DRAFT.json VOTE_ID           (prints its id; prints each problem and exits 1 when refused)
        articles.py list
        articles.py publish ID --date 2026-12-09
 """
@@ -15,7 +15,7 @@ ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="command", required=True)
 p = sub.add_parser("store")
 p.add_argument("draft", type=Path)
-p.add_argument("sheet", type=Path)
+p.add_argument("vote_id")
 sub.add_parser("list")
 p = sub.add_parser("publish")
 p.add_argument("id")
@@ -25,7 +25,7 @@ args = ap.parse_args()
 con = db.connect(os.environ["SBM_DATABASE_URL"])
 if args.command == "store":
     try:
-        print(editorial.store_article(con, json.loads(args.draft.read_text()), json.loads(args.sheet.read_text())))
+        print(editorial.store_article(con, json.loads(args.draft.read_text()), args.vote_id))
     except editorial.Refused as refused:
         for problem in refused.problems:
             print(problem)
