@@ -29,8 +29,9 @@ describe("the label on a writer's article", () => {
     expect(articleLabel("twain", null)).not.toContain("Edited");
   });
 
-  test("exists for each of the six writers", () => {
-    expect(Object.keys(WRITERS).sort()).toEqual(["bly", "douglass", "franklin", "lincoln", "twain", "wells"]);
+  test("exists for each of the ten writers", () => {
+    expect(Object.keys(WRITERS).sort()).toEqual(
+      ["addams", "bly", "douglass", "franklin", "lincoln", "madison", "muir", "twain", "wells", "whitman"]);
   });
 });
 
