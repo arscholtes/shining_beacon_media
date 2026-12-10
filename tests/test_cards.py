@@ -79,6 +79,15 @@ def test_a_bill_the_record_holds_no_summary_for_has_no_card_saying_what_it_does(
     assert "summary" not in facts(ask(record, "bill", "us-119-hr-2"))
 
 
+def test_a_bill_the_record_holds_no_page_for_is_linked_to_its_sources_own_address(record):
+    record.execute("UPDATE bill SET url = NULL WHERE id = 'us-119-hr-2'")
+    dataset = record.execute("SELECT s.url FROM bill b JOIN source s ON s.id = b.source_id WHERE b.id = 'us-119-hr-2'").fetchone()[0]
+    assert dataset and record.execute("SELECT url FROM bill WHERE id = 'us-119-hr-2'").fetchone()[0] is None
+    found = ask(record, "bill", "us-119-hr-2")["facts"]
+    assert found and {fact["source"] for fact in found} == {dataset}
+    assert {"form": "bill", "key": "us-119-hr-2"} in [fact["ref"] for fact in ask(record, "search", "HR 2")["facts"]]
+
+
 def test_a_bills_cards_point_to_each_roll_call_on_it(record):
     held = sorted(row[0] for row in record.execute("SELECT id FROM vote_event WHERE bill_id = 'us-119-hr-1'"))
     found = ask(record, "bill", "us-119-hr-1")["facts"]
@@ -96,12 +105,13 @@ def test_a_roll_calls_cards_are_the_writers_fact_sheet_each_with_its_sources_dat
     assert all(STAMP.fullmatch(fact["as_of"]) for fact in answer["facts"])
 
 
-def test_a_members_cards_give_their_office_place_and_party_from_their_latest_term(record):
+def test_a_members_cards_give_their_office_place_and_party_from_the_latest_term_they_have_taken_up(record):
     person, name = sponsor(record, "us-119-hr-1")
+    assert record.execute("SELECT count(*) FROM term WHERE person_id = %s AND status = 'elect'", (person,)).fetchone()[0]
     office, place, party, source = record.execute("""
         SELECT t.office, j.name, t.party, s.url FROM term t
         LEFT JOIN jurisdiction j ON j.id = t.jurisdiction_id LEFT JOIN source s ON s.id = t.source_id
-        WHERE t.person_id = %s ORDER BY t.start_date DESC LIMIT 1""", (person,)).fetchone()
+        WHERE t.person_id = %s AND t.status <> 'elect' ORDER BY t.start_date DESC LIMIT 1""", (person,)).fetchone()
     answer = ask(record, "member", person)
     found = facts(answer)
     assert answer["story"] == {"kind": "member", "id": person}
@@ -195,6 +205,33 @@ def test_the_writers_checker_reads_an_answer_as_it_reads_a_fact_sheet(record):
     draft = lambda body: {"headline": "A bill", "summary": "A bill.", "body": body, "sources": [{"says": body, "fact": "title"}]}
     assert writers.check(draft(f"The bill is called {title}."), answer) == []
     assert writers.check(draft(f"The bill is called {title}, and 999 members back it."), answer)
+
+
+@pytest.fixture
+def reader(record, database_url):
+    """A second connection to the loaded store, read-only as the command sets it; closed even when a test fails."""
+    from sbm_data import db
+
+    record.commit()
+    con = db.connect(database_url)
+    con.read_only = True
+    yield con
+    con.close()
+
+
+def test_every_question_is_answered_on_a_connection_that_cannot_write(record, reader):
+    import psycopg
+    from sbm_data import editorial
+
+    editorial.open_topic(record, "budget", "The War Over Budget", "A. Made-up Editor")
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "A. Made-up Editor")
+    record.commit()
+    with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
+        reader.execute("INSERT INTO source (id, name) VALUES ('made-up', 'A made-up source')")
+    reader.rollback()
+    person = voter(record)
+    for form, key in (("bill", "us-119-hr-1"), ("roll_call", VOTE), ("member", person), ("votes", person), ("topic", "budget"), ("search", "roads")):
+        assert ask(reader, form, key)["facts"], form
 
 
 def test_the_command_prints_the_cards_as_json_and_names_an_id_it_does_not_hold(record, database_url):
