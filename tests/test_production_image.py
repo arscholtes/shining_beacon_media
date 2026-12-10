@@ -76,8 +76,8 @@ def test_fly_serves_the_site_only_to_requests_that_came_through_cloudflare():
     assert fly()["env"]["SITE_FRONT"] == "cloudflare"
 
 
-def test_fly_starts_the_site_behind_the_password_and_checks_its_health_where_none_is_asked():
-    assert fly()["env"]["SITE_ACCESS"] == "password"
+def test_fly_starts_the_site_open_to_everyone_and_checks_its_health_where_none_is_asked():
+    assert fly()["env"]["SITE_ACCESS"] == "open"
     assert [check["path"] for check in fly()["http_service"]["checks"]] == ["/up"]
 
 
