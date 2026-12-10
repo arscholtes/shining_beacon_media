@@ -1,0 +1,4322 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-23T22:33:21Z"
+ },
+ "title": "Shining Beacon Media — Website",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "site",
+   "name": "Website: Home and shared pieces"
+  },
+  {
+   "id": "web-floor",
+   "name": "Website: The Floor"
+  },
+  {
+   "id": "web-wh",
+   "name": "Website: White House"
+  },
+  {
+   "id": "web-courts",
+   "name": "Website: Courts"
+  },
+  {
+   "id": "web-world",
+   "name": "Website: World and the War Monitor"
+  },
+  {
+   "id": "web-states",
+   "name": "Website: Statehouses and your reps"
+  },
+  {
+   "id": "web-you",
+   "name": "Website: Your account and alerts"
+  },
+  {
+   "id": "web-ref",
+   "name": "Website: Wiki, explainers, about"
+  },
+  {
+   "id": "web-sources",
+   "name": "Website: Sources and methods"
+  },
+  {
+   "id": "web-kit",
+   "name": "Website: Shows hub, newsletter, social"
+  },
+  {
+   "id": "hover",
+   "name": "Hover cards"
+  },
+  {
+   "id": "replay",
+   "name": "Election night 2026 (replay)"
+  },
+  {
+   "id": "control",
+   "name": "Control room"
+  },
+  {
+   "id": "shows",
+   "name": "Shows"
+  },
+  {
+   "id": "brand",
+   "name": "Brand and system"
+  },
+  {
+   "id": "flows",
+   "name": "Sign-in, onboarding, errors"
+  },
+  {
+   "id": "bx",
+   "name": "Broadcast: system and 3D"
+  },
+  {
+   "id": "bx-yon",
+   "name": "Broadcast: Yea or Nay"
+  },
+  {
+   "id": "bx-wc",
+   "name": "Broadcast: The Whip Count"
+  },
+  {
+   "id": "bx-fe",
+   "name": "Broadcast: Faithfully Executed"
+  },
+  {
+   "id": "bx-so",
+   "name": "Broadcast: So Ordered"
+  },
+  {
+   "id": "bx-ss",
+   "name": "Broadcast: The Several States"
+  },
+  {
+   "id": "bx-an",
+   "name": "Broadcast: Among Nations"
+  },
+  {
+   "id": "bx-ica",
+   "name": "Broadcast: In Congress Assembled"
+  },
+  {
+   "id": "bx-wcl",
+   "name": "Broadcast: After Hours"
+  },
+  {
+   "id": "streamathon",
+   "name": "Streamathon posts"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5910,
+   "title": "Home",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Legislature.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5000,
+   "title": "The Floor — Congress",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Bill.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 4658,
+   "title": "Bill page",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Article.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3932,
+   "title": "Article",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Statehouse.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4212,
+   "title": "Statehouse & Local",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-states"
+  },
+  "Watch.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 7468,
+   "title": "Watch — Yea or Nay",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-kit"
+  },
+  "Mobile.dc.html": {
+   "x": 6120,
+   "y": 6330,
+   "w": 390,
+   "h": 2300,
+   "title": "Home — mobile",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Header.dc.html": {
+   "x": 0,
+   "y": 6330,
+   "w": 1440,
+   "h": 172,
+   "title": "Header component",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Footer.dc.html": {
+   "x": 1520,
+   "y": 6330,
+   "w": 1440,
+   "h": 860,
+   "title": "Footer component",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "MemberModal.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Seat modal — member profile",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "EntryTypes.dc.html": {
+   "x": 3040,
+   "y": 6330,
+   "w": 1440,
+   "h": 1430,
+   "title": "Entry types",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "EntryCard.dc.html": {
+   "x": 4560,
+   "y": 6330,
+   "w": 400,
+   "h": 360,
+   "title": "EntryCard component",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "VotePreview.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 4198,
+   "title": "Vote preview — live whip count",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Profile.dc.html": {
+   "x": 0,
+   "y": 5420,
+   "w": 1440,
+   "h": 4750,
+   "title": "Member profile",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "MyReps.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4124,
+   "title": "My reps",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-states"
+  },
+  "Committee.dc.html": {
+   "x": 1520,
+   "y": 5420,
+   "w": 1440,
+   "h": 3886,
+   "title": "Committee page",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Executive.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3990,
+   "title": "White House",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-wh"
+  },
+  "Courts.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3996,
+   "title": "Courts",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-courts"
+  },
+  "About.dc.html": {
+   "x": 1520,
+   "y": 4858,
+   "w": 1440,
+   "h": 3926,
+   "title": "About, standards & funding",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "Explainers.dc.html": {
+   "x": 0,
+   "y": 4858,
+   "w": 1440,
+   "h": 3694,
+   "title": "Explainers & glossary",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "Newsletter.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 640,
+   "h": 2100,
+   "title": "Floor Brief email",
+   "is_interactive": true,
+   "page": "web-kit"
+  },
+  "YTThumb.dc.html": {
+   "x": 0,
+   "y": 7888,
+   "w": 1280,
+   "h": 720,
+   "title": "YouTube thumbnail — Bill Breakdown",
+   "is_interactive": true,
+   "page": "web-kit"
+  },
+  "YTEndScreen.dc.html": {
+   "x": 1360,
+   "y": 7888,
+   "w": 1920,
+   "h": 1080,
+   "title": "YouTube end screen",
+   "page": "web-kit"
+  },
+  "YTBanner.dc.html": {
+   "x": 3360,
+   "y": 7888,
+   "w": 2560,
+   "h": 1440,
+   "title": "YouTube channel banner",
+   "page": "web-kit"
+  },
+  "SocialFlip.dc.html": {
+   "x": 0,
+   "y": 9748,
+   "w": 1080,
+   "h": 1350,
+   "title": "Social card — said ≠ voted",
+   "page": "web-kit"
+  },
+  "SocialVote.dc.html": {
+   "x": 1160,
+   "y": 9748,
+   "w": 1200,
+   "h": 675,
+   "title": "Social card — vote result",
+   "page": "web-kit"
+  },
+  "MobileFloor.dc.html": {
+   "x": 3640,
+   "y": 10590,
+   "w": 390,
+   "h": 844,
+   "title": "The Floor — mobile",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "NutriDexAd.dc.html": {
+   "x": 5040,
+   "y": 6330,
+   "w": 1000,
+   "h": 260,
+   "title": "NutriDex ad component",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Search.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 3142,
+   "title": "Search results",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "site"
+  },
+  "Episode.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4304,
+   "title": "Episode page — Bill Breakdown",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-kit"
+  },
+  "Money.dc.html": {
+   "x": 4560,
+   "y": 5420,
+   "w": 1440,
+   "h": 4168,
+   "title": "Money & elections",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Calendar.dc.html": {
+   "x": 3040,
+   "y": 5420,
+   "w": 1440,
+   "h": 3378,
+   "title": "Calendar",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Wiki.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4174,
+   "title": "Congressional Wiki — home",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "WikiArticle.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4438,
+   "title": "Congressional Wiki — article",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "WikiLogo.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Congressional Wiki — logo",
+   "page": "web-ref"
+  },
+  "SocialPosts.dc.html": {
+   "x": 0,
+   "y": 10590,
+   "w": 1440,
+   "h": 1700,
+   "title": "Member social posts, our style",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "Cabinet.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3856,
+   "title": "Cabinet & agencies",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-wh"
+  },
+  "ExecAction.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 4310,
+   "title": "Executive action page",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-wh"
+  },
+  "Rules.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 3572,
+   "title": "Agency rules & comment periods",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-wh"
+  },
+  "CaseDetail.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4358,
+   "title": "Supreme Court case page",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-courts"
+  },
+  "Justice.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 3938,
+   "title": "Justice profile",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-courts"
+  },
+  "Judiciary.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 4006,
+   "title": "Federal courts & judicial nominations",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-courts"
+  },
+  "ForYou.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4078,
+   "title": "Signed-in home — For you",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-you"
+  },
+  "Settings.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3586,
+   "title": "Settings",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-you"
+  },
+  "StatusDemo.dc.html": {
+   "x": 1520,
+   "y": 10590,
+   "w": 1440,
+   "h": 1000,
+   "title": "Status tracker on hover",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "StatusTracker.dc.html": {
+   "x": 3040,
+   "y": 10590,
+   "w": 520,
+   "h": 460,
+   "title": "StatusTracker component",
+   "is_interactive": true,
+   "page": "web-floor"
+  },
+  "EmailAlerts.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 5800,
+   "title": "Alert emails",
+   "page": "web-you"
+  },
+  "TextAlerts.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Texts & push",
+   "page": "web-you"
+  },
+  "ShowIdentities.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 4370,
+   "title": "The slate: seven identities",
+   "page": "shows"
+  },
+  "ShowYeaOrNay.dc.html": {
+   "x": 0,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "Yea or Nay (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowWhipCount.dc.html": {
+   "x": 1520,
+   "y": 4790,
+   "w": 1440,
+   "h": 6800,
+   "title": "The Whip Count (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowFaithfullyExecuted.dc.html": {
+   "x": 3040,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "Faithfully Executed (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowSoOrdered.dc.html": {
+   "x": 4560,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "So Ordered (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowSeveralStates.dc.html": {
+   "x": 6080,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "The Several States (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowInCongressAssembled.dc.html": {
+   "x": 7600,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "In Congress Assembled (show section)",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Live.dc.html": {
+   "x": 0,
+   "y": 12010,
+   "w": 1440,
+   "h": 3300,
+   "title": "Live show page",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CapitolLive.dc.html": {
+   "x": 1520,
+   "y": 12010,
+   "w": 1440,
+   "h": 3600,
+   "title": "Capitol live: C-SPAN and official feeds",
+   "page": "shows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "MobileShows.dc.html": {
+   "x": 3040,
+   "y": 12010,
+   "w": 390,
+   "h": 1910,
+   "title": "Mobile: shows",
+   "page": "shows"
+  },
+  "MobileLive.dc.html": {
+   "x": 3510,
+   "y": 12010,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile: live vote night",
+   "page": "shows",
+   "is_interactive": true
+  },
+  "Brand.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4860,
+   "title": "Brand: logo, motto, photography",
+   "page": "brand"
+  },
+  "LiveStates.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2750,
+   "title": "Live states: idle and live, side by side",
+   "page": "brand"
+  },
+  "System.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 4500,
+   "title": "System: colour, type, space, motion",
+   "page": "brand"
+  },
+  "Components.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 3200,
+   "title": "Components: every state",
+   "page": "brand"
+  },
+  "Logo.dc.html": {
+   "x": 0,
+   "y": 5280,
+   "w": 160,
+   "h": 160,
+   "title": "Logo (component)",
+   "page": "brand"
+  },
+  "ShowLockup.dc.html": {
+   "x": 240,
+   "y": 5280,
+   "w": 420,
+   "h": 90,
+   "title": "Show lockup (component)",
+   "page": "brand"
+  },
+  "Epigraph.dc.html": {
+   "x": 740,
+   "y": 5280,
+   "w": 1216,
+   "h": 300,
+   "title": "Founding-text excerpt (component)",
+   "page": "brand"
+  },
+  "ShowPromo.dc.html": {
+   "x": 2036,
+   "y": 5280,
+   "w": 1216,
+   "h": 130,
+   "title": "Show promo band (component)",
+   "page": "brand"
+  },
+  "SignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in",
+   "page": "flows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboarding.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Onboarding (4 steps)",
+   "page": "flows",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "NotFound.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2000,
+   "title": "404: the motion fails",
+   "page": "flows",
+   "expand": "fill"
+  },
+  "StreamSystem.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 2560,
+   "title": "Broadcast system: frame, lower thirds, run of show",
+   "page": "bx"
+  },
+  "Stream3D.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 2750,
+   "title": "3D overlay pieces",
+   "page": "bx"
+  },
+  "StreamIdent.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Network ident",
+   "page": "bx"
+  },
+  "StreamAlerts.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1500,
+   "title": "Stream alerts and chat frame",
+   "page": "bx"
+  },
+  "StreamYonOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-yon"
+  },
+  "StreamYonSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-yon"
+  },
+  "StreamYonSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-yon"
+  },
+  "StreamYonHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-yon"
+  },
+  "StreamYonDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-yon"
+  },
+  "StreamYonGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-yon"
+  },
+  "StreamYonSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: Your Call",
+   "page": "bx-yon"
+  },
+  "StreamYonBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-yon"
+  },
+  "StreamYonEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-yon"
+  },
+  "StreamYonThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-yon"
+  },
+  "StreamYonShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-yon"
+  },
+  "StreamWhipOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-wc"
+  },
+  "StreamWhipSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-wc"
+  },
+  "StreamWhipSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-wc"
+  },
+  "StreamWhipHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-wc"
+  },
+  "StreamWhipDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-wc"
+  },
+  "StreamWhipGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-wc"
+  },
+  "StreamWhipSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: The Count",
+   "page": "bx-wc"
+  },
+  "StreamWhipBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-wc"
+  },
+  "StreamWhipEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-wc"
+  },
+  "StreamWhipThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-wc"
+  },
+  "StreamWhipShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-wc"
+  },
+  "StreamExecOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-fe"
+  },
+  "StreamExecSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-fe"
+  },
+  "StreamExecSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-fe"
+  },
+  "StreamExecHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-fe"
+  },
+  "StreamExecDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-fe"
+  },
+  "StreamExecGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-fe"
+  },
+  "StreamExecSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: The Signing Desk",
+   "page": "bx-fe"
+  },
+  "StreamExecBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-fe"
+  },
+  "StreamExecEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-fe"
+  },
+  "StreamExecThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-fe"
+  },
+  "StreamExecShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-fe"
+  },
+  "StreamExecLogo3D.dc.html": {
+   "x": 4520,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "3D logo and title",
+   "page": "bx-fe"
+  },
+  "StreamExecModels.dc.html": {
+   "x": 6520,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "3D models: White House, Capitol, Supreme Court",
+   "page": "bx-fe"
+  },
+  "StreamCourtOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-so"
+  },
+  "StreamCourtSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-so"
+  },
+  "StreamCourtSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-so"
+  },
+  "StreamCourtHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-so"
+  },
+  "StreamCourtDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-so"
+  },
+  "StreamCourtGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-so"
+  },
+  "StreamCourtSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: The Bench",
+   "page": "bx-so"
+  },
+  "StreamCourtBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-so"
+  },
+  "StreamCourtEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-so"
+  },
+  "StreamCourtThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-so"
+  },
+  "StreamCourtShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-so"
+  },
+  "StreamStatesOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-ss"
+  },
+  "StreamStatesSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-ss"
+  },
+  "StreamStatesSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-ss"
+  },
+  "StreamStatesHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-ss"
+  },
+  "StreamStatesDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-ss"
+  },
+  "StreamStatesGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-ss"
+  },
+  "StreamStatesSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: The Map",
+   "page": "bx-ss"
+  },
+  "StreamStatesBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-ss"
+  },
+  "StreamStatesEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-ss"
+  },
+  "StreamStatesThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-ss"
+  },
+  "StreamStatesShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-ss"
+  },
+  "StreamHistOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-ica"
+  },
+  "StreamHistSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-ica"
+  },
+  "StreamHistSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-ica"
+  },
+  "StreamHistHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-ica"
+  },
+  "StreamHistDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-ica"
+  },
+  "StreamHistGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-ica"
+  },
+  "StreamHistSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: The Division",
+   "page": "bx-ica"
+  },
+  "StreamHistBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-ica"
+  },
+  "StreamHistEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-ica"
+  },
+  "StreamHistThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-ica"
+  },
+  "StreamHistShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-ica"
+  },
+  "StreamWhipLateOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: Floor Bingo",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-wcl"
+  },
+  "StreamWhipLateShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-wcl"
+  },
+  "ElexMain.dc.html": {
+   "x": 0,
+   "y": 9530,
+   "w": 1440,
+   "h": 5746,
+   "page": "site",
+   "title": "Election: front page (Home)",
+   "expand": "fill"
+  },
+  "ElexLegislature.dc.html": {
+   "x": 0,
+   "y": 13190,
+   "w": 1440,
+   "h": 4354,
+   "page": "web-floor",
+   "title": "Election: Congress on the ballot (The Floor)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexBill.dc.html": {
+   "x": 3040,
+   "y": 13190,
+   "w": 1440,
+   "h": 4754,
+   "page": "web-floor",
+   "title": "Election: ballot question (Bill)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexArticle.dc.html": {
+   "x": 1520,
+   "y": 9530,
+   "w": 1440,
+   "h": 3908,
+   "page": "site",
+   "title": "Election: article (Article)",
+   "expand": "fill"
+  },
+  "ElexStatehouse.dc.html": {
+   "x": 0,
+   "y": 5112,
+   "w": 1440,
+   "h": 5494,
+   "page": "web-states",
+   "title": "Election: Indiana on the ballot (Statehouses)",
+   "expand": "fill"
+  },
+  "ElexWatch.dc.html": {
+   "x": 0,
+   "y": 11998,
+   "w": 1440,
+   "h": 5962,
+   "page": "web-kit",
+   "title": "Election: editions hub (Shows hub)",
+   "expand": "fill"
+  },
+  "ElexMobile.dc.html": {
+   "x": 6120,
+   "y": 15696,
+   "w": 390,
+   "h": 2460,
+   "page": "site",
+   "title": "Election: mobile front page (Mobile)"
+  },
+  "ElexHeader.dc.html": {
+   "x": 0,
+   "y": 15696,
+   "w": 1440,
+   "h": 200,
+   "page": "site",
+   "title": "Election: header (shared)",
+   "is_interactive": true
+  },
+  "ElexFooter.dc.html": {
+   "x": 1520,
+   "y": 15696,
+   "w": 1440,
+   "h": 900,
+   "page": "site",
+   "title": "Election: footer (shared)"
+  },
+  "ElexRaceModal.dc.html": {
+   "x": 1520,
+   "y": 13190,
+   "w": 1440,
+   "h": 900,
+   "page": "web-floor",
+   "title": "Election: race modal (seat click)",
+   "is_interactive": true
+  },
+  "ElexEntryTypes.dc.html": {
+   "x": 3040,
+   "y": 15696,
+   "w": 1440,
+   "h": 1750,
+   "page": "site",
+   "title": "Election: entry types (Entry types)"
+  },
+  "ElexEntryCard.dc.html": {
+   "x": 4560,
+   "y": 15696,
+   "w": 400,
+   "h": 300,
+   "page": "site",
+   "title": "Election: entry card (component)"
+  },
+  "ElexRacePreview.dc.html": {
+   "x": 4560,
+   "y": 13190,
+   "w": 1440,
+   "h": 4400,
+   "page": "web-floor",
+   "title": "Election: race preview (Vote preview)",
+   "expand": "fill"
+  },
+  "ElexProfile.dc.html": {
+   "x": 0,
+   "y": 18364,
+   "w": 1440,
+   "h": 3354,
+   "page": "web-floor",
+   "title": "Election: candidate (Member profile)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexMyBallot.dc.html": {
+   "x": 1520,
+   "y": 5112,
+   "w": 1440,
+   "h": 3954,
+   "page": "web-states",
+   "title": "Election: your ballot (My reps)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexCommittee.dc.html": {
+   "x": 1520,
+   "y": 18364,
+   "w": 1440,
+   "h": 4272,
+   "page": "web-floor",
+   "title": "Election: campaign committee (Committee)",
+   "expand": "fill"
+  },
+  "ElexExecutive.dc.html": {
+   "x": 0,
+   "y": 5210,
+   "w": 1440,
+   "h": 4754,
+   "page": "web-wh",
+   "title": "Election: race for President (White House)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexCourts.dc.html": {
+   "x": 0,
+   "y": 5258,
+   "w": 1440,
+   "h": 4708,
+   "page": "web-courts",
+   "title": "Election: election docket (Courts)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexAbout.dc.html": {
+   "x": 1520,
+   "y": 15068,
+   "w": 1440,
+   "h": 4016,
+   "page": "web-ref",
+   "title": "Election: how we cover elections (About)",
+   "expand": "fill"
+  },
+  "ElexExplainers.dc.html": {
+   "x": 0,
+   "y": 15068,
+   "w": 1440,
+   "h": 5062,
+   "page": "web-ref",
+   "title": "Election: Election 101 (Explainers)",
+   "expand": "fill"
+  },
+  "ElexNewsletter.dc.html": {
+   "x": 3040,
+   "y": 11998,
+   "w": 640,
+   "h": 1700,
+   "page": "web-kit",
+   "title": "Election: The Ballot Brief (Newsletter)"
+  },
+  "ElexYTThumb.dc.html": {
+   "x": 0,
+   "y": 18380,
+   "w": 1280,
+   "h": 720,
+   "page": "web-kit",
+   "title": "Election: YouTube thumbnail"
+  },
+  "ElexYTEndScreen.dc.html": {
+   "x": 1360,
+   "y": 18380,
+   "w": 1920,
+   "h": 1080,
+   "page": "web-kit",
+   "title": "Election: YouTube end screen"
+  },
+  "ElexYTBanner.dc.html": {
+   "x": 3360,
+   "y": 18380,
+   "w": 2560,
+   "h": 1440,
+   "page": "web-kit",
+   "title": "Election: YouTube banner"
+  },
+  "ElexSocialFlip.dc.html": {
+   "x": 0,
+   "y": 20240,
+   "w": 1080,
+   "h": 1350,
+   "page": "web-kit",
+   "title": "Election: seat flip card (Social flip)"
+  },
+  "ElexSocialResult.dc.html": {
+   "x": 1160,
+   "y": 20240,
+   "w": 1200,
+   "h": 675,
+   "page": "web-kit",
+   "title": "Election: result card (Social vote)"
+  },
+  "ElexMobileFloor.dc.html": {
+   "x": 3640,
+   "y": 23056,
+   "w": 390,
+   "h": 844,
+   "page": "web-floor",
+   "title": "Election: the count, mobile (Mobile Floor)"
+  },
+  "ElexNutriDexAd.dc.html": {
+   "x": 5040,
+   "y": 15696,
+   "w": 1000,
+   "h": 280,
+   "page": "site",
+   "title": "Election: NutriDex ad"
+  },
+  "ElexSearch.dc.html": {
+   "x": 3040,
+   "y": 9530,
+   "w": 1440,
+   "h": 3154,
+   "page": "site",
+   "title": "Election: search (Search)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexEpisode.dc.html": {
+   "x": 1520,
+   "y": 11998,
+   "w": 1440,
+   "h": 4118,
+   "page": "web-kit",
+   "title": "Election: episode (Bill Breakdown episode)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexMoney.dc.html": {
+   "x": 4560,
+   "y": 18364,
+   "w": 1440,
+   "h": 4218,
+   "page": "web-floor",
+   "title": "Election: money in the race (Money)",
+   "expand": "fill"
+  },
+  "ElexCalendar.dc.html": {
+   "x": 3040,
+   "y": 18364,
+   "w": 1440,
+   "h": 3974,
+   "page": "web-floor",
+   "title": "Election: calendar (Calendar)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexWiki.dc.html": {
+   "x": 0,
+   "y": 9684,
+   "w": 1440,
+   "h": 4964,
+   "page": "web-ref",
+   "title": "Election: elections archive (Congressional Wiki)",
+   "expand": "fill"
+  },
+  "ElexWikiArticle.dc.html": {
+   "x": 1520,
+   "y": 9684,
+   "w": 1440,
+   "h": 4618,
+   "page": "web-ref",
+   "title": "Election: the election of 1800 (Wiki article)",
+   "expand": "fill"
+  },
+  "ElexWikiLogo.dc.html": {
+   "x": 3040,
+   "y": 9684,
+   "w": 1440,
+   "h": 900,
+   "page": "web-ref",
+   "title": "Election: elections seal (Wiki logo)"
+  },
+  "ElexSocialPosts.dc.html": {
+   "x": 0,
+   "y": 23056,
+   "w": 1440,
+   "h": 1850,
+   "page": "web-floor",
+   "title": "Election: candidates’ posts (Social posts)"
+  },
+  "ElexTransition.dc.html": {
+   "x": 1520,
+   "y": 5210,
+   "w": 1440,
+   "h": 4708,
+   "page": "web-wh",
+   "title": "Election: the transition (Cabinet)",
+   "expand": "fill"
+  },
+  "ElexPromise.dc.html": {
+   "x": 3040,
+   "y": 5210,
+   "w": 1440,
+   "h": 3718,
+   "page": "web-wh",
+   "title": "Election: a promise, tracked (Executive action)",
+   "expand": "fill"
+  },
+  "ElexRules.dc.html": {
+   "x": 4560,
+   "y": 5210,
+   "w": 1440,
+   "h": 4008,
+   "page": "web-wh",
+   "title": "Election: how voting works (Rules)",
+   "expand": "fill"
+  },
+  "ElexCaseDetail.dc.html": {
+   "x": 1520,
+   "y": 5258,
+   "w": 1440,
+   "h": 4862,
+   "page": "web-courts",
+   "title": "Election: an election case (Case detail)",
+   "expand": "fill"
+  },
+  "ElexRetention.dc.html": {
+   "x": 3040,
+   "y": 5258,
+   "w": 1440,
+   "h": 4108,
+   "page": "web-courts",
+   "title": "Election: a judge on your ballot (Justice)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexJudiciary.dc.html": {
+   "x": 4560,
+   "y": 5258,
+   "w": 1440,
+   "h": 3718,
+   "page": "web-courts",
+   "title": "Election: courts and the ballot (Judiciary)",
+   "expand": "fill"
+  },
+  "ElexForYou.dc.html": {
+   "x": 0,
+   "y": 6700,
+   "w": 1440,
+   "h": 4454,
+   "page": "web-you",
+   "title": "Election: your election (For you)",
+   "expand": "fill"
+  },
+  "ElexSettings.dc.html": {
+   "x": 1520,
+   "y": 6700,
+   "w": 1440,
+   "h": 3708,
+   "page": "web-you",
+   "title": "Election: alerts and settings (Settings)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexStatusDemo.dc.html": {
+   "x": 1520,
+   "y": 23056,
+   "w": 1440,
+   "h": 1500,
+   "page": "web-floor",
+   "title": "Election: status trackers (Status demo)"
+  },
+  "ElexStatusTracker.dc.html": {
+   "x": 3040,
+   "y": 23056,
+   "w": 520,
+   "h": 480,
+   "page": "web-floor",
+   "title": "Election: status tracker (component)"
+  },
+  "ElexEmailAlerts.dc.html": {
+   "x": 3040,
+   "y": 6700,
+   "w": 1440,
+   "h": 2900,
+   "page": "web-you",
+   "title": "Election: email alerts (Email alerts)"
+  },
+  "ElexTextAlerts.dc.html": {
+   "x": 4560,
+   "y": 6700,
+   "w": 1440,
+   "h": 1060,
+   "page": "web-you",
+   "title": "Election: texts and push (Text alerts)"
+  },
+  "ElexShowIdentities.dc.html": {
+   "x": 0,
+   "y": 16510,
+   "w": 1920,
+   "h": 3700,
+   "page": "shows",
+   "title": "Election: the slate, seven editions"
+  },
+  "ElexShowYeaOrNay.dc.html": {
+   "x": 0,
+   "y": 20630,
+   "w": 1440,
+   "h": 6200,
+   "page": "shows",
+   "title": "Election: Yea or Nay: On the Ballot (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexShowWhipCount.dc.html": {
+   "x": 1520,
+   "y": 20630,
+   "w": 1440,
+   "h": 7000,
+   "page": "shows",
+   "title": "Election: The Whip Count: Election Night (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexShowFaithfullyExecuted.dc.html": {
+   "x": 3040,
+   "y": 20630,
+   "w": 1440,
+   "h": 6200,
+   "page": "shows",
+   "title": "Election: Faithfully Executed: The Road to the Oath (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexShowSoOrdered.dc.html": {
+   "x": 4560,
+   "y": 20630,
+   "w": 1440,
+   "h": 6200,
+   "page": "shows",
+   "title": "Election: So Ordered: The Election Docket (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexShowSeveralStates.dc.html": {
+   "x": 6080,
+   "y": 20630,
+   "w": 1440,
+   "h": 6200,
+   "page": "shows",
+   "title": "Election: The Several States: State by State (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexShowInCongressAssembled.dc.html": {
+   "x": 7600,
+   "y": 20630,
+   "w": 1440,
+   "h": 6200,
+   "page": "shows",
+   "title": "Election: In Congress Assembled: Elections Past (show section)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexLive.dc.html": {
+   "x": 0,
+   "y": 28050,
+   "w": 1440,
+   "h": 3700,
+   "page": "shows",
+   "title": "Election: election night, live (Live show page)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexCapitolLive.dc.html": {
+   "x": 1520,
+   "y": 28050,
+   "w": 1440,
+   "h": 3600,
+   "page": "shows",
+   "title": "Election: official results by state (Capitol live)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexMobileShows.dc.html": {
+   "x": 3040,
+   "y": 28050,
+   "w": 390,
+   "h": 1880,
+   "page": "shows",
+   "title": "Election: editions, mobile (Mobile shows)"
+  },
+  "ElexMobileLive.dc.html": {
+   "x": 3510,
+   "y": 28050,
+   "w": 390,
+   "h": 844,
+   "page": "shows",
+   "title": "Election: election night, mobile (Mobile live)"
+  },
+  "ElexBrand.dc.html": {
+   "x": 0,
+   "y": 6480,
+   "w": 1440,
+   "h": 5300,
+   "page": "brand",
+   "title": "Election: brand, Chosen by the People"
+  },
+  "ElexLiveStates.dc.html": {
+   "x": 1520,
+   "y": 6480,
+   "w": 1440,
+   "h": 3340,
+   "page": "brand",
+   "title": "Election: live states for the count"
+  },
+  "ElexSystem.dc.html": {
+   "x": 3040,
+   "y": 6480,
+   "w": 1440,
+   "h": 3800,
+   "page": "brand",
+   "title": "Election: system, tokens for the count"
+  },
+  "ElexComponents.dc.html": {
+   "x": 4560,
+   "y": 6480,
+   "w": 1440,
+   "h": 5200,
+   "page": "brand",
+   "title": "Election: components, every state"
+  },
+  "ElexLogo.dc.html": {
+   "x": 0,
+   "y": 12200,
+   "w": 180,
+   "h": 180,
+   "page": "brand",
+   "title": "Election: logo (component)"
+  },
+  "ElexShowLockup.dc.html": {
+   "x": 260,
+   "y": 12200,
+   "w": 460,
+   "h": 110,
+   "page": "brand",
+   "title": "Election: edition lockup (component)"
+  },
+  "ElexEpigraph.dc.html": {
+   "x": 800,
+   "y": 12200,
+   "w": 1216,
+   "h": 330,
+   "page": "brand",
+   "title": "Election: founding-text excerpt (component)"
+  },
+  "ElexShowPromo.dc.html": {
+   "x": 2096,
+   "y": 12200,
+   "w": 1216,
+   "h": 140,
+   "page": "brand",
+   "title": "Election: edition promo (component)"
+  },
+  "ElexSignIn.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1440,
+   "h": 900,
+   "page": "flows",
+   "title": "Election: sign in",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexOnboarding.dc.html": {
+   "x": 1520,
+   "y": 2900,
+   "w": 1440,
+   "h": 1250,
+   "page": "flows",
+   "title": "Election: onboarding (4 steps)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ElexNotFound.dc.html": {
+   "x": 3040,
+   "y": 2900,
+   "w": 1440,
+   "h": 2100,
+   "page": "flows",
+   "title": "Election: 404, too early to call",
+   "expand": "fill"
+  },
+  "ElexStreamSystem.dc.html": {
+   "x": 0,
+   "y": 3650,
+   "w": 1920,
+   "h": 2400,
+   "page": "bx",
+   "title": "Election: broadcast system, election night"
+  },
+  "ElexStream3D.dc.html": {
+   "x": 2000,
+   "y": 3650,
+   "w": 1920,
+   "h": 2700,
+   "page": "bx",
+   "title": "Election: 3D overlay pieces"
+  },
+  "ElexStreamIdent.dc.html": {
+   "x": 4000,
+   "y": 3650,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx",
+   "title": "Election: network ident"
+  },
+  "ElexStreamAlerts.dc.html": {
+   "x": 6000,
+   "y": 3650,
+   "w": 1920,
+   "h": 1500,
+   "page": "bx",
+   "title": "Election: stream alerts and the rail"
+  },
+  "ElexStreamYonOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Open title"
+  },
+  "ElexStreamYonSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamYonSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamYonHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamYonDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamYonGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamYonSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Signature: Your Call, the ballot question"
+  },
+  "ElexStreamYonBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: Break"
+  },
+  "ElexStreamYonEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-yon",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamYonThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-yon",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamYonShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-yon",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamWhipOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Open title"
+  },
+  "ElexStreamWhipSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamWhipSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamWhipHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamWhipDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamWhipGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamWhipSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Signature: The Three Numbers"
+  },
+  "ElexStreamWhipBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: Break"
+  },
+  "ElexStreamWhipEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wc",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamWhipThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-wc",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamWhipShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-wc",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamExecOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Open title"
+  },
+  "ElexStreamExecSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamExecSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamExecHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamExecDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamExecGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamExecSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Signature: The Road to the Oath"
+  },
+  "ElexStreamExecBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: Break"
+  },
+  "ElexStreamExecEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamExecThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-fe",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamExecShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-fe",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamExecLogo3D.dc.html": {
+   "x": 4520,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: 3D logo and title"
+  },
+  "ElexStreamExecModels.dc.html": {
+   "x": 6520,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-fe",
+   "title": "Election: 3D models: White House, Capitol, Supreme Court"
+  },
+  "ElexStreamCourtOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Open title"
+  },
+  "ElexStreamCourtSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamCourtSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamCourtHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamCourtDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamCourtGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamCourtSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Signature: The Election Docket"
+  },
+  "ElexStreamCourtBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: Break"
+  },
+  "ElexStreamCourtEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-so",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamCourtThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-so",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamCourtShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-so",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamStatesOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Open title"
+  },
+  "ElexStreamStatesSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamStatesSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamStatesHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamStatesDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamStatesGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamStatesSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Signature: The Map, 538"
+  },
+  "ElexStreamStatesBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: Break"
+  },
+  "ElexStreamStatesEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ss",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamStatesThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-ss",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamStatesShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-ss",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamHistOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Open title"
+  },
+  "ElexStreamHistSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamHistSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamHistHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamHistDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamHistGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamHistSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Signature: The Count, 1801"
+  },
+  "ElexStreamHistBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: Break"
+  },
+  "ElexStreamHistEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-ica",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamHistThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-ica",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamHistShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-ica",
+   "title": "Election: Vertical short"
+  },
+  "ElexStreamWhipLateOpen.dc.html": {
+   "x": 0,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Open title"
+  },
+  "ElexStreamWhipLateSoon.dc.html": {
+   "x": 2000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Starting soon"
+  },
+  "ElexStreamWhipLateSet.dc.html": {
+   "x": 4000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Set plate for the chroma key"
+  },
+  "ElexStreamWhipLateHost.dc.html": {
+   "x": 6000,
+   "y": 5820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Host overlay"
+  },
+  "ElexStreamWhipLateDesk.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Desk: document and host"
+  },
+  "ElexStreamWhipLateGuest.dc.html": {
+   "x": 2000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Guest: two-up"
+  },
+  "ElexStreamWhipLateSig.dc.html": {
+   "x": 4000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Signature: Election Night Bingo"
+  },
+  "ElexStreamWhipLateBreak.dc.html": {
+   "x": 6000,
+   "y": 7320,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: Break"
+  },
+  "ElexStreamWhipLateEnd.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 1920,
+   "h": 1080,
+   "page": "bx-wcl",
+   "title": "Election: End card: sources and credits"
+  },
+  "ElexStreamWhipLateThumb.dc.html": {
+   "x": 2000,
+   "y": 8820,
+   "w": 1280,
+   "h": 720,
+   "page": "bx-wcl",
+   "title": "Election: Video thumbnail"
+  },
+  "ElexStreamWhipLateShort.dc.html": {
+   "x": 3360,
+   "y": 8820,
+   "w": 1080,
+   "h": 1920,
+   "page": "bx-wcl",
+   "title": "Election: Vertical short"
+  },
+  "Sources.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 10100,
+   "page": "web-sources",
+   "title": "Sources and methods",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SourceDetail.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 5300,
+   "page": "web-sources",
+   "title": "One source in full",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Provenance.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 5520,
+   "page": "web-sources",
+   "title": "The source line: every state and rule",
+   "is_interactive": true
+  },
+  "MobileSources.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 390,
+   "h": 2060,
+   "page": "web-sources",
+   "title": "Mobile: sources and methods",
+   "is_interactive": true
+  },
+  "MobileTrail.dc.html": {
+   "x": 5030,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "page": "web-sources",
+   "title": "Mobile: the trail behind a figure"
+  },
+  "SourceLine.dc.html": {
+   "x": 5500,
+   "y": 0,
+   "w": 760,
+   "h": 46,
+   "page": "web-sources",
+   "title": "Source line (shared)"
+  },
+  "PageSources.dc.html": {
+   "x": 6340,
+   "y": 0,
+   "w": 1216,
+   "h": 492,
+   "page": "web-sources",
+   "title": "The record behind a page (shared)"
+  },
+  "ElexSources.dc.html": {
+   "x": 0,
+   "y": 11000,
+   "w": 1440,
+   "h": 6180,
+   "page": "web-sources",
+   "title": "Election: sources and methods",
+   "expand": "fill"
+  },
+  "ElexSourceDetail.dc.html": {
+   "x": 1520,
+   "y": 11000,
+   "w": 1440,
+   "h": 4120,
+   "page": "web-sources",
+   "title": "Election: one source in full",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StreamathonWide.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 900,
+   "title": "Announcement, wide (X, LinkedIn)",
+   "page": "streamathon"
+  },
+  "StreamathonPortrait.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "Announcement, portrait (Instagram, LinkedIn)",
+   "page": "streamathon"
+  },
+  "StreamathonSchedule.dc.html": {
+   "x": 2840,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "The schedule",
+   "page": "streamathon"
+  },
+  "StreamathonCountdown.dc.html": {
+   "x": 0,
+   "y": 1470,
+   "w": 1080,
+   "h": 1080,
+   "title": "Countdown (14, 7, 3 days, tomorrow)",
+   "page": "streamathon"
+  },
+  "StreamathonLive.dc.html": {
+   "x": 1160,
+   "y": 1470,
+   "w": 1080,
+   "h": 1080,
+   "title": "Live now",
+   "page": "streamathon"
+  },
+  "StreamathonSectionDone.dc.html": {
+   "x": 2320,
+   "y": 1470,
+   "w": 1080,
+   "h": 1080,
+   "title": "Section done (1 to 6)",
+   "page": "streamathon"
+  },
+  "StreamathonRecap.dc.html": {
+   "x": 3480,
+   "y": 1470,
+   "w": 1080,
+   "h": 1080,
+   "title": "Recap, the day after",
+   "page": "streamathon"
+  },
+  "HoverDemo.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1380,
+   "title": "Try it: a committee’s roster, with cards",
+   "is_interactive": true,
+   "page": "hover"
+  },
+  "HoverMember.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 9145,
+   "title": "The member card: every part, every kind of person",
+   "page": "hover"
+  },
+  "HoverMobile.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "On a phone: a button and a sheet",
+   "is_interactive": true,
+   "page": "hover"
+  },
+  "HoverSystem.dc.html": {
+   "x": 0,
+   "y": 9565,
+   "w": 1440,
+   "h": 7391,
+   "title": "Hover cards: anatomy, timing, placement, rules",
+   "page": "hover"
+  },
+  "HoverCard.dc.html": {
+   "x": 1520,
+   "y": 9565,
+   "w": 400,
+   "h": 506,
+   "title": "Hover card (shared)",
+   "is_interactive": true,
+   "page": "hover"
+  },
+  "HoverKinds.dc.html": {
+   "x": 2000,
+   "y": 9565,
+   "w": 1440,
+   "h": 2394,
+   "title": "Other kinds, same frame: committee, bill, vote, term, source, district",
+   "page": "hover"
+  },
+  "ElexHover.dc.html": {
+   "x": 0,
+   "y": 17856,
+   "w": 1440,
+   "h": 3210,
+   "title": "Election season: candidate, race and ballot question cards",
+   "page": "hover"
+  },
+  "ElexHoverDemo.dc.html": {
+   "x": 1520,
+   "y": 17856,
+   "w": 1440,
+   "h": 1300,
+   "title": "Election season, try it: your ballot, with cards",
+   "is_interactive": true,
+   "page": "hover"
+  },
+  "ElexNight2026.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5290,
+   "title": "Election night 2026: the replay (press play)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "replay"
+  },
+  "ElexNight2026Board.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Election night 2026: the big board on air (it plays by itself)",
+   "page": "replay"
+  },
+  "ElexNight2026Phone.dc.html": {
+   "x": 3520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Election night 2026: the replay on a phone",
+   "is_interactive": true,
+   "page": "replay"
+  },
+  "World.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 6014,
+   "title": "World: treaties, ambassadors, arms and aid, war powers",
+   "expand": "fill",
+   "page": "web-world"
+  },
+  "WarMonitor.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2120,
+   "title": "War Monitor: the station",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-world"
+  },
+  "WarMonitorPhone.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "War Monitor: on a phone",
+   "is_interactive": true,
+   "page": "web-world"
+  },
+  "ShowAmongNations.dc.html": {
+   "x": 9120,
+   "y": 4790,
+   "w": 1440,
+   "h": 6000,
+   "title": "Among Nations (show section)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "shows"
+  },
+  "StreamWorldOpen.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Open title",
+   "page": "bx-an"
+  },
+  "StreamWorldSoon.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Starting soon",
+   "page": "bx-an"
+  },
+  "StreamWorldSet.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Set plate for the chroma key",
+   "page": "bx-an"
+  },
+  "StreamWorldHost.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Host overlay",
+   "page": "bx-an"
+  },
+  "StreamWorldDesk.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Desk: document and host",
+   "page": "bx-an"
+  },
+  "StreamWorldGuest.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Guest: two-up",
+   "page": "bx-an"
+  },
+  "StreamWorldSig.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Signature: War Monitor",
+   "page": "bx-an"
+  },
+  "StreamWorldBreak.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Break",
+   "page": "bx-an"
+  },
+  "StreamWorldEnd.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "End card: sources and credits",
+   "page": "bx-an"
+  },
+  "StreamWorldThumb.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1280,
+   "h": 720,
+   "title": "Video thumbnail",
+   "page": "bx-an"
+  },
+  "StreamWorldShort.dc.html": {
+   "x": 3360,
+   "y": 3000,
+   "w": 1080,
+   "h": 1920,
+   "title": "Vertical short",
+   "page": "bx-an"
+  },
+  "ControlRoom.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "Control room: the desk (press play, then take the desk)",
+   "is_interactive": true,
+   "page": "control"
+  },
+  "ControlRoomEvent.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Control room: an event, opened (a crawler finding, and the decision)",
+   "is_interactive": true,
+   "page": "control"
+  },
+  "ControlRoomSystem.dc.html": {
+   "x": 3520,
+   "y": 0,
+   "w": 1440,
+   "h": 2140,
+   "title": "Control room: how it fits together, and what may run by itself",
+   "page": "control"
+  },
+  "ControlRoomPhone.dc.html": {
+   "x": 5040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Control room: on your phone, when something waits for you",
+   "is_interactive": true,
+   "page": "control"
+  },
+  "CoAnchorAvatar.dc.html": {
+   "x": 0,
+   "y": 7000,
+   "w": 1920,
+   "h": 2620,
+   "title": "Co-anchor: the avatar, its states and its lower thirds",
+   "page": "bx"
+  },
+  "CoAnchorRehearsal.dc.html": {
+   "x": 2000,
+   "y": 7000,
+   "w": 1920,
+   "h": 1740,
+   "title": "Co-anchor: the voice and a test broadcast (press play)",
+   "is_interactive": true,
+   "page": "bx"
+  },
+  "CoAnchorEngine.dc.html": {
+   "x": 4000,
+   "y": 7000,
+   "w": 1920,
+   "h": 4290,
+   "title": "Co-anchor: the model, the wiring and the build spec",
+   "page": "bx"
+  },
+  "Lighthouse.dc.html": {
+   "x": 0,
+   "y": 11710,
+   "w": 1920,
+   "h": 4244,
+   "title": "Lighthouse: the tower, the lantern and the lamp",
+   "page": "bx"
+  },
+  "LighthouseMoves.dc.html": {
+   "x": 2000,
+   "y": 11710,
+   "w": 1920,
+   "h": 1420,
+   "title": "Lighthouse: seven show moves in the full frame (press play, then press a move)",
+   "is_interactive": true,
+   "page": "bx"
+  },
+  "LighthouseOnAir.dc.html": {
+   "x": 4000,
+   "y": 11710,
+   "w": 1920,
+   "h": 1420,
+   "title": "Lighthouse: on air, inside the co-anchor’s panel (press play)",
+   "is_interactive": true,
+   "page": "bx"
+  },
+  "LighthouseBoards.dc.html": {
+   "x": 6000,
+   "y": 11710,
+   "w": 1920,
+   "h": 2308,
+   "title": "Lighthouse: the seven moves as storyboards, with timings and cue names",
+   "page": "bx"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Legislature.dc.html",
+  "Bill.dc.html",
+  "Article.dc.html",
+  "Statehouse.dc.html",
+  "Watch.dc.html",
+  "Mobile.dc.html",
+  "Header.dc.html",
+  "Footer.dc.html",
+  "MemberModal.dc.html",
+  "EntryTypes.dc.html",
+  "EntryCard.dc.html",
+  "VotePreview.dc.html",
+  "Profile.dc.html",
+  "MyReps.dc.html",
+  "Committee.dc.html",
+  "Executive.dc.html",
+  "Courts.dc.html",
+  "About.dc.html",
+  "Explainers.dc.html",
+  "Newsletter.dc.html",
+  "YTThumb.dc.html",
+  "YTEndScreen.dc.html",
+  "YTBanner.dc.html",
+  "SocialFlip.dc.html",
+  "SocialVote.dc.html",
+  "MobileFloor.dc.html",
+  "NutriDexAd.dc.html",
+  "Search.dc.html",
+  "Episode.dc.html",
+  "Money.dc.html",
+  "Calendar.dc.html",
+  "Wiki.dc.html",
+  "WikiArticle.dc.html",
+  "WikiLogo.dc.html",
+  "SocialPosts.dc.html",
+  "Cabinet.dc.html",
+  "ExecAction.dc.html",
+  "Rules.dc.html",
+  "CaseDetail.dc.html",
+  "Justice.dc.html",
+  "Judiciary.dc.html",
+  "ForYou.dc.html",
+  "Settings.dc.html",
+  "StatusDemo.dc.html",
+  "StatusTracker.dc.html",
+  "EmailAlerts.dc.html",
+  "TextAlerts.dc.html",
+  "ShowIdentities.dc.html",
+  "ShowYeaOrNay.dc.html",
+  "ShowWhipCount.dc.html",
+  "ShowFaithfullyExecuted.dc.html",
+  "ShowSoOrdered.dc.html",
+  "ShowSeveralStates.dc.html",
+  "ShowInCongressAssembled.dc.html",
+  "Live.dc.html",
+  "CapitolLive.dc.html",
+  "MobileShows.dc.html",
+  "MobileLive.dc.html",
+  "Brand.dc.html",
+  "LiveStates.dc.html",
+  "System.dc.html",
+  "Components.dc.html",
+  "Logo.dc.html",
+  "ShowLockup.dc.html",
+  "Epigraph.dc.html",
+  "ShowPromo.dc.html",
+  "SignIn.dc.html",
+  "Onboarding.dc.html",
+  "NotFound.dc.html",
+  "StreamSystem.dc.html",
+  "Stream3D.dc.html",
+  "StreamIdent.dc.html",
+  "StreamAlerts.dc.html",
+  "StreamYonOpen.dc.html",
+  "StreamYonSoon.dc.html",
+  "StreamYonSet.dc.html",
+  "StreamYonHost.dc.html",
+  "StreamYonDesk.dc.html",
+  "StreamYonGuest.dc.html",
+  "StreamYonSig.dc.html",
+  "StreamYonBreak.dc.html",
+  "StreamYonEnd.dc.html",
+  "StreamYonThumb.dc.html",
+  "StreamYonShort.dc.html",
+  "StreamWhipOpen.dc.html",
+  "StreamWhipSoon.dc.html",
+  "StreamWhipSet.dc.html",
+  "StreamWhipHost.dc.html",
+  "StreamWhipDesk.dc.html",
+  "StreamWhipGuest.dc.html",
+  "StreamWhipSig.dc.html",
+  "StreamWhipBreak.dc.html",
+  "StreamWhipEnd.dc.html",
+  "StreamWhipThumb.dc.html",
+  "StreamWhipShort.dc.html",
+  "StreamExecOpen.dc.html",
+  "StreamExecSoon.dc.html",
+  "StreamExecSet.dc.html",
+  "StreamExecHost.dc.html",
+  "StreamExecDesk.dc.html",
+  "StreamExecGuest.dc.html",
+  "StreamExecSig.dc.html",
+  "StreamExecBreak.dc.html",
+  "StreamExecEnd.dc.html",
+  "StreamExecThumb.dc.html",
+  "StreamExecShort.dc.html",
+  "StreamExecLogo3D.dc.html",
+  "StreamExecModels.dc.html",
+  "StreamCourtOpen.dc.html",
+  "StreamCourtSoon.dc.html",
+  "StreamCourtSet.dc.html",
+  "StreamCourtHost.dc.html",
+  "StreamCourtDesk.dc.html",
+  "StreamCourtGuest.dc.html",
+  "StreamCourtSig.dc.html",
+  "StreamCourtBreak.dc.html",
+  "StreamCourtEnd.dc.html",
+  "StreamCourtThumb.dc.html",
+  "StreamCourtShort.dc.html",
+  "StreamStatesOpen.dc.html",
+  "StreamStatesSoon.dc.html",
+  "StreamStatesSet.dc.html",
+  "StreamStatesHost.dc.html",
+  "StreamStatesDesk.dc.html",
+  "StreamStatesGuest.dc.html",
+  "StreamStatesSig.dc.html",
+  "StreamStatesBreak.dc.html",
+  "StreamStatesEnd.dc.html",
+  "StreamStatesThumb.dc.html",
+  "StreamStatesShort.dc.html",
+  "StreamHistOpen.dc.html",
+  "StreamHistSoon.dc.html",
+  "StreamHistSet.dc.html",
+  "StreamHistHost.dc.html",
+  "StreamHistDesk.dc.html",
+  "StreamHistGuest.dc.html",
+  "StreamHistSig.dc.html",
+  "StreamHistBreak.dc.html",
+  "StreamHistEnd.dc.html",
+  "StreamHistThumb.dc.html",
+  "StreamHistShort.dc.html",
+  "StreamWhipLateOpen.dc.html",
+  "StreamWhipLateSoon.dc.html",
+  "StreamWhipLateSet.dc.html",
+  "StreamWhipLateHost.dc.html",
+  "StreamWhipLateDesk.dc.html",
+  "StreamWhipLateGuest.dc.html",
+  "StreamWhipLateSig.dc.html",
+  "StreamWhipLateBreak.dc.html",
+  "StreamWhipLateEnd.dc.html",
+  "StreamWhipLateThumb.dc.html",
+  "StreamWhipLateShort.dc.html",
+  "ElexMain.dc.html",
+  "ElexLegislature.dc.html",
+  "ElexBill.dc.html",
+  "ElexArticle.dc.html",
+  "ElexStatehouse.dc.html",
+  "ElexWatch.dc.html",
+  "ElexMobile.dc.html",
+  "ElexHeader.dc.html",
+  "ElexFooter.dc.html",
+  "ElexRaceModal.dc.html",
+  "ElexEntryTypes.dc.html",
+  "ElexEntryCard.dc.html",
+  "ElexRacePreview.dc.html",
+  "ElexProfile.dc.html",
+  "ElexMyBallot.dc.html",
+  "ElexCommittee.dc.html",
+  "ElexExecutive.dc.html",
+  "ElexCourts.dc.html",
+  "ElexAbout.dc.html",
+  "ElexExplainers.dc.html",
+  "ElexNewsletter.dc.html",
+  "ElexYTThumb.dc.html",
+  "ElexYTEndScreen.dc.html",
+  "ElexYTBanner.dc.html",
+  "ElexSocialFlip.dc.html",
+  "ElexSocialResult.dc.html",
+  "ElexMobileFloor.dc.html",
+  "ElexNutriDexAd.dc.html",
+  "ElexSearch.dc.html",
+  "ElexEpisode.dc.html",
+  "ElexMoney.dc.html",
+  "ElexCalendar.dc.html",
+  "ElexWiki.dc.html",
+  "ElexWikiArticle.dc.html",
+  "ElexWikiLogo.dc.html",
+  "ElexSocialPosts.dc.html",
+  "ElexTransition.dc.html",
+  "ElexPromise.dc.html",
+  "ElexRules.dc.html",
+  "ElexCaseDetail.dc.html",
+  "ElexRetention.dc.html",
+  "ElexJudiciary.dc.html",
+  "ElexForYou.dc.html",
+  "ElexSettings.dc.html",
+  "ElexStatusDemo.dc.html",
+  "ElexStatusTracker.dc.html",
+  "ElexEmailAlerts.dc.html",
+  "ElexTextAlerts.dc.html",
+  "ElexShowIdentities.dc.html",
+  "ElexShowYeaOrNay.dc.html",
+  "ElexShowWhipCount.dc.html",
+  "ElexShowFaithfullyExecuted.dc.html",
+  "ElexShowSoOrdered.dc.html",
+  "ElexShowSeveralStates.dc.html",
+  "ElexShowInCongressAssembled.dc.html",
+  "ElexLive.dc.html",
+  "ElexCapitolLive.dc.html",
+  "ElexMobileShows.dc.html",
+  "ElexMobileLive.dc.html",
+  "ElexBrand.dc.html",
+  "ElexLiveStates.dc.html",
+  "ElexSystem.dc.html",
+  "ElexComponents.dc.html",
+  "ElexLogo.dc.html",
+  "ElexShowLockup.dc.html",
+  "ElexEpigraph.dc.html",
+  "ElexShowPromo.dc.html",
+  "ElexSignIn.dc.html",
+  "ElexOnboarding.dc.html",
+  "ElexNotFound.dc.html",
+  "ElexStreamSystem.dc.html",
+  "ElexStream3D.dc.html",
+  "ElexStreamIdent.dc.html",
+  "ElexStreamAlerts.dc.html",
+  "ElexStreamYonOpen.dc.html",
+  "ElexStreamYonSoon.dc.html",
+  "ElexStreamYonSet.dc.html",
+  "ElexStreamYonHost.dc.html",
+  "ElexStreamYonDesk.dc.html",
+  "ElexStreamYonGuest.dc.html",
+  "ElexStreamYonSig.dc.html",
+  "ElexStreamYonBreak.dc.html",
+  "ElexStreamYonEnd.dc.html",
+  "ElexStreamYonThumb.dc.html",
+  "ElexStreamYonShort.dc.html",
+  "ElexStreamWhipOpen.dc.html",
+  "ElexStreamWhipSoon.dc.html",
+  "ElexStreamWhipSet.dc.html",
+  "ElexStreamWhipHost.dc.html",
+  "ElexStreamWhipDesk.dc.html",
+  "ElexStreamWhipGuest.dc.html",
+  "ElexStreamWhipSig.dc.html",
+  "ElexStreamWhipBreak.dc.html",
+  "ElexStreamWhipEnd.dc.html",
+  "ElexStreamWhipThumb.dc.html",
+  "ElexStreamWhipShort.dc.html",
+  "ElexStreamExecOpen.dc.html",
+  "ElexStreamExecSoon.dc.html",
+  "ElexStreamExecSet.dc.html",
+  "ElexStreamExecHost.dc.html",
+  "ElexStreamExecDesk.dc.html",
+  "ElexStreamExecGuest.dc.html",
+  "ElexStreamExecSig.dc.html",
+  "ElexStreamExecBreak.dc.html",
+  "ElexStreamExecEnd.dc.html",
+  "ElexStreamExecThumb.dc.html",
+  "ElexStreamExecShort.dc.html",
+  "ElexStreamExecLogo3D.dc.html",
+  "ElexStreamExecModels.dc.html",
+  "ElexStreamCourtOpen.dc.html",
+  "ElexStreamCourtSoon.dc.html",
+  "ElexStreamCourtSet.dc.html",
+  "ElexStreamCourtHost.dc.html",
+  "ElexStreamCourtDesk.dc.html",
+  "ElexStreamCourtGuest.dc.html",
+  "ElexStreamCourtSig.dc.html",
+  "ElexStreamCourtBreak.dc.html",
+  "ElexStreamCourtEnd.dc.html",
+  "ElexStreamCourtThumb.dc.html",
+  "ElexStreamCourtShort.dc.html",
+  "ElexStreamStatesOpen.dc.html",
+  "ElexStreamStatesSoon.dc.html",
+  "ElexStreamStatesSet.dc.html",
+  "ElexStreamStatesHost.dc.html",
+  "ElexStreamStatesDesk.dc.html",
+  "ElexStreamStatesGuest.dc.html",
+  "ElexStreamStatesSig.dc.html",
+  "ElexStreamStatesBreak.dc.html",
+  "ElexStreamStatesEnd.dc.html",
+  "ElexStreamStatesThumb.dc.html",
+  "ElexStreamStatesShort.dc.html",
+  "ElexStreamHistOpen.dc.html",
+  "ElexStreamHistSoon.dc.html",
+  "ElexStreamHistSet.dc.html",
+  "ElexStreamHistHost.dc.html",
+  "ElexStreamHistDesk.dc.html",
+  "ElexStreamHistGuest.dc.html",
+  "ElexStreamHistSig.dc.html",
+  "ElexStreamHistBreak.dc.html",
+  "ElexStreamHistEnd.dc.html",
+  "ElexStreamHistThumb.dc.html",
+  "ElexStreamHistShort.dc.html",
+  "ElexStreamWhipLateOpen.dc.html",
+  "ElexStreamWhipLateSoon.dc.html",
+  "ElexStreamWhipLateSet.dc.html",
+  "ElexStreamWhipLateHost.dc.html",
+  "ElexStreamWhipLateDesk.dc.html",
+  "ElexStreamWhipLateGuest.dc.html",
+  "ElexStreamWhipLateSig.dc.html",
+  "ElexStreamWhipLateBreak.dc.html",
+  "ElexStreamWhipLateEnd.dc.html",
+  "ElexStreamWhipLateThumb.dc.html",
+  "ElexStreamWhipLateShort.dc.html",
+  "Sources.dc.html",
+  "SourceDetail.dc.html",
+  "Provenance.dc.html",
+  "MobileSources.dc.html",
+  "MobileTrail.dc.html",
+  "SourceLine.dc.html",
+  "PageSources.dc.html",
+  "ElexSources.dc.html",
+  "ElexSourceDetail.dc.html",
+  "StreamathonWide.dc.html",
+  "StreamathonPortrait.dc.html",
+  "StreamathonSchedule.dc.html",
+  "StreamathonCountdown.dc.html",
+  "StreamathonLive.dc.html",
+  "StreamathonSectionDone.dc.html",
+  "StreamathonRecap.dc.html",
+  "HoverDemo.dc.html",
+  "HoverMember.dc.html",
+  "HoverMobile.dc.html",
+  "HoverSystem.dc.html",
+  "HoverCard.dc.html",
+  "HoverKinds.dc.html",
+  "ElexHover.dc.html",
+  "ElexHoverDemo.dc.html",
+  "ElexNight2026.dc.html",
+  "ElexNight2026Board.dc.html",
+  "ElexNight2026Phone.dc.html",
+  "World.dc.html",
+  "WarMonitor.dc.html",
+  "WarMonitorPhone.dc.html",
+  "ShowAmongNations.dc.html",
+  "StreamWorldOpen.dc.html",
+  "StreamWorldSoon.dc.html",
+  "StreamWorldSet.dc.html",
+  "StreamWorldHost.dc.html",
+  "StreamWorldDesk.dc.html",
+  "StreamWorldGuest.dc.html",
+  "StreamWorldSig.dc.html",
+  "StreamWorldBreak.dc.html",
+  "StreamWorldEnd.dc.html",
+  "StreamWorldThumb.dc.html",
+  "StreamWorldShort.dc.html",
+  "ControlRoom.dc.html",
+  "ControlRoomEvent.dc.html",
+  "ControlRoomSystem.dc.html",
+  "ControlRoomPhone.dc.html",
+  "CoAnchorAvatar.dc.html",
+  "CoAnchorRehearsal.dc.html",
+  "CoAnchorEngine.dc.html",
+  "Lighthouse.dc.html",
+  "LighthouseMoves.dc.html",
+  "LighthouseOnAir.dc.html",
+  "LighthouseBoards.dc.html"
+ ],
+ "notes": {
+  "shows-r1": {
+   "x": 0,
+   "y": 4490,
+   "text": "One section per show",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "shows"
+  },
+  "shows-r2": {
+   "x": 0,
+   "y": 11710,
+   "text": "Live, Capitol live and mobile",
+   "kind": "title1",
+   "maxW": 3900,
+   "page": "shows"
+  },
+  "brand-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Brand, live states, system, components",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "brand"
+  },
+  "brand-r1": {
+   "x": 0,
+   "y": 4980,
+   "text": "Shared pieces",
+   "kind": "title1",
+   "maxW": 3252,
+   "page": "brand"
+  },
+  "flows-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Getting in, and getting lost",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "flows"
+  },
+  "bx-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Broadcast system and 3D overlay pieces",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  },
+  "bx-yon-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Yea or Nay: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-yon"
+  },
+  "bx-yon-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "Yea or Nay: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-yon"
+  },
+  "bx-yon-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "Yea or Nay: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-yon"
+  },
+  "bx-wc-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The Whip Count: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wc"
+  },
+  "bx-wc-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "The Whip Count: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wc"
+  },
+  "bx-wc-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "The Whip Count: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-wc"
+  },
+  "bx-fe-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Faithfully Executed: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-fe"
+  },
+  "bx-fe-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "Faithfully Executed: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-fe"
+  },
+  "bx-fe-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "Faithfully Executed: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 8440,
+   "page": "bx-fe"
+  },
+  "bx-so-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "So Ordered: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-so"
+  },
+  "bx-so-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "So Ordered: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-so"
+  },
+  "bx-so-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "So Ordered: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-so"
+  },
+  "bx-ss-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The Several States: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ss"
+  },
+  "bx-ss-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "The Several States: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ss"
+  },
+  "bx-ss-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "The Several States: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-ss"
+  },
+  "bx-ica-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "In Congress Assembled: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ica"
+  },
+  "bx-ica-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "In Congress Assembled: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ica"
+  },
+  "bx-ica-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "In Congress Assembled: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-ica"
+  },
+  "bx-wcl-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "After Hours: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wcl"
+  },
+  "bx-wcl-r1": {
+   "x": 0,
+   "y": 1200,
+   "text": "After Hours: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wcl"
+  },
+  "bx-wcl-r2": {
+   "x": 0,
+   "y": 2700,
+   "text": "After Hours: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-wcl"
+  },
+  "elx-shows-r0": {
+   "x": 0,
+   "y": 16210,
+   "text": "Election season: the slate",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "shows"
+  },
+  "elx-shows-r1": {
+   "x": 0,
+   "y": 20330,
+   "text": "Election season: one section per edition",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "shows"
+  },
+  "elx-shows-r2": {
+   "x": 0,
+   "y": 27750,
+   "text": "Election season: election night live, official results, mobile",
+   "kind": "title1",
+   "maxW": 3900,
+   "page": "shows"
+  },
+  "elx-brand-r0": {
+   "x": 0,
+   "y": 6180,
+   "text": "Election season: brand, live states, system, components",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "brand"
+  },
+  "elx-brand-r1": {
+   "x": 0,
+   "y": 11900,
+   "text": "Election season: shared pieces",
+   "kind": "title1",
+   "maxW": 3312,
+   "page": "brand"
+  },
+  "elx-flows-r0": {
+   "x": 0,
+   "y": 2600,
+   "text": "Election season: getting in, and getting lost",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "flows"
+  },
+  "elx-bx-r0": {
+   "x": 0,
+   "y": 3350,
+   "text": "Election season: broadcast system, 3D pieces, ident, alerts",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  },
+  "elx-bx-yon-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: On the Ballot: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-yon"
+  },
+  "elx-bx-yon-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: On the Ballot: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-yon"
+  },
+  "elx-bx-yon-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: On the Ballot: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-yon"
+  },
+  "elx-bx-wc-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: Election Night: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wc"
+  },
+  "elx-bx-wc-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: Election Night: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wc"
+  },
+  "elx-bx-wc-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: Election Night: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-wc"
+  },
+  "elx-bx-fe-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: The Road to the Oath: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-fe"
+  },
+  "elx-bx-fe-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: The Road to the Oath: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-fe"
+  },
+  "elx-bx-fe-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: The Road to the Oath: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 8440,
+   "page": "bx-fe"
+  },
+  "elx-bx-so-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: The Election Docket: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-so"
+  },
+  "elx-bx-so-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: The Election Docket: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-so"
+  },
+  "elx-bx-so-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: The Election Docket: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-so"
+  },
+  "elx-bx-ss-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: State by State: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ss"
+  },
+  "elx-bx-ss-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: State by State: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ss"
+  },
+  "elx-bx-ss-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: State by State: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-ss"
+  },
+  "elx-bx-ica-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: Elections Past: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ica"
+  },
+  "elx-bx-ica-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: Elections Past: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-ica"
+  },
+  "elx-bx-ica-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: Elections Past: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-ica"
+  },
+  "elx-bx-wcl-r0": {
+   "x": 0,
+   "y": 5520,
+   "text": "Election season: After Hours, Too Early to Call: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wcl"
+  },
+  "elx-bx-wcl-r1": {
+   "x": 0,
+   "y": 7020,
+   "text": "Election season: After Hours, Too Early to Call: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-wcl"
+  },
+  "elx-bx-wcl-r2": {
+   "x": 0,
+   "y": 8520,
+   "text": "Election season: After Hours, Too Early to Call: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-wcl"
+  },
+  "streamathonTitle": {
+   "x": 0,
+   "y": -300,
+   "text": "Streamathon posts: the two-week ramp",
+   "kind": "title1",
+   "maxW": 3920,
+   "page": "streamathon"
+  },
+  "streamathonHow": {
+   "x": 4000,
+   "y": 0,
+   "w": 520,
+   "page": "streamathon",
+   "text": "Text in [brackets] is a placeholder: date, times, section names, links and counts get filled in once the plan is approved. Countdown and Section done have a Tweaks control for the number. The six bars are the six sections; they fill as sections finish. All wording is a draft to be rewritten."
+  },
+  "site-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Home, an article, search",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "site"
+  },
+  "site-r1": {
+   "x": 0,
+   "y": 6030,
+   "text": "Shared pieces and the phone",
+   "kind": "title1",
+   "maxW": 6510,
+   "page": "site"
+  },
+  "site-e0": {
+   "x": 0,
+   "y": 9230,
+   "text": "Election season: the front page, an article, search",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "site"
+  },
+  "site-e1": {
+   "x": 0,
+   "y": 15396,
+   "text": "Election season: shared pieces and the phone",
+   "kind": "title1",
+   "maxW": 6510,
+   "page": "site"
+  },
+  "web-floor-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The Floor, a seat, a bill, a vote preview",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-floor"
+  },
+  "web-floor-r1": {
+   "x": 0,
+   "y": 5120,
+   "text": "A member, a committee, the calendar, the money",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-floor"
+  },
+  "web-floor-r2": {
+   "x": 0,
+   "y": 10290,
+   "text": "Members’ posts, the status tracker, the phone",
+   "kind": "title1",
+   "maxW": 4030,
+   "page": "web-floor"
+  },
+  "web-floor-e0": {
+   "x": 0,
+   "y": 12890,
+   "text": "Election season: Congress on the ballot, a race, a ballot question, a race preview",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-floor"
+  },
+  "web-floor-e1": {
+   "x": 0,
+   "y": 18064,
+   "text": "Election season: a candidate, a campaign committee, the calendar, money in the race",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-floor"
+  },
+  "web-floor-e2": {
+   "x": 0,
+   "y": 22756,
+   "text": "Election season: candidates’ posts, the status trackers, the count on a phone",
+   "kind": "title1",
+   "maxW": 4030,
+   "page": "web-floor"
+  },
+  "web-wh-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The White House, the Cabinet, an executive action, agency rules",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-wh"
+  },
+  "web-wh-e0": {
+   "x": 0,
+   "y": 4910,
+   "text": "Election season: the race for President, the transition, a promise tracked, how voting works",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-wh"
+  },
+  "web-courts-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The courts, a case, a justice, the federal bench",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-courts"
+  },
+  "web-courts-e0": {
+   "x": 0,
+   "y": 4958,
+   "text": "Election season: the election docket, an election case, a judge on your ballot, courts and the ballot",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-courts"
+  },
+  "web-states-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Statehouse and local, your representatives",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-states"
+  },
+  "web-states-e0": {
+   "x": 0,
+   "y": 4812,
+   "text": "Election season: Indiana on the ballot, your ballot",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-states"
+  },
+  "web-you-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "For you, settings, alert emails, texts and push",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-you"
+  },
+  "web-you-e0": {
+   "x": 0,
+   "y": 6400,
+   "text": "Election season: your election, alerts and settings, email alerts, texts and push",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-you"
+  },
+  "web-ref-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The Congressional Wiki: home, an article, the seal",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "web-ref"
+  },
+  "web-ref-r1": {
+   "x": 0,
+   "y": 4558,
+   "text": "Explainers, about and standards",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-ref"
+  },
+  "web-ref-e0": {
+   "x": 0,
+   "y": 9384,
+   "text": "Election season: the elections archive: home, the election of 1800, the seal",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "web-ref"
+  },
+  "web-ref-e1": {
+   "x": 0,
+   "y": 14768,
+   "text": "Election season: Election 101, how we cover elections",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-ref"
+  },
+  "web-sources-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The public page, one source in full, the source line, phone, shared pieces",
+   "kind": "title1",
+   "maxW": 7556,
+   "page": "web-sources"
+  },
+  "web-sources-e0": {
+   "x": 0,
+   "y": 10700,
+   "text": "Election season: sources and methods",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-sources"
+  },
+  "web-kit-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The shows hub, an episode, the newsletter",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "web-kit"
+  },
+  "web-kit-r1": {
+   "x": 0,
+   "y": 7588,
+   "text": "YouTube: thumbnail, end screen, banner",
+   "kind": "title1",
+   "maxW": 5920,
+   "page": "web-kit"
+  },
+  "web-kit-r2": {
+   "x": 0,
+   "y": 9448,
+   "text": "Social cards",
+   "kind": "title1",
+   "maxW": 2360,
+   "page": "web-kit"
+  },
+  "web-kit-e0": {
+   "x": 0,
+   "y": 11698,
+   "text": "Election season: the editions hub, an episode, The Ballot Brief",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "web-kit"
+  },
+  "web-kit-e1": {
+   "x": 0,
+   "y": 18080,
+   "text": "Election season: YouTube: thumbnail, end screen, banner",
+   "kind": "title1",
+   "maxW": 5920,
+   "page": "web-kit"
+  },
+  "web-kit-e2": {
+   "x": 0,
+   "y": 19940,
+   "text": "Election season: social cards",
+   "kind": "title1",
+   "maxW": 2360,
+   "page": "web-kit"
+  },
+  "hover-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Hover cards: try it on a roster, the member card, on a phone",
+   "kind": "title1",
+   "maxW": 3430,
+   "page": "hover"
+  },
+  "hover-r1": {
+   "x": 0,
+   "y": 9265,
+   "text": "Hover cards: the system, the shared card, other kinds",
+   "kind": "title1",
+   "maxW": 3440,
+   "page": "hover"
+  },
+  "hover-e0": {
+   "x": 0,
+   "y": 17556,
+   "text": "Election season: hover cards",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "hover"
+  },
+  "replay-n0": {
+   "x": 0,
+   "y": -300,
+   "text": "Election night 2026, replayed: the page, the big board on air, the phone",
+   "kind": "title1",
+   "maxW": 3910,
+   "page": "replay"
+  },
+  "web-world-n0": {
+   "x": 0,
+   "y": -300,
+   "text": "The World desk, the War Monitor station, the station on a phone",
+   "kind": "title1",
+   "maxW": 3430,
+   "page": "web-world"
+  },
+  "bx-an-n0": {
+   "x": 0,
+   "y": -300,
+   "text": "Among Nations: open, starting soon, set plate, host overlay",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-an"
+  },
+  "bx-an-n1": {
+   "x": 0,
+   "y": 1200,
+   "text": "Among Nations: desk, guest, signature graphic, break",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx-an"
+  },
+  "bx-an-n2": {
+   "x": 0,
+   "y": 2700,
+   "text": "Among Nations: end card, thumbnail, vertical short",
+   "kind": "title1",
+   "maxW": 4440,
+   "page": "bx-an"
+  },
+  "control-n0": {
+   "x": 0,
+   "y": -300,
+   "text": "The control room: the desk, an event opened, how it fits together, your phone",
+   "kind": "title1",
+   "maxW": 5430,
+   "page": "control"
+  },
+  "coanchor-r0": {
+   "x": 0,
+   "y": 6700,
+   "text": "Co-anchor: Claude at the desk. Avatar, voice, test broadcast, engine",
+   "kind": "title1",
+   "maxW": 5920,
+   "page": "bx"
+  },
+  "bx-n0": {
+   "x": 0,
+   "y": 11410,
+   "text": "The lighthouse: the tower, its show moves, on air, and the storyboards",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,166 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-23T22:33:21Z"
+ },
+ "title": "Shining Beacon Media — Website",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "web-wh",
+   "name": "Website: White House"
+  },
+  {
+   "id": "web-ref",
+   "name": "Website: Wiki, explainers, about"
+  },
+  {
+   "id": "bx",
+   "name": "Broadcast: system and 3D"
+  }
+ ],
+ "boards": {
+  "Wiki.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4174,
+   "title": "Congressional Wiki — home",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "WikiArticle.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4438,
+   "title": "Congressional Wiki — article",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "Explainers.dc.html": {
+   "x": 0,
+   "y": 4858,
+   "w": 1440,
+   "h": 3694,
+   "title": "Explainers & glossary",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-ref"
+  },
+  "LighthouseMoves.dc.html": {
+   "x": 2000,
+   "y": 11710,
+   "w": 1920,
+   "h": 1420,
+   "title": "Lighthouse: seven show moves in the full frame (press play, then press a move)",
+   "is_interactive": true,
+   "page": "bx"
+  },
+  "ExecAction.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 4310,
+   "title": "Executive action page",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "web-wh"
+  }
+ },
+ "order": [
+  "Explainers.dc.html",
+  "Wiki.dc.html",
+  "WikiArticle.dc.html",
+  "ExecAction.dc.html",
+  "LighthouseMoves.dc.html"
+ ],
+ "notes": {
+  "bx-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "Broadcast system and 3D overlay pieces",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  },
+  "elx-bx-r0": {
+   "x": 0,
+   "y": 3350,
+   "text": "Election season: broadcast system, 3D pieces, ident, alerts",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  },
+  "web-ref-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The Congressional Wiki: home, an article, the seal",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "web-ref"
+  },
+  "web-ref-r1": {
+   "x": 0,
+   "y": 4558,
+   "text": "Explainers, about and standards",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-ref"
+  },
+  "web-ref-e0": {
+   "x": 0,
+   "y": 9384,
+   "text": "Election season: the elections archive: home, the election of 1800, the seal",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "web-ref"
+  },
+  "web-ref-e1": {
+   "x": 0,
+   "y": 14768,
+   "text": "Election season: Election 101, how we cover elections",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web-ref"
+  },
+  "coanchor-r0": {
+   "x": 0,
+   "y": 6700,
+   "text": "Co-anchor: Claude at the desk. Avatar, voice, test broadcast, engine",
+   "kind": "title1",
+   "maxW": 5920,
+   "page": "bx"
+  },
+  "bx-n0": {
+   "x": 0,
+   "y": 11410,
+   "text": "The lighthouse: the tower, its show moves, on air, and the storyboards",
+   "kind": "title1",
+   "maxW": 7920,
+   "page": "bx"
+  },
+  "web-wh-r0": {
+   "x": 0,
+   "y": -300,
+   "text": "The White House, the Cabinet, an executive action, agency rules",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-wh"
+  },
+  "web-wh-e0": {
+   "x": 0,
+   "y": 4910,
+   "text": "Election season: the race for President, the transition, a promise tracked, how voting works",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "web-wh"
+  }
+ },
+ "designSystems": []
+}
