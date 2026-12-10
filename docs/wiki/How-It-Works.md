@@ -138,7 +138,7 @@ every take. A segment's document is always Shining Beacon's saved copy, never th
 The `becs` repo holds the AI co-anchor. Built: its cue format, a rulebook in code (a figure or quote needs a source,
 two sentences and 45 words at most, a correction waits for a person, every cue is a rehearsal), and a run that opens by
 saying it's an AI, voices only what passes, and logs every cue. Not built: a model writing its lines (a stand-in reads
-scripted cues), a voice, and hearing the host. On screen it's the lighthouse lamp, with a lower third saying it's an AI.
+scripted cues), a voice, and hearing the host. On screen it's the lighthouse's light, the sun in the Capitol's dome, with a lower third saying it's an AI.
 See [the co-host](Cohost.md).
 
 ## 9. Channels
