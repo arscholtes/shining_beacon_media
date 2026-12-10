@@ -96,6 +96,15 @@ def test_a_topics_date_is_a_real_date_with_a_label_and_the_link_it_comes_from(re
         "2026-12-11", "Funding runs through", "https://example.org/law")
 
 
+@pytest.mark.parametrize("typed", ["20261211", "2026-W50-5", "2026-12-11T00:00:00"])
+def test_a_topics_date_is_stored_in_one_form_however_it_was_typed(record, typed):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.set_topic_date(record, "budget", typed, "Funding runs through", "https://example.org/law", "A. Made-up Editor")
+    assert record.execute("SELECT key_date FROM topic WHERE id = 'budget'").fetchone() == ("2026-12-11",)
+
+
 def test_a_closed_topic_gains_no_bills(record):
     from sbm_data import editorial
 
