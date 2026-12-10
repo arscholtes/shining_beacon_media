@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/`](https://shiningbeaconmedia.com/)
 
+![`/` as built](images/site/front-page.png)
+
 ### Article
 
 ![Article](images/website/Article.png)
@@ -25,6 +27,8 @@ Built: [`/`](https://shiningbeaconmedia.com/)
 `Search.dc.html` · 1440 × 3142 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Search)
 
 Built: [`/search`](https://shiningbeaconmedia.com/search)
+
+![`/search` as built](images/site/search.png)
 
 ## Shared pieces and the phone
 
@@ -47,6 +51,8 @@ Built: [`/search`](https://shiningbeaconmedia.com/search)
 `EntryTypes.dc.html` · 1440 × 1430 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-EntryTypes)
 
 Built: [`/entries`](https://shiningbeaconmedia.com/entries)
+
+![`/entries` as built](images/site/entries.png)
 
 ### EntryCard component
 

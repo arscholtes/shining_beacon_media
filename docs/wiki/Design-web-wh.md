@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/white-house`](https://shiningbeaconmedia.com/white-house)
 
+![`/white-house` as built](images/site/white-house.png)
+
 ### Cabinet & agencies
 
 ![Cabinet & agencies](images/website/Cabinet.png)
@@ -19,6 +21,8 @@ Built: [`/white-house`](https://shiningbeaconmedia.com/white-house)
 `Cabinet.dc.html` · 1440 × 3856 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Cabinet)
 
 Built: [`/white-house/cabinet`](https://shiningbeaconmedia.com/white-house/cabinet)
+
+![`/white-house/cabinet` as built](images/site/white-house-cabinet.png)
 
 ### Executive action page
 
@@ -35,6 +39,8 @@ Not built yet: `/white-house/actions/:id` is planned.
 `Rules.dc.html` · 1440 × 3572 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Rules)
 
 Built: [`/rules`](https://shiningbeaconmedia.com/rules)
+
+![`/rules` as built](images/site/rules.png)
 
 ## Election season: the race for President, the transition, a promise tracked, how voting works
 

@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/statehouse`](https://shiningbeaconmedia.com/statehouse)
 
+![`/statehouse` as built](images/site/statehouse.png)
+
 ### My reps
 
 ![My reps](images/website/MyReps.png)
@@ -19,6 +21,8 @@ Built: [`/statehouse`](https://shiningbeaconmedia.com/statehouse)
 `MyReps.dc.html` · 1440 × 4124 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-MyReps)
 
 Built: [`/my-reps`](https://shiningbeaconmedia.com/my-reps)
+
+![`/my-reps` as built](images/site/my-reps.png)
 
 ## Election season: Indiana on the ballot, your ballot
 

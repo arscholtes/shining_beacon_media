@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/sources`](https://shiningbeaconmedia.com/sources)
 
+![`/sources` as built](images/site/sources.png)
+
 ### One source in full
 
 ![One source in full](images/website/SourceDetail.png)

@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/floor`](https://shiningbeaconmedia.com/floor)
 
+![`/floor` as built](images/site/floor.png)
+
 ### Seat modal — member profile
 
 ![Seat modal — member profile](images/website/MemberModal.png)
@@ -20,6 +22,8 @@ Built: [`/floor`](https://shiningbeaconmedia.com/floor)
 
 Built: [`/floor`](https://shiningbeaconmedia.com/floor)
 
+![`/floor` as built](images/site/floor.png)
+
 ### Bill page
 
 ![Bill page](images/website/Bill.png)
@@ -27,6 +31,8 @@ Built: [`/floor`](https://shiningbeaconmedia.com/floor)
 `Bill.dc.html` · 1440 × 4658 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Bill)
 
 Built: `/bills/:id`
+
+![`/bills/:id` as built](images/site/bills-id.png)
 
 ### Vote preview — live whip count
 
@@ -46,6 +52,8 @@ Not built yet: `/votes/:id/preview` is planned.
 
 Built: `/members/:id`
 
+![`/members/:id` as built](images/site/members-id.png)
+
 ### Committee page
 
 ![Committee page](images/website/Committee.png)
@@ -53,6 +61,8 @@ Built: `/members/:id`
 `Committee.dc.html` · 1440 × 3886 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Committee)
 
 Built: `/committees/:id`
+
+![`/committees/:id` as built](images/site/committees-id.png)
 
 ### Calendar
 
@@ -62,6 +72,8 @@ Built: `/committees/:id`
 
 Built: [`/calendar`](https://shiningbeaconmedia.com/calendar)
 
+![`/calendar` as built](images/site/calendar.png)
+
 ### Money & elections
 
 ![Money & elections](images/website/Money.png)
@@ -69,6 +81,8 @@ Built: [`/calendar`](https://shiningbeaconmedia.com/calendar)
 `Money.dc.html` · 1440 × 4168 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Money)
 
 Built: [`/money`](https://shiningbeaconmedia.com/money)
+
+![`/money` as built](images/site/money.png)
 
 ## Members’ posts, the status tracker, the phone
 

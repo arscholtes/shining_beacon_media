@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/courts`](https://shiningbeaconmedia.com/courts)
 
+![`/courts` as built](images/site/courts.png)
+
 ### Supreme Court case page
 
 ![Supreme Court case page](images/website/CaseDetail.png)
@@ -28,6 +30,8 @@ Not built yet: `/courts/cases/:id` is planned.
 
 Built: `/courts/justices/:id`
 
+![`/courts/justices/:id` as built](images/site/courts-justices-id.png)
+
 ### Federal courts & judicial nominations
 
 ![Federal courts & judicial nominations](images/website/Judiciary.png)
@@ -35,6 +39,8 @@ Built: `/courts/justices/:id`
 `Judiciary.dc.html` · 1440 × 4006 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Judiciary)
 
 Built: [`/courts/federal`](https://shiningbeaconmedia.com/courts/federal)
+
+![`/courts/federal` as built](images/site/courts-federal.png)
 
 ## Election season: the election docket, an election case, a judge on your ballot, courts and the ballot
 

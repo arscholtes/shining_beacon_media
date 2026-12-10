@@ -12,6 +12,8 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 Built: [`/wiki`](https://shiningbeaconmedia.com/wiki)
 
+![`/wiki` as built](images/site/wiki.png)
+
 ### Congressional Wiki — article
 
 ![Congressional Wiki — article](images/website/WikiArticle.png)
@@ -19,6 +21,8 @@ Built: [`/wiki`](https://shiningbeaconmedia.com/wiki)
 `WikiArticle.dc.html` · 1440 × 4438 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-WikiArticle)
 
 Built: `/wiki/:slug`
+
+![`/wiki/:slug` as built](images/site/wiki-slug.png)
 
 ### Congressional Wiki — logo
 
@@ -36,6 +40,8 @@ Built: `/wiki/:slug`
 
 Built: [`/explainers`](https://shiningbeaconmedia.com/explainers)
 
+![`/explainers` as built](images/site/explainers.png)
+
 ### About, standards & funding
 
 ![About, standards & funding](images/website/About.png)
@@ -43,6 +49,8 @@ Built: [`/explainers`](https://shiningbeaconmedia.com/explainers)
 `About.dc.html` · 1440 × 3926 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-About)
 
 Built: [`/about`](https://shiningbeaconmedia.com/about)
+
+![`/about` as built](images/site/about.png)
 
 ## Election season: the elections archive: home, the election of 1800, the seal
 
