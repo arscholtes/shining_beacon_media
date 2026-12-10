@@ -132,5 +132,7 @@ A closed topic loses its tab and keeps its page.
 An article is a writer agent's draft a named editor has published (`editorial.article`, written by `scripts/articles.py`).
 It has a page at `/articles/[id]`: the article under its label, what each line rests on, and the fact sheet it was
 published on with a link to the source of every fact. `ArticlesAbout` puts its card on the page of its roll call, its
-bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no page and no card.
+bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no page and no card. The
+newest published article leads the front page (`TopStory`); until one is published, the lead says so instead of showing
+sample copy.
 

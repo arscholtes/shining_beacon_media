@@ -4,13 +4,6 @@
 
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
-export const TOP_STORY = {
-  kicker: "The lame duck",
-  title: "Congress has until Dec. 11 to keep the government funded. Here is every way this ends.",
-  dek: LOREM,
-  href: "/floor",
-};
-
 export const DOCKET = [
   { month: "Dec", day: "11", text: "Government funding runs out. A stopgap or full-year bills must pass both chambers.", href: "/floor" },
   { month: "Dec", day: "31", text: "Medicare physician-payment and other extensions expire unless Congress acts.", href: "/calendar" },
