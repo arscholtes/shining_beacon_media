@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ArticlesAbout } from "../../../components/ArticlesAbout.tsx";
 import { VoteCard } from "../../../components/EntryCard.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
@@ -86,6 +87,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
               ? <div className="entries">{votes.map((v) => <VoteCard key={v.id} vote={v} />)}</div>
               : <p className="small">No roll call is linked to this bill in the record.</p>}
           </section>
+
+          <ArticlesAbout kind="bill" id={id} />
 
           <section aria-labelledby="tl-h" className="member-section">
             <div className="section-head"><h2 id="tl-h">Every action, in order</h2></div>

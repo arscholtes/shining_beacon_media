@@ -127,3 +127,12 @@ gets a tab in the header after the fixed sections, and a page at `/topics/[id]`:
 and every roll call on them. The page reads the bills and votes from the record; only which bills belong is the topic's.
 A closed topic loses its tab and keeps its page.
 
+## Articles
+
+An article is a writer agent's draft a named editor has published (`editorial.article`, written by `scripts/articles.py`).
+It has a page at `/articles/[id]`: the article under its label, what each line rests on, and the fact sheet it was
+published on with a link to the source of every fact. `ArticlesAbout` puts its card on the page of its roll call, its
+bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no page and no card. The
+newest published article leads the front page (`TopStory`); until one is published, the lead says so instead of showing
+sample copy.
+

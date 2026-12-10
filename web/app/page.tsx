@@ -4,11 +4,13 @@ import { BillCard, VoteCard } from "../components/EntryCard.tsx";
 import { Epigraph } from "../components/Epigraph.tsx";
 import { SampleTag } from "../components/SampleTag.tsx";
 import { Sources } from "../components/Sources.tsx";
+import { TopStory } from "../components/TopStory.tsx";
+import { latestArticles } from "../lib/db/article.ts";
 import { chamberStatuses, counts, latestBills, latestVotes } from "../lib/db/home.ts";
 import { locationOf } from "../lib/db/reader.ts";
 import { shows } from "../lib/db/record.ts";
 import { BRANCHES } from "../lib/nav.ts";
-import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
+import { DOCKET, EXPLAINERS, WIKI_FEATURE } from "../lib/sample.ts";
 import { viewer } from "../lib/viewer.ts";
 import { easternToday } from "../lib/dates.ts";
 
@@ -22,18 +24,15 @@ export default async function Home() {
     return <ForYou userId={reader.userId} divisions={divisions} />;
   }
   const today = easternToday();
-  const [votes, bills, record, slate, chambers] = await Promise.all([latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses()]);
+  const [votes, bills, record, slate, chambers, [article]] = await Promise.all([
+    latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), latestArticles(1),
+  ]);
   const read = [...votes, ...bills, ...chambers].map((row) => row.sourceId);
 
   return (
     <div className="wide home">
       <section className="lead">
-        <a className="top-story" href={TOP_STORY.href}>
-          <SampleTag />
-          <span className="eyebrow gold">{TOP_STORY.kicker}</span>
-          <h1>{TOP_STORY.title}</h1>
-          <span className="dek">{TOP_STORY.dek}</span>
-        </a>
+        <TopStory article={article ?? null} />
         <aside className="docket panel">
           <div className="panel-head"><span className="eyebrow blue">The docket</span><SampleTag /></div>
           {DOCKET.map((d) => (
