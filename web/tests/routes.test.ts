@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { committeeHome, isBuilt, pageNumber, plannedPage, SITE_MAP } from "../lib/routes.ts";
-import { DOCKET, EXPLAINERS, TOP_STORY, WIKI_FEATURE } from "../lib/sample.ts";
+import { DOCKET, EXPLAINERS, WIKI_FEATURE } from "../lib/sample.ts";
 
 const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "in-congress-assembled"];
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
@@ -31,7 +31,7 @@ describe("the site map", () => {
 describe("a link on the site", () => {
   const shown = [
     ...HEADER_NAV, ...HEADER_LINKS, ...FOOTER_COLUMNS.flatMap((c) => c.links), ...BRANCHES.flatMap((b) => b.links),
-    TOP_STORY, ...DOCKET, ...EXPLAINERS, WIKI_FEATURE,
+    ...DOCKET, ...EXPLAINERS, WIKI_FEATURE,
   ];
 
   test.each(shown.map((l) => [l.href]))("%s opens a page", (href) => {
