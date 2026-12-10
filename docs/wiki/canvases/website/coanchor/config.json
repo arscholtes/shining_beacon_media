@@ -1,0 +1,14 @@
+{
+  "model": "[MODEL ID]",
+  "lane": "voice",
+  "rehearsal": true,
+  "socket": "[LOCAL SOCKET ADDRESS]",
+  "speaks_unasked": "never",
+  "speaks_unasked_options": ["never", "listed_event_kinds", "between_host_lines"],
+  "max_sentences": 2,
+  "max_words": 45,
+  "max_wait_ms": "[YOUR LIMIT]",
+  "hold_stop_ms": 500,
+  "transcript_lines_in_context": 6,
+  "control_room_repo": "[REPO PATH]"
+}

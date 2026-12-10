@@ -24,7 +24,7 @@ Each artboard on the canvas is one screen or one reusable component. Link any ar
 | Route | Artboard | Notes |
 |---|---|---|
 | `/` (signed out) | Main | floor-status ticker (in Header), top story, the docket, three explainers, Article I §5 epigraph, latest entries, By branch directory, six shows, find your representatives, Wiki feature, sources |
-| `/` (signed in) | ForYou | reader's delegation strip, Everything/Federal/State/Local feed |
+| `/you` | ForYou | reader's delegation strip, Everything/Federal/State/Local feed |
 | `/floor` | Legislature | chamber tabs (U.S. House, U.S. Senate, state chambers), **seat map = navigation**, list view option, color by party/vote/said≠voted, calendar, bill tracker |
 | `/floor` + seat click | MemberModal | near-full-screen modal; prev/next seat; stances; activity feed of EntryCards |
 | `/members/:id` | Profile | record table, stances over time, flips, coverage |

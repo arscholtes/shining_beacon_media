@@ -1,0 +1,17 @@
+{
+  "slot": "rehearsal",
+  "slots": {
+    "rehearsal": { "engine": "browser", "voice": "[PICK ON THE TEST ARTBOARD]" },
+    "local": { "engine": "[LOCAL ENGINE]", "voice": "[VOICE NAME]" },
+    "hosted": { "engine": "[HOSTED ENGINE]", "voice": "[VOICE NAME]" }
+  },
+  "character": "Level, warm, in no hurry. Middle of the range. No announcer boom.",
+  "rate": 0.96,
+  "pitch": 0.92,
+  "words_per_minute": 165,
+  "words_per_minute_on_figures": 140,
+  "pause_before_figure_ms": 350,
+  "pause_before_source_ms": 250,
+  "level_under_host_db": 2,
+  "never": ["a cloned or imitated voice of any real person"]
+}

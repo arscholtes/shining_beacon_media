@@ -1,0 +1,16 @@
+{
+  "name": "Test broadcast 01",
+  "note": "Nothing here is news. 218, 212 and 213 are rehearsal figures, not a real vote.",
+  "cues": [
+    { "id": "cue_0001", "who": "desk", "mode": "off", "text": "Two-shot up. The lamp reads REHEARSAL. Claude is off.", "dur_s": 3, "rehearsal": true },
+    { "id": "cue_0002", "who": "host", "mode": "listen", "text": "[Your open. Say this is a rehearsal, and bring Claude in.]", "dur_s": 5, "rehearsal": true },
+    { "id": "cue_0003", "who": "claude", "mode": "speak", "say": "Good evening. This is a test broadcast from Shining Beacon Media. Nothing in the next minute is news.", "lower_third": "claude", "rehearsal": true },
+    { "id": "cue_0004", "who": "host", "mode": "listen", "text": "[Ask Claude for the test count.]", "dur_s": 4, "rehearsal": true },
+    { "id": "cue_0005", "who": "claude", "mode": "cite", "say": "The test count is 218 yea, 212 nay. Those are rehearsal figures, and the source chip says so.", "strap": "TEST COUNT: 218 YEA · 212 NAY", "source": { "label": "Rehearsal sheet, not a real vote", "event": "evt_test_01" }, "lower_third": "claude", "rehearsal": true },
+    { "id": "cue_0006", "who": "host", "mode": "listen", "text": "[Press hold while Claude reads the next line. It should stop at once.]", "dur_s": 5, "rehearsal": true },
+    { "id": "cue_0007", "who": "claude", "mode": "speak", "say": "This line is long on purpose, so there is something to cut into. I will keep reading until the hold button stops me, and if nobody presses it, I will reach the end of the sentence and hand back.", "rehearsal": true },
+    { "id": "cue_0008", "who": "claude", "mode": "cite", "say": "A correction. I said 212 nay. The rehearsal sheet says 213. The count on screen is now right.", "strap": "TEST COUNT: 218 YEA · 213 NAY", "source": { "label": "Rehearsal sheet, not a real vote", "event": "evt_test_01" }, "lower_third": "correction", "rehearsal": true },
+    { "id": "cue_0009", "who": "claude", "mode": "speak", "say": "That is the end of the test. Back to you.", "rehearsal": true },
+    { "id": "cue_0010", "who": "desk", "mode": "off", "text": "Claude off. Every cue and its timing goes to the log.", "dur_s": 3, "rehearsal": true }
+  ]
+}

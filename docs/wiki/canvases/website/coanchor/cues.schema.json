@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Co-anchor cue",
+  "type": "object",
+  "required": ["id", "who", "mode", "rehearsal"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "at": { "type": "string", "format": "date-time" },
+    "who": { "enum": ["claude", "host", "desk"] },
+    "mode": { "enum": ["off", "listen", "think", "speak", "cite", "hold"] },
+    "say": { "type": "string", "maxLength": 320, "description": "Exactly what is voiced and captioned. Two sentences at most." },
+    "text": { "type": "string", "description": "A prompter line for the host, or a note for the desk. Never voiced." },
+    "dur_s": { "type": "number", "minimum": 0, "description": "How long a host or desk cue holds, in a scripted run." },
+    "strap": { "type": "string", "maxLength": 80 },
+    "source": {
+      "type": "object",
+      "required": ["label"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "url": { "type": ["string", "null"] },
+        "event": { "type": "string", "description": "The inbox event this line restates." }
+      }
+    },
+    "lower_third": { "enum": ["claude", "source", "correction"] },
+    "rehearsal": { "type": "boolean", "default": true }
+  },
+  "allOf": [
+    { "if": { "properties": { "mode": { "const": "cite" } } }, "then": { "required": ["say", "source"] } },
+    { "if": { "properties": { "mode": { "const": "speak" } } }, "then": { "required": ["say"] } },
+    { "if": { "properties": { "lower_third": { "const": "correction" } }, "required": ["lower_third"] }, "then": { "required": ["source"] } }
+  ]
+}
