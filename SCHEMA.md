@@ -129,6 +129,21 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
 | `episode_document` (view) | `media_id`, `segment` | The document each segment shows on air, and our saved copy of it (`fetch_log`). Read by OBS's setup, the pre-flight, and the web app's broadcast pages, which serve the copy. |
+| `article` | `media_id` (its `media_item`) | An article's own fields: the writer, the roll call it was written from, its body, the writer's draft as first stored, the record's fact sheet for that roll call as it stood when the text last passed the checker (kept whole, so a reader can always see what the article rested on), the editor who changed the text if one did, and the editor who published it. Its headline, summary and published date are its `media_item`; what it is about is `media_link`. Read by the web app. |
+
+### An article
+
+Written through `sbm_data/editorial.py` (`scripts/articles.py`). Each rule is a test in `tests/test_articles.py`.
+
+1. A draft is stored only if the writers' checker (`sbm_data/writers.py`) passes it, and it is checked again at the
+   moment it is published. Every check is against the fact sheet the record gives for the roll call at that moment,
+   never one the caller brings, so an article the record no longer bears out is not published.
+2. It is a draft until a named editor publishes it, and a draft (a `media_item` with no `published` date) never
+   appears on the site. No script and no agent publishes without an editor's name.
+3. `edited_by` is set only while the text differs from the writer's draft. An edit is checked like a draft.
+4. A published article is never rewritten. What it got wrong goes in `correction`.
+5. `media_link` holds its roll call, the roll call's bill, and each member of that roll call whose name the text gives
+   in full or as first and last name. A member named any other way is not linked.
 
 ### An episode
 

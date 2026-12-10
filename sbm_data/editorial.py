@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from .db import add_source
 from .fetch import fetch
+from .writers import check, fact_sheet
 
 SOURCE = "editorial-sources"
 POSITIONS = ("yea", "nay", "leaning_yea", "leaning_nay", "undecided")
@@ -295,3 +296,113 @@ def topic_bills(con, topic_id):
     """Returns a topic's bills as (identifier, title, status_text, added_by), in the order they were added."""
     return con.execute("""SELECT b.identifier, b.title, b.status_text, tb.added_by FROM topic_bill tb JOIN bill b ON b.id = tb.bill_id
                           WHERE tb.topic_id = %s ORDER BY tb.added_at, b.id""", (topic_id,)).fetchall()
+
+
+TEXT_PARTS = ("headline", "summary", "body")  # the parts of an article a reader reads, and the checker checks
+
+
+class Refused(ValueError):
+    """An article's text the writers' checker does not pass. `problems` holds each reason as a sentence."""
+
+    def __init__(self, problems):
+        super().__init__("the checker refuses this text: " + " ".join(problems))
+        self.problems = problems
+
+
+def _checked(con, vote_id, text, sources):
+    """Returns the record's fact sheet for the roll call, having checked this text and source list against it. Raises
+    Refused when the checker does not pass them. The sheet is always built here: one a caller brought could vouch for anything."""
+    sheet = fact_sheet(con, vote_id)
+    problems = check({**text, "sources": sources}, sheet)
+    if problems:
+        raise Refused(problems)
+    return sheet
+
+
+def _draft_article(con, media_id):
+    """Returns (writer's draft, roll call id) for an article that is still a draft; raises for any other id."""
+    row = con.execute("""SELECT m.published, a.draft, a.vote_event_id FROM media_item m JOIN article a ON a.media_id = m.id
+                         WHERE m.id = %s""", (media_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no article {media_id}")
+    if row[0] is not None:
+        raise ValueError(f"article {media_id} was published on {row[0]}; record a correction instead")
+    return row[1], row[2]
+
+
+def _named_members(con, vote_id, text):
+    """Returns the ids of the roll call's members whose name the text gives in full, or as first and last name."""
+    members = con.execute("""SELECT p.id, p.name FROM vote_position vp JOIN person p ON p.id = vp.person_id
+                             WHERE vp.vote_event_id = %s""", (vote_id,)).fetchall()
+    return [person_id for person_id, name in members
+            if name in text or f"{name.split()[0]} {name.split()[-1]}" in text]
+
+
+def _link_article(con, media_id, vote_id, text):
+    """Say what an article is about: its roll call, that roll call's bill, and each member it names."""
+    bill_id = con.execute("SELECT bill_id FROM vote_event WHERE id = %s", (vote_id,)).fetchone()[0]
+    about = [("vote_event", vote_id)] + ([("bill", bill_id)] if bill_id else []) + [("person", person_id) for person_id in _named_members(con, vote_id, text)]
+    con.execute("DELETE FROM media_link WHERE media_id = %s", (media_id,))
+    for entity_type, entity_id in about:
+        con.execute("INSERT INTO media_link (media_id, entity_type, entity_id) VALUES (%s, %s, %s)", (media_id, entity_type, entity_id))
+
+
+def _write_text(con, media_id, text, sheet):
+    """Set an article's headline, summary and body, the fact sheet they passed against, and what the article is about."""
+    con.execute("UPDATE media_item SET title = %s, dek = %s WHERE id = %s", (text["headline"], text["summary"], media_id))
+    con.execute("UPDATE article SET body = %s, sheet = %s WHERE media_id = %s", (text["body"], Jsonb(sheet), media_id))
+    _link_article(con, media_id, sheet["story"]["id"], "\n".join(text.values()))
+
+
+def store_article(con, draft, vote_id):
+    """Store a writer's draft about one roll call, or replace one not yet published. Returns its id,
+    `<roll call>-<writer>`. Raises Refused when the checker does not pass the draft against the record's fact sheet,
+    and LookupError for a roll call the record does not hold."""
+    if not draft.get("writer"):
+        raise ValueError("a draft names its writer")
+    media_id = f"{vote_id}-{draft['writer']}"
+    if con.execute("SELECT 1 FROM media_item WHERE id = %s", (media_id,)).fetchone():
+        _draft_article(con, media_id)
+    text = {part: draft[part] for part in TEXT_PARTS}
+    sheet = _checked(con, vote_id, text, draft.get("sources"))
+    con.execute("INSERT INTO media_item (id, kind, branch) VALUES (%s, 'article', 'legislative') ON CONFLICT (id) DO NOTHING", (media_id,))
+    con.execute("""INSERT INTO article (media_id, writer, vote_event_id, body, draft, sheet) VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (media_id) DO UPDATE SET draft = EXCLUDED.draft, edited_by = NULL""",
+                (media_id, draft["writer"], vote_id, draft["body"], Jsonb(draft), Jsonb(sheet)))
+    _write_text(con, media_id, text, sheet)
+    con.commit()
+    return media_id
+
+
+def edit_article(con, media_id, editor, headline, summary, body):
+    """Change a draft article's text under a named editor. The editor is named on it only while the text differs from
+    the writer's draft. Raises Refused when the checker does not pass the new text."""
+    if not editor:
+        raise ValueError("editing an article needs a named editor")
+    draft, vote_id = _draft_article(con, media_id)
+    text = {"headline": headline, "summary": summary, "body": body}
+    _write_text(con, media_id, text, _checked(con, vote_id, text, draft["sources"]))
+    differs = any(text[part] != draft[part] for part in TEXT_PARTS)
+    con.execute("UPDATE article SET edited_by = %s WHERE media_id = %s", (editor if differs else None, media_id))
+    con.commit()
+
+
+def publish_article(con, media_id, editor, published):
+    """Publish a draft article under a named editor, on a date. Its text is checked once more, against the record as
+    it stands, and the article keeps that fact sheet."""
+    if not editor:
+        raise ValueError("publishing an article needs a named editor")
+    draft, vote_id = _draft_article(con, media_id)
+    headline, summary, body = con.execute("""SELECT m.title, m.dek, a.body FROM media_item m JOIN article a ON a.media_id = m.id
+                                             WHERE m.id = %s""", (media_id,)).fetchone()
+    sheet = _checked(con, vote_id, {"headline": headline, "summary": summary, "body": body}, draft["sources"])
+    con.execute("UPDATE media_item SET published = %s WHERE id = %s", (datetime.fromisoformat(published).date().isoformat(), media_id))
+    con.execute("UPDATE article SET published_by = %s, sheet = %s WHERE media_id = %s", (editor, Jsonb(sheet), media_id))
+    con.commit()
+
+
+def articles(con):
+    """Returns every article as (id, writer, headline, published date or None, published_by, edited_by), drafts first."""
+    return con.execute("""SELECT m.id, a.writer, m.title, m.published, a.published_by, a.edited_by
+                          FROM article a JOIN media_item m ON m.id = a.media_id
+                          ORDER BY m.published DESC NULLS FIRST, m.id""").fetchall()
