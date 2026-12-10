@@ -20,8 +20,9 @@ primary_region = "iad"
 # https://docs.fly.io/reference/configuration#the-env-variables-section
 [env]
   MAIL_DELIVERY = "console"
-  # Everything is behind one shared value until this line says "open". The value itself is the SITE_PASSWORD secret.
-  SITE_ACCESS = "password"
+  # The live site is public. Every deploy reads this line, so it decides access, not a flag given to one deploy.
+  # "password" puts everything behind one shared value, the SITE_PASSWORD secret, for a closed copy.
+  SITE_ACCESS = "open"
   # Every address the site answers on is proxied by Cloudflare; a request that reaches Fly without passing it is sent through it.
   SITE_FRONT = "cloudflare"
 
