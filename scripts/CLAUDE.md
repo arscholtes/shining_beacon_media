@@ -19,6 +19,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `topics.py` | Opens a topic the site follows under `SBM_EDITOR` (`open`), says which bills belong to it (`add`), gives it its one dated fact with the link it comes from (`date`), closes it, and lists its bills |
 | `obs_setup.py` | Writes the Yea or Nay scene collection and the 4K profile into OBS for one episode, beside the existing ones, which it copies from and never changes. Quit OBS first |
 | `preflight.py` | The checks before every recording or live session: OBS, the graphics, the episode's record and the disk, then what only the host can check. Exits non-zero when anything fails |
+| `design_wiki.py` | Writes the design wiki's pages (`docs/wiki/Design-*.md`, `Designs.md`) from the canvas snapshots in `docs/wiki/canvases/` (`write`), and lists every board with no picture yet, exiting 1 while any is missing (`check`). Asks nothing of the network or the store |
 | `positions.py` | Proposes, lists, approves and rejects stated positions; lists and closes (`resolve`) notes on odd parts of the record |
 
 ## Rules
