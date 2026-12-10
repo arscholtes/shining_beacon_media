@@ -98,7 +98,7 @@ def _board_markdown(canvas, board, level, folder, routes, statuses):
     anchor = re.sub(r"[^A-Za-z0-9_-]", "-", board["file"].removesuffix(".dc.html"))
     lines = [f"{'#' * level} {title}", "", f"![{title}]({_picture(canvas, board)})", "",
              f"`{board['file']}` · {board['w']} × {board['h']} · [On the canvas]({canvas['url']}#artboard-{anchor})"]
-    for route in routes.get(board["file"].removesuffix(".dc.html"), []):
+    for route in routes.get(board["file"].removesuffix(".dc.html"), []) if canvas.get("site") else []:
         status = statuses.get(route, statuses.get(route + "*"))
         if status == "built":
             lines += ["", f"Built: [`{route}`]({LIVE}{route})" if ":" not in route else f"Built: `{route}`"]

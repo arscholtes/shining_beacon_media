@@ -10,8 +10,6 @@ _From the [Congress Watch — 120th Congress seat map](https://claude.ai/artifac
 
 `Main.dc.html` · 1440 × 1180 · [On the canvas](https://claude.ai/artifact/2Gs8NorUbjLSoLnf3a7Qer#artboard-Main)
 
-Built: [`/`](https://shiningbeaconmedia.com/)
-
 ### Votes — future feature concept
 
 ![Votes — future feature concept](images/congress-watch/Votes.png)

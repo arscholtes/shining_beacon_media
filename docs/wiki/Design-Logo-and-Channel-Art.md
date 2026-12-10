@@ -10,8 +10,6 @@ _From the [Beacon — Logo & Channel Art](https://claude.ai/artifact/Q9Etr24BW2U
 
 `Main.dc.html` · 800 × 800 · [On the canvas](https://claude.ai/artifact/Q9Etr24BW2UPXWbT9dYRYu#artboard-Main)
 
-Built: [`/`](https://shiningbeaconmedia.com/)
-
 ## Logo lockup — mark + wordmark
 
 ![Logo lockup — mark + wordmark](images/logo/Lockup.png)

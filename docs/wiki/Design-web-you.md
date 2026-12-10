@@ -10,7 +10,7 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 `ForYou.dc.html` · 1440 × 4078 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-ForYou)
 
-Built: [`/`](https://shiningbeaconmedia.com/)
+Built: [`/you`](https://shiningbeaconmedia.com/you)
 
 ### Settings
 

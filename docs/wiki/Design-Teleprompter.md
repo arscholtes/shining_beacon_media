@@ -14,8 +14,6 @@ _From the [Teleprompter](https://claude.ai/artifact/TPx4ta6CxPGRan7v6f8Ar8) canv
 
 `Main.dc.html` · 1440 × 900 · [On the canvas](https://claude.ai/artifact/TPx4ta6CxPGRan7v6f8Ar8#artboard-Main)
 
-Built: [`/`](https://shiningbeaconmedia.com/)
-
 #### Prompter mode (menu collapsed)
 
 ![Prompter mode (menu collapsed)](images/teleprompter/Prompter.png)
