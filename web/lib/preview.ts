@@ -1,11 +1,13 @@
 // What a link to the site shows when it is posted: each page's title and line, and the numbers its picture is drawn from.
 import type { Metadata } from "next";
 import type { AccessSettings } from "./access.ts";
+import type { ArticleEntry } from "./db/article.ts";
 import type { VotePage } from "./db/vote.ts";
 import { chamberShape, hemicycle, MAP_HEIGHT, MAP_WIDTH } from "./floor.ts";
 import { resultText } from "./member.ts";
 import { SITE_NAME } from "./nav.ts";
 import { rollLabel } from "./vote.ts";
+import { WRITERS } from "./writers.ts";
 
 export const PREVIEW_SIZE = { width: 1200, height: 630 };
 
@@ -69,6 +71,11 @@ export function votePreview(vote: VotePage): VotePreview {
     sub: vote.bill ? question : null,
     ...(counted ? chamberSeats(vote.yea!, vote.nay!, (vote.present ?? 0) + (vote.notVoting ?? 0)) : { seats: [], seatSize: 0 }),
   };
+}
+
+/** @return the three lines of an article's link picture: whose style it is in, its headline and its summary */
+export function articlePreview(article: Pick<ArticleEntry, "writer" | "headline" | "summary">): { kicker: string; heading: string; sub: string } {
+  return { kicker: `Article · in the style of ${WRITERS[article.writer]}`, heading: article.headline, sub: article.summary };
 }
 
 /**

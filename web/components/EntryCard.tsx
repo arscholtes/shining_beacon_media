@@ -58,13 +58,13 @@ export function BillCard({ bill }: { bill: BillEntry }) {
   );
 }
 
-/** One article by a writer agent: its headline, its one-line summary, and the label saying an AI drafted it. It links
- * nowhere until articles have a page. */
-export function ArticleCard({ article }: { article: Pick<Draft, "writer" | "headline" | "summary"> & { editor: string | null } }) {
+/** One article by a writer agent: its headline, its one-line summary, and the label saying an AI drafted it. A published
+ * article has an id and its headline links to its page; a draft has neither. */
+export function ArticleCard({ article }: { article: Pick<Draft, "writer" | "headline" | "summary"> & { editor: string | null; id?: string } }) {
   return (
     <article className="entry">
       <span className="eyebrow blue">Article</span>
-      <h3>{article.headline}</h3>
+      <h3>{article.id ? <a href={`/articles/${article.id}`}>{article.headline}</a> : article.headline}</h3>
       <p className="small">{article.summary}</p>
       <p className="entry-foot small"><span>{articleLabel(article.writer, article.editor)}</span></p>
     </article>
