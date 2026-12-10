@@ -146,3 +146,9 @@ def test_the_check_command_names_each_missing_picture_and_fails(tmp_path):
     assert result.returncode == 1
     assert "images/website/Wiki.png" in result.stdout
     assert "9 boards have no picture" in result.stdout
+
+
+def test_only_the_canvas_the_site_is_built_from_is_matched_to_its_routes(tmp_path):
+    logo = (wiki(tmp_path) / "Design-Logo-and-Channel-Art.md").read_text()
+    assert "### Profile icon" not in logo and "## Profile icon / logo mark — 800×800" in logo
+    assert "Built:" not in logo

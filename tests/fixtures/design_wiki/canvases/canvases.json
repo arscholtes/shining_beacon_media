@@ -2,7 +2,8 @@
  {
   "key": "website",
   "url": "https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau",
-  "version": "1796912757-c82f"
+  "version": "1796912757-c82f",
+  "site": true
  },
  {
   "key": "logo",
