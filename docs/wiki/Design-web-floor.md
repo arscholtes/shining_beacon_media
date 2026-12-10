@@ -1,6 +1,6 @@
 # Website: The Floor
 
-_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-web-floor) canvas, snapshot `1796912757-c82f`, 24 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
+_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-web-floor) canvas, snapshot `1796937169-4f74`, 24 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
 
 ## The Floor, a seat, a bill, a vote preview
 

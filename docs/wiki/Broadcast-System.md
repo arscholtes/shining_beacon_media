@@ -74,7 +74,7 @@ them. Each is drawn at 1920 by 1080 and doubled (`?scale=2`) for OBS's 4K canvas
 | `/broadcast/yea-or-nay/open`, `host`, `desk`, `end`, `thumb`, `document` | Yea or Nay's six scenes, each read from the episode's record (`?episode=yon-001&segment=...`). The host's name comes from `BROADCAST_HOST_NAME`, and is left out when that's unset |
 | `/broadcast/yea-or-nay/document` | The segment's on-air document: Shining Beacon's saved copy, never the publisher's live page. It fails rather than show a copy that can't go on air. Only PDFs go on air for now |
 | `/broadcast/saved/:fetchId` | Sends a saved file, and only one that `editorial.episode_document` puts on air |
-| `/broadcast/lighthouse/:page` | The lighthouse: the tower at rest (`offline`) and one page per move (see below) |
+| `/broadcast/lighthouse/:page` | The lighthouse at rest (`offline`) and one page per move. They draw an older design than the canvas's; see below |
 
 **For air, the site runs as a production build** on this Mac: `npm run broadcast` (port 3213). The development server
 adds its badge to every page and covers the page on an error, and both would be on air. The pre-flight fails when the
@@ -84,24 +84,34 @@ graphics come from the development server.
 
 [![The lighthouse's seven show moves](images/website/LighthouseMoves.png)](images/website/LighthouseMoves.png)
 
-The lighthouse is the co-anchor's body on screen, and the show's own ident. The moves and their timings are the
-canvas's own file, copied unchanged into `web/lib/lighthouse-moves.json`. `web/lib/lighthouse.ts` works out what the
-stage shows at each moment, the way the board does, and `components/broadcast/LighthouseStage.tsx` draws it. A page plays
-its move once from when it loads, then holds where the move leaves the lamp.
+The lighthouse is the co-anchor's body on screen, and the show's own ident. On the canvas it is **the United States
+Capitol on its hill**, modelled at one unit to the foot, with the source of every figure named on the board: 751 feet
+long, 288 feet to the top of Freedom, 616 of its windows placed. The light in its dome is a small sun, a disc with thirteen rays and a
+glow. When the co-anchor joins, the sun leaves the dome and lands at the desk as the co-anchor's lens. Each framing, the
+full frame and the co-anchor's panel, carries its own build of the model, so a new camera angle needs a new build rather
+than a new transform. The [Lighthouse boards](Design-bx.md) hold the model, every window counted, the moves and their
+storyboards; the moves and timings are the canvas's file
+[`lighthouse/moves.json`](canvases/website/lighthouse/moves.json).
+
+**The pages on air don't match this design yet.** They draw an older one, a tower with a lantern and a lamp, from an
+older copy of that file in `web/lib/lighthouse-moves.json`. `web/lib/lighthouse.ts` works out what the stage shows at
+each moment, the way the board does, and `components/broadcast/LighthouseStage.tsx` draws it. A page plays its move
+once from when it loads, then holds where the move leaves the light. The moves' names and timings are the same in both.
 
 | Move | Seconds | When it's used |
 |---|---|---|
-| Lighting up | 6.0 | The first seconds of a show: stars, the aurora, then the light |
-| Out to the desk | 4.8 | The co-anchor joins: the lamp leaves the lantern, laps the tower and lands at the desk |
-| One lap | 3.4 | A beat between segments: out, once round the tower, back in |
-| Shows its source | 4.0 | A figure is on screen: thirteen gilt rays open behind the lamp for as long as the source is up |
+| Lighting up | 6.0 | The first seconds of a show: stars, the aurora, then the light in the dome |
+| Out to the desk | 4.8 | The co-anchor joins: the sun leaves the dome, laps it once and lands at the desk as the co-anchor's lens |
+| One lap | 3.4 | A beat between segments: out, once round the dome, back in |
+| Shows its source | 4.0 | A figure is on screen: thirteen gilt rays open behind the lens for as long as the source is up |
 | Shutters | 0.6 | The host cuts in: the light shuts off at once. The same move lets it back on |
-| Home | 3.8 | The co-anchor is done: the lamp flies back into the lantern |
+| Home | 3.8 | The co-anchor is done: the lens becomes the sun again and flies back behind the dome into the tholos |
 | Beam wipe | 1.6 | A change of scene: the beam sweeps the frame and leaves the next scene behind it |
 
 Its rules, from the same file: a spoken line never waits for a move; a hold cuts any move short; **the lower third
-saying it's an AI is up for the whole of any move that takes the lamp out of the lantern, and for as long as the lamp is
-at the desk**; and the lamp's bezel and rays are gilt only while a source is on screen. The lower third reads
+saying it's an AI is up for the whole of any move that takes the light out of the dome, and for as long as the lens is
+at the desk**; the lens's bezel and the rays behind it are gilt only while a source is on screen; and the sun never has a
+face and never takes a vote colour. The lower third reads
 "CO-ANCHOR · AI · MADE BY ANTHROPIC", under the name the boards use until an on-air name is chosen.
 
 ## OBS
@@ -113,7 +123,7 @@ profile, writes beside them and never over them, and refuses while OBS is open. 
 
 The collection's scenes, in show order:
 
-1. **Offline**: the tower at rest
+1. **Offline**: the lighthouse at rest
 2. **Before · 1 Lighting up**: the scene OBS opens on
 3. **Before · 2 Out to the desk**
 4. **Open**

@@ -1,6 +1,6 @@
 # Broadcast: system and 3D
 
-_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-bx) canvas, snapshot `1796912757-c82f`, 15 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
+_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-bx) canvas, snapshot `1796937169-4f74`, 16 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
 
 ## Broadcast system and 3D overlay pieces
 
@@ -74,13 +74,13 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 
 `CoAnchorEngine.dc.html` · 1920 × 4290 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-CoAnchorEngine)
 
-## The lighthouse: the tower, its show moves, on air, and the storyboards
+## The lighthouse: the Capitol on its hill, its show moves, on air, the storyboards, and every window
 
-### Lighthouse: the tower, the lantern and the lamp
+### Lighthouse: the Capitol on its hill, with the sun in its dome
 
-![Lighthouse: the tower, the lantern and the lamp](images/website/Lighthouse.png)
+![Lighthouse: the Capitol on its hill, with the sun in its dome](images/website/Lighthouse.png)
 
-`Lighthouse.dc.html` · 1920 × 4244 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Lighthouse)
+`Lighthouse.dc.html` · 1920 × 6578 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-Lighthouse)
 
 ### Lighthouse: seven show moves in the full frame (press play, then press a move)
 
@@ -99,3 +99,9 @@ _From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQS
 ![Lighthouse: the seven moves as storyboards, with timings and cue names](images/website/LighthouseBoards.png)
 
 `LighthouseBoards.dc.html` · 1920 × 2308 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-LighthouseBoards)
+
+### Lighthouse: every window of the Capitol, drawn on its two fronts and counted
+
+![Lighthouse: every window of the Capitol, drawn on its two fronts and counted](images/website/LighthouseWindows.png)
+
+`LighthouseWindows.dc.html` · 1920 × 3326 · [On the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#artboard-LighthouseWindows)

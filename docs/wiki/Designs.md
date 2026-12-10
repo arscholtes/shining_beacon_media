@@ -4,7 +4,7 @@ Every design for Shining Beacon, from the Claude Design canvases. Each page belo
 
 ## Shining Beacon Media — Website
 
-[Open the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau) · snapshot `1796912757-c82f` · 359 boards
+[Open the canvas](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau) · snapshot `1796937169-4f74` · 360 boards
 
 - [Website: Home and shared pieces](Design-site.md) · 18 boards
 - [Website: The Floor](Design-web-floor.md) · 24 boards
@@ -22,7 +22,7 @@ Every design for Shining Beacon, from the Claude Design canvases. Each page belo
 - [Shows](Design-shows.md) · 23 boards
 - [Brand and system](Design-brand.md) · 16 boards
 - [Sign-in, onboarding, errors](Design-flows.md) · 6 boards
-- [Broadcast: system and 3D](Design-bx.md) · 15 boards
+- [Broadcast: system and 3D](Design-bx.md) · 16 boards
 - [Broadcast: Yea or Nay](Design-bx-yon.md) · 22 boards
 - [Broadcast: The Whip Count](Design-bx-wc.md) · 22 boards
 - [Broadcast: Faithfully Executed](Design-bx-fe.md) · 26 boards
