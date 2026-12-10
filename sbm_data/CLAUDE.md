@@ -106,6 +106,20 @@ While OBS runs on its own folder, the pre-flight also reads OBS's newest log, th
 OBS saves the selection in `user.ini` only when it quits, so that file shows what OBS opened with, not what is
 picked now.
 
+## cards.py
+
+The record's answers to becs, the co-host (`scripts/cards.py`): six fixed questions, each answered with cards in the writers'
+fact sheet's shape, so the writers' checker reads an answer as it reads a sheet. A roll call's answer is the fact sheet itself.
+- A card is a fact with a link to its source. A fact the record holds no link for is left out; a bill with no page of its
+  own links its dataset's address.
+- `as_of` is when the store last had an answer (200 or 304) from the card's source. A source the store logs no download for,
+  such as the roster files the build reads from disk or a topic's dated fact, gives `None`, never a guessed date.
+- A member's office, place and party come from the latest term they have taken up. A term won and not begun comes from
+  the election results file, which has no public link.
+- A search is the site's search, bills only. No match is no cards, never a near miss.
+- An id the record does not hold raises `LookupError` naming it.
+- The command asks on a read-only connection, and a test asks every question on one, so a question that wrote would fail.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
