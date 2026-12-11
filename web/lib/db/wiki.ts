@@ -13,6 +13,14 @@ export type WikiRollCall = {
   question: string | null;
   result: string | null;
 };
+export type OnThisDayRollCall = Omit<WikiRollCall, "date"> & {
+  /** always set: the roll calls are found by their date */
+  date: string;
+  yea: number | null; nay: number | null;
+  /** the bill's identifier and short title, null when the record links the roll call to no bill */
+  bill: string | null; billTitle: string | null;
+  sourceId: string | null;
+};
 export type WikiEntry = { id: string; title: string; bodyMd: string; lastReviewed: string | null; reviewedBy: string };
 
 /** @return [Promise<CongressSummary[]>] every Congress begun by the day, YYYY-MM-DD, newest first, with the record's counts for it */
@@ -76,13 +84,21 @@ export async function congressRollCalls(number: number, { page, limit }: { page:
     limit ${limit} offset ${(page - 1) * limit}`;
 }
 
-/** @return [Promise<WikiRollCall[]>] the roll calls taken on the month and day, "MM-DD", in any year, the oldest first */
-export async function onThisDay(monthDay: string, limit: number, q: Sql = sql): Promise<WikiRollCall[]> {
-  return q<WikiRollCall[]>`
-    select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result
+/**
+ * @param monthDay [string] "MM-DD"
+ * @param newest [boolean] newest first; otherwise the oldest first
+ * @param before [string | undefined] only roll calls taken before this day, YYYY-MM-DD
+ * @return [Promise<OnThisDayRollCall[]>] up to `limit` roll calls taken on the month and day, with their counts, bills and sources
+ */
+export async function onThisDay(monthDay: string, { limit, newest = false, before }: { limit: number; newest?: boolean; before?: string },
+                                q: Sql = sql): Promise<OnThisDayRollCall[]> {
+  return q<OnThisDayRollCall[]>`
+    select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result,
+           v.yea, v.nay, bl.identifier as bill, coalesce(bl.short_title, bl.title) as "billTitle", v.source_id as "sourceId"
     from public_record.vote_event v join public_record.body b on b.id = v.body_id
-    where substring(v.date from 6 for 5) = ${monthDay}
-    order by v.date, v.time nulls first, v.id
+    left join public_record.bill bl on bl.id = v.bill_id
+    where substring(v.date from 6 for 5) = ${monthDay} ${before ? q`and v.date < ${before}` : q``}
+    order by ${newest ? q`v.date desc, v.time desc nulls last, v.id desc` : q`v.date, v.time nulls first, v.id`}
     limit ${limit}`;
 }
 
