@@ -45,6 +45,10 @@ describe("the carousel of published articles", () => {
     expect(renderToStaticMarkup(<ArticleCarousel articles={[]} />)).toBe("");
   });
 
+  test("sets no timer, so it moves only when a reader moves it", () => {
+    expect(readFileSync("components/ArticleCarousel.tsx", "utf8")).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
+  });
+
   test("is not sample copy", () => {
     expect(row).not.toContain("sample-tag");
     expect(row).not.toContain("Lorem");
@@ -93,11 +97,11 @@ describe("the docket", () => {
 
 const lastYear: OnThisDayRollCall = {
   id: "us-119-1-h-332", chamber: "U.S. House", congress: 119, date: "2025-12-11", question: "On Passage", result: "Passed",
-  yea: 231, nay: 195, bill: "H.R. 2550", billTitle: "A made-up workforce act",
+  yea: 231, nay: 195, bill: "H.R. 2550", billTitle: "A made-up workforce act", sourceId: "clerk-house-votes",
 };
 const longAgo: OnThisDayRollCall = {
   id: "us-2-s-v45", chamber: "U.S. Senate", congress: 2, date: "1792-12-11", question: "TO AMEND THE BILL", result: null,
-  yea: 5, nay: 19, bill: null, billTitle: null,
+  yea: 5, nay: 19, bill: null, billTitle: null, sourceId: "voteview",
 };
 
 describe("the Congressional Wiki's roll call on this day", () => {

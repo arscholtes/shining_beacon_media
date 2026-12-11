@@ -13,8 +13,10 @@ collectors fill. It reads `public_record` and `editorial` and never writes them.
 - **Every query** lives in `web/lib/db/`, one file per section. Judgments (how far a bill has got, party-line votes,
   said-versus-voted) arrive from the store's views and are never worked out again in the site.
 - **Real or sample.** A real person is shown only with real data from the store. Copy with nothing behind it comes from
-  `lib/sample.ts` and carries a SAMPLE tag. Today that's the front page's top story, docket, explainers and wiki
-  feature, the Explainers page, and the About page's mission, standards, funding and contact.
+  a section's own `lib/sample/<section>.ts` and carries a SAMPLE tag. Today that's the Explainers page and the About
+  page's mission, standards, funding and contact. The front page has none: its top story and the carousel under it are
+  published articles, its docket is the chambers' floor status and the next Congress, and its wiki panel is a roll call
+  taken on today's date in an earlier year.
 - **Portraits of officials** are linked from sources whose terms allow it, with their credit, and never copied to
   Shining Beacon's servers. Without one, a page shows the initials.
 - **The look**: dark only, Newsreader and Libre Caslon Display for headlines, Inter for text, IBM Plex Mono for ids and
