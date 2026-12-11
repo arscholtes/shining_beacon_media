@@ -11,7 +11,11 @@ import { Device, SITE } from "./helpers/passkey-device.ts";
 
 const { jar, Redirect } = vi.hoisted(() => {
   class Redirect extends Error {
-    constructor(readonly to: string) { super(`redirect to ${to}`); }
+    readonly to: string;
+    constructor(to: string) {
+      super(`redirect to ${to}`);
+      this.to = to;
+    }
   }
   return { jar: new Map<string, { value: string; maxAge?: number }>(), Redirect };
 });

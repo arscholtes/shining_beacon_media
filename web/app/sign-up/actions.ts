@@ -5,7 +5,7 @@ import { adminSettings, mayUsePassword } from "../../lib/admin.ts";
 import { createAccount } from "../../lib/db/accounts.ts";
 import { signUpProblem } from "../../lib/password.ts";
 import { onAdminAddress } from "../../lib/site.ts";
-import { keepSession } from "../../lib/viewer.ts";
+import { keepSession, offerPasskey } from "../../lib/viewer.ts";
 
 /** Makes an account from the email and password in the form and signs this browser in. */
 export async function signUp(form: FormData): Promise<void> {
@@ -17,5 +17,6 @@ export async function signUp(form: FormData): Promise<void> {
   const session = mayUsePassword(adminSettings(), email) ? await createAccount(email, password) : null;
   if (!session) redirect("/sign-up?problem=taken");
   await keepSession(session);
+  await offerPasskey();
   redirect("/start");
 }

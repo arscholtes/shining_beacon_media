@@ -8,7 +8,7 @@ import { locationOf } from "../../lib/db/reader.ts";
 import { sendSignInLink } from "../../lib/mail.ts";
 import { finishSignIn, signInOptions } from "../../lib/passkey.ts";
 import { mayEmailLink, onAdminAddress, requestSite } from "../../lib/site.ts";
-import { keepSession } from "../../lib/viewer.ts";
+import { keepSession, offerPasskey } from "../../lib/viewer.ts";
 
 /** @return where a reader lands after signing in: the admin on its address, else their front page or the first-run steps */
 async function landing(userId: string): Promise<string> {
@@ -22,6 +22,7 @@ export async function signInWithPassword(form: FormData): Promise<void> {
   const session = mayUsePassword(adminSettings(), email) ? await passwordSignIn(email, String(form.get("password"))) : null;
   if (!session) redirect("/sign-in?refused=1");
   await keepSession(session);
+  await offerPasskey();
   const reader = (await sessionFor(session))!;
   redirect(await landing(reader.userId));
 }
@@ -42,6 +43,7 @@ export async function useLink(form: FormData): Promise<void> {
   const session = await redeemLink(String(form.get("token")));
   if (!session) redirect("/sign-in?expired=1");
   await keepSession(session);
+  await offerPasskey();
   const reader = (await sessionFor(session))!;
   redirect(await landing(reader.userId));
 }

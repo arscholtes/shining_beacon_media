@@ -3,11 +3,13 @@ import { IBM_Plex_Mono, Inter, Libre_Caslon_Display, Newsreader } from "next/fon
 import type { ReactNode } from "react";
 import { Footer } from "../components/Footer.tsx";
 import { Header } from "../components/Header.tsx";
+import { PasskeyOffer } from "../components/PasskeyOffer.tsx";
 import { StaffBar } from "../components/StaffBar.tsx";
 import { adminSettings } from "../lib/admin.ts";
 import { SITE_LINE, SITE_NAME } from "../lib/nav.ts";
 import { cardMetadata } from "../lib/preview.ts";
 import { onAdminAddress } from "../lib/site.ts";
+import { passkeyOfferDue } from "../lib/viewer.ts";
 import "./globals.css";
 
 const display = Libre_Caslon_Display({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -21,13 +23,14 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const admin = await onAdminAddress();
+  const [admin, offer] = await Promise.all([onAdminAddress(), passkeyOfferDue()]);
   return (
     <html lang="en" className={`${display.variable} ${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <div className="backdrop" aria-hidden="true"><img src="/lincoln.jpg" alt="" /><div className="tint" /><div className="fade" /></div>
         {admin ? <StaffBar /> : <Header />}
         <main>{children}</main>
+        {offer && <PasskeyOffer />}
         {!admin && <Footer />}
       </body>
     </html>
