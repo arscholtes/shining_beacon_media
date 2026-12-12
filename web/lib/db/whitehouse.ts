@@ -38,7 +38,7 @@ export async function sentToPresident(congress: number, q: Sql = sql): Promise<S
       where b.session = ${String(congress)} and a.action_code = '28000' and a.source_system = 'Library of Congress'
       group by a.bill_id
     )
-    select b.id, b.identifier, coalesce(b.short_title, b.title) as title, p.presented, b.status_text as "latestAction"
+    select b.id, b.identifier, coalesce(b.title, b.short_title) as title, p.presented, b.status_text as "latestAction"
     from presented p
     join public_record.bill b on b.id = p.bill_id
     where (select s.step from public_record.bill_status s where s.bill_id = p.bill_id) = 4
@@ -53,7 +53,7 @@ export async function vetoes(limit: number, q: Sql = sql): Promise<Veto[]> {
       where action_code = '31000' and source_system = 'Library of Congress'
       group by bill_id
     )
-    select b.id, b.identifier, coalesce(b.short_title, b.title) as title, b.session as congress, v.vetoed,
+    select b.id, b.identifier, coalesce(b.title, b.short_title) as title, b.session as congress, v.vetoed,
            coalesce((select json_agg(json_build_object('date', o.date, 'code', o.action_code, 'description', o.description)
                                      order by o.date, o.action_code)
                      from public_record.bill_action o

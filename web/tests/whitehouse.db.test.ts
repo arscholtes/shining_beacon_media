@@ -60,7 +60,7 @@ describe("the bills sent to the President", () => {
     await seedWhiteHouse(tx);
     expect(await sentToPresident(119, tx)).toEqual([
       { id: "us-119-hr-1", identifier: "H.R. 1", title: "A presented bill", presented: "2026-11-24", latestAction: "Presented to President." },
-      { id: "us-119-hr-2", identifier: "H.R. 2", title: "Veto Act", presented: "2025-12-18", latestAction: "Failed of passage in House over veto." },
+      { id: "us-119-hr-2", identifier: "H.R. 2", title: "A vetoed bill", presented: "2025-12-18", latestAction: "Failed of passage in House over veto." },
     ]);
   }));
 });
@@ -69,7 +69,7 @@ describe("the vetoes", () => {
   test("are the bills with a veto in their Library of Congress history, newest first, each with its override votes in the source's words", () => inRolledBackTransaction(async (tx) => {
     await seedWhiteHouse(tx);
     expect(await vetoes(10, tx)).toEqual([
-      { id: "us-119-hr-2", identifier: "H.R. 2", title: "Veto Act", congress: "119", vetoed: "2025-12-29",
+      { id: "us-119-hr-2", identifier: "H.R. 2", title: "A vetoed bill", congress: "119", vetoed: "2025-12-29",
         overrides: [{ date: "2026-01-08", code: "33000", description: "Failed of passage in House over veto." }] },
       { id: "us-118-hr-9", identifier: "H.R. 9", title: "An older veto", congress: "118", vetoed: "2024-07-11", overrides: [] },
     ]);

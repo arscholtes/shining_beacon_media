@@ -33,7 +33,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             <span className="chip stage">{bill.stepName}</span>
             <span className="small">{[bill.congress && congressName(bill.congress), bill.chamber].filter(Boolean).join(" · ")}</span>
           </p>
-          <h1>{bill.shortTitle ?? bill.title ?? bill.identifier}</h1>
+          <h1>{bill.title ?? bill.identifier}</h1>
           <p className="service">
             {bill.sponsor
               ? <>Sponsored by <a href={`/members/${bill.sponsor.id}`}>{bill.sponsor.name}</a>{bill.sponsor.party && <> ({[bill.sponsor.party, bill.sponsor.place].filter(Boolean).join(", ")})</>}</>
@@ -110,7 +110,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         <aside aria-label="At a glance" className="glance">
           <dl>
             <div><dt>Cosponsors</dt><dd>{bill.cosponsors}{split && ` · ${split}`}{bill.withdrawn > 0 && ` · ${bill.withdrawn} withdrawn`}</dd></div>
-            {bill.shortTitle && bill.title && <div><dt>Official title</dt><dd>{bill.title}</dd></div>}
+            {bill.introducedAs && <div><dt>Introduced as</dt><dd>{bill.introducedAs}</dd></div>}
             {bill.congress && <div><dt>Congress</dt><dd>{congressName(bill.congress)}</dd></div>}
             {bill.chamber && <div><dt>Started in</dt><dd>{bill.chamber}</dd></div>}
             {bill.lawNumber && <div><dt>Law</dt><dd>Public Law {bill.lawNumber}</dd></div>}

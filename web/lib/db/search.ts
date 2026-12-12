@@ -31,9 +31,9 @@ export async function search(words: string, limit: number, q: Sql = sql): Promis
       from public_record.person p where p.name ilike ${like}
       order by lower(p.name) = lower(${text}) desc, p.name, p.id limit ${limit}`,
     q<SearchResults["bills"]>`
-      select b.id, b.identifier, coalesce(b.short_title, b.title) as title, b.session as congress
+      select b.id, b.identifier, coalesce(b.title, b.short_title) as title, b.session as congress
       from public_record.bill b
-      where regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = ${number} or coalesce(b.short_title, b.title) ilike ${like}
+      where regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = ${number} or b.title ilike ${like} or b.short_title ilike ${like}
       order by regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = ${number} desc, b.session::int desc, b.id limit ${limit}`,
     q<SearchResults["committees"]>`
       select id, name from public_record.committee where name ilike ${like} order by name, id limit ${limit}`,

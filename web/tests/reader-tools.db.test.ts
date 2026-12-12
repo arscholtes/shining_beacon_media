@@ -37,6 +37,11 @@ describe("search", () => {
     expect((await search("border", 10, tx)).bills.map((b) => b.id)).toEqual(["us-119-hr-2", "us-118-hr-2"]);
   }));
 
+  test("finds a bill by the name it was introduced under, and gives it by its current title", () => inRolledBackTransaction(async (tx) => {
+    await seedTools(tx);
+    expect((await search("secure the border act", 10, tx)).bills).toEqual([{ id: "us-119-hr-2", identifier: "H.R. 2", title: "To secure the border", congress: "119" }]);
+  }));
+
   test("finds committees by name, reading % and _ as themselves", () => inRolledBackTransaction(async (tx) => {
     await seedTools(tx);
     expect((await search("100%", 10, tx)).committees).toEqual([{ id: "c-pct", name: "100% Committee" }]);
