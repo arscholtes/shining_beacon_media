@@ -51,8 +51,10 @@ The admin reads `public_record` and `editorial` and writes nothing.
 ## Accounts
 
 A reader makes an account at `/sign-up` with an email and a password and signs in with them. After any sign-in or
-sign-up that used no passkey, the layout draws a window offering one (`PasskeyOffer`), which opens only on a device with a
-built-in fingerprint or face reader and asks for that reader alone. It shows once per sign-in (a ten-minute cookie), and
+sign-up that used no passkey, the layout draws a window offering one (`PasskeyOffer`) for the signed-in address. It opens
+only where the browser reports a built-in authenticator that checks who is holding the device (a fingerprint, face or
+device PIN), and asks the browser for that authenticator alone; the server does not enforce the kind, since a device
+reports it itself. It shows once per sign-in (a ten-minute cookie), and
 its "Don't ask again on this device" box stops it on that browser for a year, by a cookie in that browser. A
 passkey is accepted only when the device checked who was holding it, when it is made and every time it signs in. The
 rules for a password are in `lib/password.ts` (15 to 256 characters, a blocklist compared against

@@ -89,7 +89,7 @@ These are on the canvas with no route in the site yet:
 ## Accounts
 
 A reader signs up at `/sign-up` with an email and a password (15 to 256 characters, refused when it's one many people use
-or one anybody would guess for that reader, and stored as a scrypt hash). After any sign-in that used no passkey, a window offers one on a device with a built-in fingerprint or face reader, with a "Don't ask again on this device" box. Nothing proves an address belongs to whoever
+or one anybody would guess for that reader, and stored as a scrypt hash). After any sign-in that used no passkey, a window offers one where the device has a built-in fingerprint, face or PIN check, naming the account it is for, with a "Don't ask again on this device" box. Nothing proves an address belongs to whoever
 typed it, so a staff address never has a password and never signs in with one. Every refused sign-in gets the same
 message. No mail is sent yet, so there's no password reset.
 

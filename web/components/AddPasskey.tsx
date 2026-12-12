@@ -14,10 +14,14 @@ export async function makePasskey(thisDevice = false): Promise<string | null> {
     const answer = await startRegistration({ optionsJSON: await passkeyOptions(thisDevice) });
     return (await addPasskey(answer)).added ? null : "This device's passkey was not accepted. Nothing was saved.";
   } catch (error) {
-    // NotAllowedError is a cancel; InvalidStateError means this device already has a passkey for the account.
+    // NotAllowedError is a cancel; InvalidStateError means this device already has a passkey for the account;
+    // ConstraintError means it has no fingerprint, face or PIN to check who is holding it, which the site requires.
     if (error instanceof Error && error.name === "NotAllowedError") return "No passkey was added.";
     if (error instanceof Error && error.name === "InvalidStateError") return "This device already has a passkey for your account.";
-    throw error;
+    if (error instanceof Error && error.name === "ConstraintError") return "This device can't check who is holding it with a fingerprint, face or PIN, so it can't hold a passkey for this site.";
+    // Anything else is logged and told to the reader instead of thrown: thrown past a click handler, it reaches nobody.
+    console.error("passkey not added", error);
+    return "Something went wrong and no passkey was added. Try again later.";
   }
 }
 

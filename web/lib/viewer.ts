@@ -37,11 +37,11 @@ export async function offerPasskey(): Promise<void> {
   jar.set(OFFER_COOKIE, "1", browserCookie(OFFER_SECONDS));
 }
 
-/** @return [Promise<boolean>] whether the passkey window is due on this browser: an offer is waiting and someone is signed in */
-export async function passkeyOfferDue(): Promise<boolean> {
+/** @return [Promise<string | null>] the signed-in address the passkey window is due for on this browser, or null when none is */
+export async function passkeyOfferFor(): Promise<string | null> {
   const jar = await cookies();
-  if (!jar.get(OFFER_COOKIE) || jar.get(NO_OFFER_COOKIE)) return false;
-  return (await viewer()) !== null;
+  if (!jar.get(OFFER_COOKIE) || jar.get(NO_OFFER_COOKIE)) return null;
+  return (await viewer())?.email ?? null;
 }
 
 /**
