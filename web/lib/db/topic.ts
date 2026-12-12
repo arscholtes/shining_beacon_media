@@ -41,7 +41,7 @@ export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | n
   const ids = (await q<{ id: string }[]>`select bill_id as id from editorial.topic_bill where topic_id = ${id}`).map((row) => row.id);
   // bill_status is worked out for these bills only.
   const bills = await q<TopicBill[]>`
-    select b.id, b.identifier, coalesce(b.short_title, b.title) as title, b.law_number as "lawNumber", b.status_text as "statusText",
+    select b.id, b.identifier, coalesce(b.title, b.short_title) as title, b.law_number as "lawNumber", b.status_text as "statusText",
            s.step, s.step_name as "stepName",
            (select max(a.date) from public_record.bill_action a where a.bill_id = b.id) as "lastAction"
     from public_record.bill b
@@ -50,7 +50,7 @@ export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | n
     order by "lastAction" desc nulls last, b.id`;
   const votes = await q<VoteEntry[]>`
     select v.id, bd.name as chamber, v.date, v.question, v.result, v.yea, v.nay, v.not_voting as "notVoting",
-           json_build_object('id', b.id, 'identifier', b.identifier, 'title', coalesce(b.short_title, b.title)) as bill,
+           json_build_object('id', b.id, 'identifier', b.identifier, 'title', coalesce(b.title, b.short_title)) as bill,
            v.url, v.source_id as "sourceId"
     from public_record.vote_event v
     join public_record.bill b on b.id = v.bill_id

@@ -45,7 +45,7 @@ export async function latestVotes(limit: number, q: Sql = sql): Promise<VoteEntr
   return q<VoteEntry[]>`
     select v.id, b.name as chamber, v.date, v.question, v.result, v.yea, v.nay, v.not_voting as "notVoting",
            case when bl.id is null then null
-                else json_build_object('id', bl.id, 'identifier', bl.identifier, 'title', coalesce(bl.short_title, bl.title)) end as bill,
+                else json_build_object('id', bl.id, 'identifier', bl.identifier, 'title', coalesce(bl.title, bl.short_title)) end as bill,
            v.url, v.source_id as "sourceId"
     from editorial.event e
     join public_record.vote_event v on v.id = e.entity_id
@@ -67,7 +67,7 @@ export async function latestBills(limit: number, q: Sql = sql): Promise<BillEntr
       order by e.occurred_at desc nulls last, (e.event_type = 'became_law') desc, e.entity_id desc
       limit ${limit}
     )
-    select bl.id, k.event, k.date, bl.identifier, coalesce(bl.short_title, bl.title) as title, p.name as sponsor,
+    select bl.id, k.event, k.date, bl.identifier, coalesce(bl.title, bl.short_title) as title, p.name as sponsor,
            s.step, s.step_name as "stepName", bl.source_id as "sourceId"
     from picked k
     join public_record.bill bl on bl.id = k.id

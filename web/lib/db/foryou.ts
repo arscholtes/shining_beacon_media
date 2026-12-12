@@ -31,7 +31,7 @@ export async function memberVotes(people: string[], limit: number, q: Sql = sql)
     )
     select v.id, b.name as chamber, v.date, v.question, v.result, v.yea, v.nay, v.not_voting as "notVoting",
            case when bl.id is null then null
-                else json_build_object('id', bl.id, 'identifier', bl.identifier, 'title', coalesce(bl.short_title, bl.title)) end as bill,
+                else json_build_object('id', bl.id, 'identifier', bl.identifier, 'title', coalesce(bl.title, bl.short_title)) end as bill,
            v.url, v.source_id as "sourceId",
            (select json_agg(json_build_object('personId', p.id, 'name', p.name, 'option', vp.option) order by p.name)
             from public_record.vote_position vp join public_record.person p on p.id = vp.person_id
@@ -52,7 +52,7 @@ export async function billsBy(people: string[], limit: number, q: Sql = sql): Pr
       order by introduced desc nulls last, id desc
       limit ${limit}
     )
-    select bl.id, 'bill_introduced' as event, bl.introduced as date, bl.identifier, coalesce(bl.short_title, bl.title) as title,
+    select bl.id, 'bill_introduced' as event, bl.introduced as date, bl.identifier, coalesce(bl.title, bl.short_title) as title,
            p.name as sponsor, s.step, s.step_name as "stepName", bl.source_id as "sourceId"
     from picked k
     join public_record.bill bl on bl.id = k.id
