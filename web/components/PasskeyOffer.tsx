@@ -33,8 +33,9 @@ export function PasskeyOffer({ email }: { email: string }) {
   function closed() {
     closePasskeyOffer(stop.current!.checked).catch((error) => {
       console.error("the passkey window's answer was not saved", error);
-      setProblem("Your answer wasn't saved. Close the window again to try once more.");
-      dialog.current!.showModal();
+      setProblem("Your answer wasn't saved. Close the window again to try once more, or reload the page.");
+      // The reader may have left the page while the answer was being saved.
+      dialog.current?.showModal();
     });
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addPasskey, passkeyOptions } from "../app/you/actions.ts";
 
@@ -14,6 +15,8 @@ export async function makePasskey(thisDevice = false): Promise<string | null> {
     const answer = await startRegistration({ optionsJSON: await passkeyOptions(thisDevice) });
     return (await addPasskey(answer)).added ? null : "This device's passkey was not accepted. Nothing was saved.";
   } catch (error) {
+    // A redirect to sign-in, when the session has ended, is Next's to carry out, not a failure to report.
+    unstable_rethrow(error);
     // NotAllowedError is a cancel; InvalidStateError means this device already has a passkey for the account;
     // ConstraintError means it has no fingerprint, face or PIN to check who is holding it, which the site requires.
     if (error instanceof Error && error.name === "NotAllowedError") return "No passkey was added.";
