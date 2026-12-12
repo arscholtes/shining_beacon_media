@@ -16,6 +16,7 @@ export async function signOut(): Promise<void> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await endSession(token);
   jar.delete(SESSION_COOKIE);
+  await endPasskeyOffer(false);
   redirect("/");
 }
 
@@ -24,6 +25,7 @@ export async function deleteAccount(): Promise<void> {
   const { userId } = await requireViewer();
   await eraseUser(userId);
   (await cookies()).delete(SESSION_COOKIE);
+  await endPasskeyOffer(false);
   redirect("/sign-in");
 }
 
