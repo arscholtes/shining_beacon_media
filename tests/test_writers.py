@@ -90,6 +90,17 @@ def test_a_bill_still_called_what_it_was_introduced_as_has_one_name_on_the_sheet
     assert "bill_introduced_as" not in facts
 
 
+def test_a_bill_whose_two_titles_differ_only_in_punctuation_or_capitals_has_one_name_on_the_sheet(people, site, tmp_path):
+    from sbm_data import writers
+
+    load(people, site, tmp_path)
+    people.execute("UPDATE bill SET title = %s, short_title = %s WHERE id = 'us-119-hr-1'",
+                   ("Example Veterans' Roads-Rail Act", "Example veterans’ Roads–Rail Act."))
+    facts = {fact["id"]: fact["value"] for fact in writers.fact_sheet(people, VOTE)["facts"]}
+    assert facts["bill_title"] == "Example Veterans' Roads-Rail Act"
+    assert "bill_introduced_as" not in facts
+
+
 def test_a_bill_the_record_has_no_summary_for_gets_none_on_the_sheet(sheet):
     assert not {"bill_summary", "bill_status", "law_number"} & {fact["id"] for fact in sheet["facts"]}
 

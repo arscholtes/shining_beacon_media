@@ -54,6 +54,13 @@ describe("a bill", () => {
     expect(await billPage("us-119-hr-5", tx)).toMatchObject({ title: "Thing Act", introducedAs: null });
   }));
 
+  test("has no second name when its two titles differ only in punctuation or capitals", () => inRolledBackTransaction(async (tx) => {
+    await seedBill(tx);
+    await tx`update public_record.bill set title = ${"Thing Veterans' Roads-Rail Act"}, short_title = ${"Thing veterans’ Roads–Rail Act."}
+             where id = 'us-119-hr-5'`;
+    expect(await billPage("us-119-hr-5", tx)).toMatchObject({ title: "Thing Veterans' Roads-Rail Act", introducedAs: null });
+  }));
+
   test("counts a cosponsor by the party of the term that covered the day they signed on, when their party changed between terms", () => inRolledBackTransaction(async (tx) => {
     await seedBill(tx);
     await tx`insert into public_record.person (id, name) values ('p-switch', 'Sam Switch')`;
