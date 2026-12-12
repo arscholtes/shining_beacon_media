@@ -7,6 +7,7 @@ import { finishRegistration, registrationOptions } from "../lib/passkey.ts";
 import { NO_OFFER_COOKIE, OFFER_COOKIE, SESSION_COOKIE, endPasskeyOffer, passkeyOfferFor } from "../lib/viewer.ts";
 import { passkeySignInOptions, signInWithPassword, signInWithPasskey, useLink } from "../app/sign-in/actions.ts";
 import { signUp } from "../app/sign-up/actions.ts";
+import { deleteAccount, signOut } from "../app/you/actions.ts";
 import { Device, SITE } from "./helpers/passkey-device.ts";
 
 const { jar, Redirect } = vi.hoisted(() => {
@@ -117,7 +118,33 @@ describe("the passkey window is offered", () => {
     jar.set(OFFER_COOKIE, { value: "1" });
     expect(await passkeyOfferFor()).toBeNull();
   });
+
+  test("not to the next reader on a browser after the last one signs out", async () => {
+    await account("offer-signed-out@example.org");
+    await landsOn(signInWithPassword(form({ email: "offer-signed-out@example.org", password: PASSWORD })));
+    expect(await landsOn(signOut())).toBe("/");
+    await signInWithNewPasskey("offer-after-sign-out@example.org");
+    expect(await passkeyOfferFor()).toBeNull();
+  });
+
+  test("not to the next reader on a browser after the last one deletes their account", async () => {
+    await account("offer-deleted@example.org");
+    await landsOn(signInWithPassword(form({ email: "offer-deleted@example.org", password: PASSWORD })));
+    expect(await landsOn(deleteAccount())).toBe("/sign-in");
+    await signInWithNewPasskey("offer-after-delete@example.org");
+    expect(await passkeyOfferFor()).toBeNull();
+  });
 });
+
+/** Makes an account with a passkey on a new device, then signs this browser in with that passkey. */
+async function signInWithNewPasskey(email: string) {
+  const reader = await account(email);
+  const device = new Device();
+  const { challenge: asked } = await registrationOptions(reader);
+  expect(await finishRegistration(reader.userId, device.registration(asked))).toBe(true);
+  const { challenge } = await passkeySignInOptions();
+  expect(await landsOn(signInWithPasskey(device.assertion(challenge)))).toBe("/start");
+}
 
 describe("closing the window", () => {
   test("uses the offer up, so a reload does not bring it back", async () => {
