@@ -1,70 +1,16 @@
 // Passkeys: a device proves it holds a key the site has the public half of. The fingerprint or face never leaves the device.
-import { createHash, createSign, generateKeyPairSync, randomBytes, type KeyObject } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { afterAll, describe, expect, test } from "vitest";
 import { eraseUser, redeemLink, requestLink, sessionFor } from "../lib/db/accounts.ts";
 import { sql } from "../lib/db/client.ts";
 import { CHALLENGE_MINUTES, passkeysOf, removePasskey } from "../lib/db/passkeys.ts";
 import { finishRegistration, finishSignIn, registrationOptions, signInOptions } from "../lib/passkey.ts";
 import { inRolledBackTransaction } from "./helpers/db.ts";
+import { Device, SITE } from "./helpers/passkey-device.ts";
+
+const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
 
 afterAll(() => sql.end());
-
-const SITE = "http://localhost:3210";
-const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
-const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest();
-
-/** A stand-in for a device's secure chip: one key pair, and the two answers a browser would send for it. */
-class Device {
-  readonly id = b64(randomBytes(16));
-  private readonly keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  private uses = 0;
-
-  // The public key as CBOR in COSE form: an EC2 key (1: 2) for ES256 (3: -7) on P-256 (-1: 1) with its x (-2) and y (-3).
-  private cose(): Buffer {
-    const jwk = this.keys.publicKey.export({ format: "jwk" });
-    const coordinate = (v: string) => Buffer.concat([Buffer.from([0x58, 0x20]), Buffer.from(v, "base64url")]);
-    return Buffer.concat([Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21]), coordinate(jwk.x!), Buffer.from([0x22]), coordinate(jwk.y!)]);
-  }
-
-  private authData(withKey: boolean): Buffer {
-    const count = Buffer.alloc(4);
-    count.writeUInt32BE(++this.uses);
-    // Flags: user present and verified, plus "a new key follows" when registering.
-    const head = Buffer.concat([sha256("localhost"), Buffer.from([withKey ? 0x45 : 0x05]), count]);
-    if (!withKey) return head;
-    const id = Buffer.from(this.id, "base64url");
-    return Buffer.concat([head, Buffer.alloc(16), Buffer.from([0, id.length]), id, this.cose()]);
-  }
-
-  private clientData(type: string, challenge: string, origin = SITE): Buffer {
-    return Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
-  }
-
-  /** What the browser returns from creating a passkey, with no attestation. */
-  registration(challenge: string) {
-    const authData = this.authData(true);
-    const text = (s: string) => Buffer.concat([Buffer.from([0x60 + s.length]), Buffer.from(s)]);
-    const attestation = Buffer.concat([
-      Buffer.from([0xa3]), text("fmt"), text("none"), text("attStmt"), Buffer.from([0xa0]),
-      text("authData"), Buffer.from([0x58, authData.length]), authData,
-    ]);
-    return {
-      id: this.id, rawId: this.id, type: "public-key" as const, clientExtensionResults: {},
-      response: { clientDataJSON: b64(this.clientData("webauthn.create", challenge)), attestationObject: b64(attestation), transports: ["internal" as const] },
-    };
-  }
-
-  /** What the browser returns from signing in with the passkey. */
-  assertion(challenge: string, { signWith = this.keys.privateKey, origin = SITE }: { signWith?: KeyObject; origin?: string } = {}) {
-    const authData = this.authData(false);
-    const clientData = this.clientData("webauthn.get", challenge, origin);
-    const signature = createSign("SHA256").update(Buffer.concat([authData, sha256(clientData)])).sign(signWith);
-    return {
-      id: this.id, rawId: this.id, type: "public-key" as const, clientExtensionResults: {},
-      response: { clientDataJSON: b64(clientData), authenticatorData: b64(authData), signature: b64(signature) },
-    };
-  }
-}
 
 /** A signed-in reader, the way the emailed link makes one. */
 async function reader(tx: typeof sql, email = "reader@example.org") {
@@ -92,9 +38,23 @@ describe("adding a passkey", () => {
   test("asks the device for a passkey it can offer without an email being typed", () => inRolledBackTransaction(async (tx) => {
     const options = await registrationOptions(await reader(tx), tx, SITE);
     expect(options.rp.id).toBe("localhost");
-    expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "preferred" });
+    expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "required" });
     // No kind of authenticator is ruled out: Touch ID, Windows Hello, a phone or a security key all qualify.
     expect(options.authenticatorSelection?.authenticatorAttachment).toBeUndefined();
+    expect(options.hints).toEqual([]);
+  }));
+
+  test("for this device, asks for its built-in fingerprint or face reader and nothing else", () => inRolledBackTransaction(async (tx) => {
+    const options = await registrationOptions(await reader(tx), tx, SITE, { thisDevice: true });
+    expect(options.hints).toEqual(["client-device"]);
+    expect(options.authenticatorSelection).toMatchObject({ authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" });
+  }));
+
+  test("is refused when the device did not check who is holding it", () => inRolledBackTransaction(async (tx) => {
+    const me = await reader(tx);
+    const options = await registrationOptions(me, tx, SITE);
+    expect(await finishRegistration(me.userId, new Device().registration(options.challenge, { verified: false }), tx, SITE)).toBe(false);
+    expect(await passkeysOf(me.userId, tx)).toEqual([]);
   }));
 
   test("is refused when the answer is for a challenge another reader asked for", () => inRolledBackTransaction(async (tx) => {
@@ -112,6 +72,16 @@ describe("adding a passkey", () => {
 });
 
 describe("signing in with a passkey", () => {
+  test("asks the device to check who is holding it", () => inRolledBackTransaction(async (tx) => {
+    expect((await signInOptions(tx, SITE)).userVerification).toBe("required");
+  }));
+
+  test("is refused when the device did not check who is holding it", () => inRolledBackTransaction(async (tx) => {
+    const { device } = await readerWithPasskey(tx);
+    const { challenge } = await signInOptions(tx, SITE);
+    expect(await finishSignIn(device.assertion(challenge, { verified: false }), tx, SITE)).toBeNull();
+  }));
+
   test("starts a session for the reader the passkey belongs to, with no email typed", () => inRolledBackTransaction(async (tx) => {
     const { me, device } = await readerWithPasskey(tx);
     const options = await signInOptions(tx, SITE);
