@@ -3,12 +3,19 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 
-vi.mock("../app/you/actions.ts", () => ({ addPasskey: vi.fn(), closePasskeyOffer: vi.fn(), passkeyOptions: vi.fn() }));
+const actions = vi.hoisted(() => ({ addPasskey: vi.fn(), closePasskeyOffer: vi.fn(), passkeyOptions: vi.fn() }));
+const browser = vi.hoisted(() => ({ browserSupportsWebAuthn: vi.fn(), platformAuthenticatorIsAvailable: vi.fn(), startRegistration: vi.fn() }));
+vi.mock("../app/you/actions.ts", () => actions);
+vi.mock("@simplewebauthn/browser", () => browser);
 
 const { PasskeyOffer } = await import("../components/PasskeyOffer.tsx");
+const { makePasskey } = await import("../components/AddPasskey.tsx");
+
+/** An error the way the browser, or SimpleWebAuthn on its behalf, names it. */
+const named = (name: string) => Object.assign(new Error(name), { name });
 
 describe("the passkey window", () => {
-  const html = renderToStaticMarkup(<PasskeyOffer />);
+  const html = renderToStaticMarkup(<PasskeyOffer email="reader@example.org" />);
 
   test("is a dialog that stays shut until the browser finds a built-in reader", () => {
     expect(html).toMatch(/^<dialog/);
@@ -29,9 +36,42 @@ describe("the passkey window", () => {
     expect(html).toContain(`<label for="${id}">Don&#x27;t ask again on this device</label>`);
   });
 
-  test("says the fingerprint stays on the device, and to set it up only on a device that's yours", () => {
+  test("names the account the passkey would sign in to", () => {
+    expect(html).toContain("reader@example.org");
+  });
+
+  test("says the fingerprint stays on the device but the passkey may sync, so to set it up only on a device that's yours", () => {
     expect(html).toContain("never leaves the device");
+    expect(html).toContain("may sync to its other devices");
+    expect(html).not.toContain("works only here");
     expect(html).toContain("only on a device that&#x27;s yours");
+  });
+});
+
+describe("adding a passkey", () => {
+  test("says nothing went wrong when the device made one and the site kept it", async () => {
+    actions.passkeyOptions.mockResolvedValue({});
+    browser.startRegistration.mockResolvedValue({});
+    actions.addPasskey.mockResolvedValue({ added: true });
+    expect(await makePasskey(true)).toBeNull();
+  });
+
+  test("tells the reader when they cancelled", async () => {
+    browser.startRegistration.mockRejectedValue(named("NotAllowedError"));
+    expect(await makePasskey()).toBe("No passkey was added.");
+  });
+
+  test("tells the reader when the device cannot check who is holding it", async () => {
+    browser.startRegistration.mockRejectedValue(named("ConstraintError"));
+    expect(await makePasskey()).toMatch(/can.t check who is holding it/);
+  });
+
+  test("tells the reader, and logs, when anything else goes wrong", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    actions.passkeyOptions.mockRejectedValue(new TypeError("fetch failed"));
+    expect(await makePasskey()).toBe("Something went wrong and no passkey was added. Try again later.");
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 

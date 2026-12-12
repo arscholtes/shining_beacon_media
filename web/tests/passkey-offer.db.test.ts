@@ -4,7 +4,7 @@ import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 import { createAccount, eraseUser, requestLink, sessionFor } from "../lib/db/accounts.ts";
 import { sql } from "../lib/db/client.ts";
 import { finishRegistration, registrationOptions } from "../lib/passkey.ts";
-import { NO_OFFER_COOKIE, OFFER_COOKIE, SESSION_COOKIE, endPasskeyOffer, passkeyOfferDue } from "../lib/viewer.ts";
+import { NO_OFFER_COOKIE, OFFER_COOKIE, SESSION_COOKIE, endPasskeyOffer, passkeyOfferFor } from "../lib/viewer.ts";
 import { passkeySignInOptions, signInWithPassword, signInWithPasskey, useLink } from "../app/sign-in/actions.ts";
 import { signUp } from "../app/sign-up/actions.ts";
 import { Device, SITE } from "./helpers/passkey-device.ts";
@@ -78,20 +78,20 @@ describe("the passkey window is offered", () => {
     await account("offer-password@example.org");
     expect(await landsOn(signInWithPassword(form({ email: "offer-password@example.org", password: PASSWORD })))).toBe("/start");
     expect(jar.get(OFFER_COOKIE)?.maxAge).toBe(600);
-    expect(await passkeyOfferDue()).toBe(true);
+    expect(await passkeyOfferFor()).toBe("offer-password@example.org");
   });
 
   test("after a sign-in link", async () => {
     await account("offer-link@example.org");
     const token = await requestLink("offer-link@example.org");
     expect(await landsOn(useLink(form({ token })))).toBe("/start");
-    expect(await passkeyOfferDue()).toBe(true);
+    expect(await passkeyOfferFor()).toBe("offer-link@example.org");
   });
 
   test("after a sign-up", async () => {
     expect(await landsOn(signUp(form({ email: "offer-signup@example.org", password: PASSWORD })))).toBe("/start");
     made.push((await sessionFor(jar.get(SESSION_COOKIE)?.value))!);
-    expect(await passkeyOfferDue()).toBe(true);
+    expect(await passkeyOfferFor()).toBe("offer-signup@example.org");
   });
 
   test("not after a passkey sign-in", async () => {
@@ -102,7 +102,7 @@ describe("the passkey window is offered", () => {
     const { challenge } = await passkeySignInOptions();
     expect(await landsOn(signInWithPasskey(device.assertion(challenge)))).toBe("/start");
     expect(jar.has(SESSION_COOKIE)).toBe(true);
-    expect(await passkeyOfferDue()).toBe(false);
+    expect(await passkeyOfferFor()).toBeNull();
   });
 
   test("not to a browser that asked not to be asked again", async () => {
@@ -110,12 +110,12 @@ describe("the passkey window is offered", () => {
     jar.set(NO_OFFER_COOKIE, { value: "1" });
     expect(await landsOn(signInWithPassword(form({ email: "offer-stopped@example.org", password: PASSWORD })))).toBe("/start");
     expect(jar.has(OFFER_COOKIE)).toBe(false);
-    expect(await passkeyOfferDue()).toBe(false);
+    expect(await passkeyOfferFor()).toBeNull();
   });
 
   test("not to a browser nobody is signed in on", async () => {
     jar.set(OFFER_COOKIE, { value: "1" });
-    expect(await passkeyOfferDue()).toBe(false);
+    expect(await passkeyOfferFor()).toBeNull();
   });
 });
 
