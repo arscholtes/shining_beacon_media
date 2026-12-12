@@ -19,8 +19,8 @@ async function seedWiki(q: typeof sql): Promise<void> {
   await q`insert into public_record.term_congress (term_id, congress)
     select id, 29 from public_record.term where person_id = 'p-whig'
     union all select id, 119 from public_record.term where person_id in ('p-rep', 'p-other', 'p-sen1', 'p-sen2') and body_id in ('us-house', 'us-senate')`;
-  await q`insert into public_record.bill (id, body_id, session, identifier, title) values
-    ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A bill'), ('us-119-hr-2', 'us-house', '119', 'H.R. 2', 'Another')`;
+  await q`insert into public_record.bill (id, body_id, session, identifier, title, short_title) values
+    ('us-119-hr-1', 'us-house', '119', 'H.R. 1', 'A bill', null), ('us-119-hr-2', 'us-house', '119', 'H.R. 2', 'Another', 'Another as Introduced Act')`;
   await q`insert into public_record.source (id, name, url) values ('test-votes', 'Test roll calls', null)`;
   await q`insert into public_record.vote_event (id, body_id, congress, session, date, roll_number, question, result, source_id) values
     ('us-29-h-v30', 'us-house', 29, null, '1845-11-29', null, 'TO TABLE A RESOLUTION', null, 'test-votes'),
