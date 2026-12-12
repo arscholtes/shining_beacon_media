@@ -130,6 +130,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
 | `episode_document` (view) | `media_id`, `segment` | The document each segment shows on air, and our saved copy of it (`fetch_log`). Read by OBS's setup, the pre-flight, and the web app's broadcast pages, which serve the copy. |
 | `article` | `media_id` (its `media_item`) | An article's own fields: the writer, the roll call it was written from, its body, the writer's draft as first stored, the record's fact sheet for that roll call as it stood when the text last passed the checker (kept whole, so a reader can always see what the article rested on), the editor who changed the text if one did, and the editor who published it. Its headline, summary and published date are its `media_item`; what it is about is `media_link`. Read by the web app. |
+| `passage` | `id` (`constitution-1-7-2`) | One quotation, word for word, from our saved copy of an official document (the Constitution, the House or Senate rules, the U.S. Code) that a lesson may rest on: its label, its words, the official link at its nearest anchor, the `fetch_log` row of the copy the words were found in, and the editor who added it. Read by the lessons and, through them, the web app. |
 
 ### An article
 
@@ -144,6 +145,19 @@ Written through `sbm_data/editorial.py` (`scripts/articles.py`). Each rule is a 
 4. A published article is never rewritten. What it got wrong goes in `correction`.
 5. `media_link` holds its roll call, the roll call's bill, and each member of that roll call whose name the text gives
    in full or as first and last name. A member named any other way is not linked.
+
+### A passage
+
+Written through `sbm_data/lessons.py` (`scripts/lessons.py`). Each rule is a test in `tests/test_lessons.py`.
+
+1. A passage is stored only when its words are in our saved copy of the page it links. Spacing, HTML tags, script and
+   style blocks, and GovInfo's `<<NOTE: …>>` margin notes do not count; every other character does, so a word an
+   edition adds, like the House Manual's "[House]", is part of that edition's text.
+2. Its copy is saved by `sbm_data/fetch.py` under the source `lesson-sources`. The link's `#anchor` is not part of the
+   download, so passages from one page share one copy.
+3. A copy that is not text is refused, and a failed download stores nothing.
+4. Adding one needs a named editor. Adding the same passage again writes nothing; an id that holds other words is
+   refused, so a lesson's passage never changes under it.
 
 ### An episode
 
