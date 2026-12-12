@@ -302,7 +302,7 @@ TEXT_PARTS = ("headline", "summary", "body")  # the parts of an article a reader
 
 
 class Refused(ValueError):
-    """An article's text the writers' checker does not pass. `problems` holds each reason as a sentence."""
+    """A draft its checker does not pass, an article's or a lesson's. `problems` holds each reason as a sentence."""
 
     def __init__(self, problems):
         super().__init__("the checker refuses this text: " + " ".join(problems))

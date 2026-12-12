@@ -131,6 +131,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `episode_document` (view) | `media_id`, `segment` | The document each segment shows on air, and our saved copy of it (`fetch_log`). Read by OBS's setup, the pre-flight, and the web app's broadcast pages, which serve the copy. |
 | `article` | `media_id` (its `media_item`) | An article's own fields: the writer, the roll call it was written from, its body, the writer's draft as first stored, the record's fact sheet for that roll call as it stood when the text last passed the checker (kept whole, so a reader can always see what the article rested on), the editor who changed the text if one did, and the editor who published it. Its headline, summary and published date are its `media_item`; what it is about is `media_link`. Read by the web app. |
 | `passage` | `id` (`constitution-1-7-2`) | One quotation, word for word, from our saved copy of an official document (the Constitution, the House or Senate rules, the U.S. Code) that a lesson may rest on: its label, its words, the official link at its nearest anchor, the `fetch_log` row of the copy the words were found in, and the editor who added it. Read by the lessons and, through them, the web app. |
+| `lesson` | `media_id` (its `media_item`) | A lesson on the Explainers page: its place in the course, the lesson writer, its body, and the writer's draft as stored, whose source lines name the passages each fact rests on; and the editor who published it. Its title and published date are its `media_item`, an `explainer`. Read by the web app. |
 
 ### An article
 
@@ -158,6 +159,19 @@ Written through `sbm_data/lessons.py` (`scripts/lessons.py`). Each rule is a tes
 3. A copy that is not text is refused, and a failed download stores nothing.
 4. Adding one needs a named editor. Adding the same passage again writes nothing; an id that holds other words is
    refused, so a lesson's passage never changes under it.
+
+### A lesson
+
+Written through `sbm_data/lessons.py` (`scripts/lessons.py`). Each rule is a test in `tests/test_lessons.py`.
+
+1. A lesson is one of the course's eight (`COURSE` in `sbm_data/lessons.py`), drafted by the writer the course names for
+   it. Its title and place come from the course.
+2. A draft is stored only when the check passes it: it has a source list, every source line's words are in the lesson
+   word for word, every source line names a stored passage, and the lesson is 400 words or fewer. A refused draft stores
+   nothing. The check does not judge whether a fact is right; the editor does.
+3. Storing a draft again replaces one not yet published. A published lesson is never rewritten or published again.
+4. Publishing needs a named editor and a date. Each document the lesson cites is saved again through `fetch.py` first,
+   and the lesson is published only if every passage it cites is still in that newest copy.
 
 ### An episode
 
