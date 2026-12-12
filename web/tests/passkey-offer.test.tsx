@@ -66,6 +66,19 @@ describe("adding a passkey", () => {
     expect(await makePasskey()).toMatch(/can.t check who is holding it/);
   });
 
+  test("lets Next's redirect through, so a reader whose session ended is sent to sign in", async () => {
+    const { redirect } = await import("next/navigation");
+    let sent: unknown;
+    try {
+      redirect("/sign-in");
+    } catch (error) {
+      sent = error;
+    }
+    expect(sent).toBeInstanceOf(Error);
+    actions.passkeyOptions.mockRejectedValue(sent);
+    await expect(makePasskey()).rejects.toBe(sent);
+  });
+
   test("tells the reader, and logs, when anything else goes wrong", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     actions.passkeyOptions.mockRejectedValue(new TypeError("fetch failed"));
