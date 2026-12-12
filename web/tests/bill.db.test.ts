@@ -16,7 +16,7 @@ async function seedBill(q: typeof sql): Promise<void> {
     ('test-bills', 'Test bills', 'https://example.org/bills'), ('test-votes', 'Test roll calls', 'https://example.org/votes')`;
   await q`insert into public_record.bill (id, body_id, session, identifier, title, short_title, summary, introduced, sponsor_id,
                                           status_text, law_number, url, source_id) values
-    ('us-119-hr-5', 'us-house', '119', 'H.R. 5', 'To do a thing, and for other purposes.', 'Thing Act',
+    ('us-119-hr-5', 'us-house', '119', 'H.R. 5', 'Thing Appropriations Act, 2027', 'Thing Act',
      '<p>This bill does a thing.</p><p>It also &amp; does another.</p>', '2025-02-03', 'p-rep',
      'On passage Passed by recorded vote: 220 - 210 (Roll no. 10).', null, 'https://example.org/bills/hr5', 'test-bills')`;
   await q`insert into public_record.bill_action (bill_id, action_key, date, action_time, actor, source_system, description, action_code, roll_call_url) values
@@ -38,13 +38,20 @@ describe("a bill", () => {
     await seedBill(tx);
     expect(await billPage("us-119-hr-5", tx)).toEqual({
       id: "us-119-hr-5", identifier: "H.R. 5", congress: 119, chamber: "U.S. House",
-      title: "To do a thing, and for other purposes.", shortTitle: "Thing Act", introduced: "2025-02-03",
+      title: "Thing Appropriations Act, 2027", introducedAs: "Thing Act", introduced: "2025-02-03",
       sponsor: { id: "p-rep", name: "Rita Rep", party: "Democrat", place: "IN-7" },
       cosponsors: 2, withdrawn: 1, cosponsorParties: { Democrat: 1, Republican: 1 },
       step: 2, stepName: "Passed one chamber", statusText: "On passage Passed by recorded vote: 220 - 210 (Roll no. 10).",
       lawNumber: null, url: "https://example.org/bills/hr5", summary: "<p>This bill does a thing.</p><p>It also &amp; does another.</p>",
       plainSummary: null, sourceId: "test-bills",
     });
+  }));
+
+  test("is named by its current title, with the name it was introduced under only when that name has changed", () => inRolledBackTransaction(async (tx) => {
+    await seedBill(tx);
+    expect(await billPage("us-119-hr-5", tx)).toMatchObject({ title: "Thing Appropriations Act, 2027", introducedAs: "Thing Act" });
+    await tx`update public_record.bill set title = 'Thing Act' where id = 'us-119-hr-5'`;
+    expect(await billPage("us-119-hr-5", tx)).toMatchObject({ title: "Thing Act", introducedAs: null });
   }));
 
   test("counts a cosponsor by the party of the term that covered the day they signed on, when their party changed between terms", () => inRolledBackTransaction(async (tx) => {

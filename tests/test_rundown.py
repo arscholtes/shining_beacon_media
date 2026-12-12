@@ -84,6 +84,26 @@ def test_the_bills_status_is_the_one_the_store_decides(record):
     assert "Passed one chamber" in sheet(record)
 
 
+def test_a_renamed_bill_is_asked_about_by_its_current_title_and_its_first_name_is_given_beside_it(record):
+    record.execute("""UPDATE bill SET title = 'Example Continuing Appropriations Act, 2027', short_title = 'Example Roads Act'
+                      WHERE id = 'us-119-hr-1'""")
+    record.commit()
+    page = sheet(record)
+    question = page[page.index("The Question"):page.index("Bill Breakdown")]
+
+    assert "pass H.R. 1, the Example Continuing Appropriations Act, 2027?" in question
+    assert "Introduced as: Example Roads Act." in question
+
+
+def test_a_bill_still_called_what_it_was_introduced_as_has_no_second_name(record):
+    record.execute("UPDATE bill SET title = 'Example Roads Act', short_title = 'Example Roads Act' WHERE id = 'us-119-hr-1'")
+    record.commit()
+    page = sheet(record)
+    question = page[page.index("The Question"):page.index("Bill Breakdown")]
+
+    assert "pass H.R. 1, the Example Roads Act?" in question and "Introduced as" not in question
+
+
 def test_what_the_store_does_not_hold_is_a_blank_naming_the_document_it_needs(record):
     page = sheet(record)
     ledger = page[page.index("The Ledger"):page.index("For &amp; Against")]

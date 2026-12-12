@@ -49,7 +49,7 @@ describe("a topic's page", () => {
     const page = await topicPage("budget", tx);
     expect(page?.bills.map((b) => [b.identifier, b.title, b.lawNumber, b.statusText, b.lastAction])).toEqual([
       ["H.R. 1", "A made-up stopgap", "119-900", "Became Public Law No: 119-900.", "2026-09-02"],
-      ["H.R. 2", "Spending Act", null, "Received in the Senate.", "2026-07-29"]]);
+      ["H.R. 2", "A made-up spending bill", null, "Received in the Senate.", "2026-07-29"]]);
     expect(page?.bills.every((b) => b.step >= 1 && b.stepName.length > 0)).toBe(true);
   }));
 

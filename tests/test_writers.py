@@ -68,6 +68,28 @@ def test_the_sheet_says_what_the_bill_does_and_where_it_stands_from_the_bills_ow
     assert {facts[key]["source"] for key in ("bill_summary", "bill_status", "law_number")} == {"https://example.org/bill/hr1"}
 
 
+def test_the_sheet_names_a_renamed_bill_by_its_current_title_and_says_what_it_was_introduced_as(people, site, tmp_path):
+    from sbm_data import writers
+
+    load(people, site, tmp_path)
+    people.execute("""UPDATE bill SET title = 'Example Continuing Appropriations Act, 2027', short_title = 'Example Roads Act'
+                      WHERE id = 'us-119-hr-1'""")
+    facts = {fact["id"]: fact for fact in writers.fact_sheet(people, VOTE)["facts"]}
+    assert facts["bill_title"]["value"] == "Example Continuing Appropriations Act, 2027"
+    assert facts["bill_introduced_as"]["value"] == "Example Roads Act"
+    assert facts["bill_introduced_as"]["label"] == "The name the bill was introduced under, before its title changed"
+
+
+def test_a_bill_still_called_what_it_was_introduced_as_has_one_name_on_the_sheet(people, site, tmp_path):
+    from sbm_data import writers
+
+    load(people, site, tmp_path)
+    people.execute("UPDATE bill SET title = 'Example Roads Act', short_title = 'Example Roads Act' WHERE id = 'us-119-hr-1'")
+    facts = {fact["id"]: fact["value"] for fact in writers.fact_sheet(people, VOTE)["facts"]}
+    assert facts["bill_title"] == "Example Roads Act"
+    assert "bill_introduced_as" not in facts
+
+
 def test_a_bill_the_record_has_no_summary_for_gets_none_on_the_sheet(sheet):
     assert not {"bill_summary", "bill_status", "law_number"} & {fact["id"] for fact in sheet["facts"]}
 
