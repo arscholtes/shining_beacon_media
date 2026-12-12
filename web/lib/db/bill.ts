@@ -39,7 +39,9 @@ export async function billPage(id: string, q: Sql = sql): Promise<BillPage | nul
       ) t on true
       where c.bill_id = ${id}
     )
-    select b.id, b.identifier, nullif(b.session, '')::int as congress, bd.name as chamber, b.title, case when b.short_title <> b.title then b.short_title end as "introducedAs",
+    select b.id, b.identifier, nullif(b.session, '')::int as congress, bd.name as chamber, b.title,
+           case when regexp_replace(lower(b.short_title), '[^a-z0-9]', '', 'g') <> regexp_replace(lower(b.title), '[^a-z0-9]', '', 'g')
+                then b.short_title end as "introducedAs",
            b.introduced,
            case when sp.id is null then null
                 else json_build_object('id', sp.id, 'name', sp.name, 'party', st.party, 'place', st.place) end as sponsor,
