@@ -23,8 +23,7 @@ ap.add_argument("--bill", help="votes only: keep to this bill")
 args = ap.parse_args()
 
 options = {name: value for name, value in (("limit", args.limit), ("bill", args.bill)) if value is not None}
-con = db.connect(os.environ["SBM_DATABASE_URL"])
-con.read_only = True
+con = db.connect(os.environ["SBM_DATABASE_URL"], read_only=True)
 try:
     answer = cards.ask(con, args.form, args.key, **options)
 except LookupError as missing:

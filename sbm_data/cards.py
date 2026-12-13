@@ -20,7 +20,7 @@ def bill(con, bill_id):
 
     Raises LookupError for an id the record holds no bill for."""
     row = con.execute("""
-        SELECT b.identifier, coalesce(b.short_title, b.title), bd.name, b.introduced, p.id, p.name, s.step_name, b.status_text,
+        SELECT b.identifier, coalesce(b.title, b.short_title), bd.name, b.introduced, p.id, p.name, s.step_name, b.status_text,
                b.law_number, b.summary, coalesce(b.url, src.url), b.source_id,
                (SELECT count(*) FROM bill_cosponsor c WHERE c.bill_id = b.id AND c.withdrawn IS NULL)
         FROM bill b
@@ -142,7 +142,7 @@ def topic(con, topic_id):
     cards = [_card("key_date", label, _written(key_date), link, None)]
     cards += [_card(f"bill_{bill_id}", "A bill in the topic", f"{identifier}: {title}", page, stamp(source_id), ("bill", bill_id))
               for bill_id, identifier, title, page, source_id in con.execute("""
-                  SELECT b.id, b.identifier, coalesce(b.short_title, b.title), coalesce(b.url, s.url), b.source_id
+                  SELECT b.id, b.identifier, coalesce(b.title, b.short_title), coalesce(b.url, s.url), b.source_id
                   FROM topic_bill tb JOIN bill b ON b.id = tb.bill_id LEFT JOIN source s ON s.id = b.source_id
                   WHERE tb.topic_id = %s ORDER BY tb.added_at, b.id""", (topic_id,))]
     return _answer("topic", topic_id, cards, name=name)
@@ -160,9 +160,9 @@ def search(con, words, limit=MATCHES_SHOWN):
     like = "%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"
     stamp = _stamps(con)
     rows = con.execute("""
-        SELECT b.id, b.identifier, coalesce(b.short_title, b.title), coalesce(b.url, s.url), b.source_id
+        SELECT b.id, b.identifier, coalesce(b.title, b.short_title), coalesce(b.url, s.url), b.source_id
         FROM bill b LEFT JOIN source s ON s.id = b.source_id
-        WHERE regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = %(number)s OR coalesce(b.short_title, b.title) ILIKE %(like)s
+        WHERE regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = %(number)s OR b.title ILIKE %(like)s OR b.short_title ILIKE %(like)s
         ORDER BY regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = %(number)s DESC, b.session::int DESC, b.id
         LIMIT %(limit)s""", {"number": number, "like": like, "limit": limit}).fetchall()
     return _answer("search", words, [
