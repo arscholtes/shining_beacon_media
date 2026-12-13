@@ -172,6 +172,15 @@ describe("a browser the account has signed in on before", () => {
     expect(await passwordSignIn("other@example.org", GOOD, browser, tx)).not.toBeNull();
   }), 30_000);
 
+  test("leaves nothing that links two accounts signed in on it", () => inRolledBackTransaction(async (tx) => {
+    const browser = await knownTo(READER, tx);
+    const other = await sessionFor((await createAccount("other@example.org", GOOD, tx))!, tx);
+    await rememberBrowser(other!.userId, browser, tx);
+    const rows = await tx<{ token_hash: string }[]>`select token_hash from reader.known_browser`;
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((row) => row.token_hash)).size).toBe(2);
+  }), 30_000);
+
   test("stops being known a year after it last signed in", () => inRolledBackTransaction(async (tx) => {
     expect(KNOWN_BROWSER_DAYS).toBe(365);
     const browser = await knownTo(READER, tx);
@@ -182,10 +191,12 @@ describe("a browser the account has signed in on before", () => {
     expect(await passwordSignIn(READER, GOOD, browser, tx)).toBeNull();
   }), 30_000);
 
-  test("is kept as the hash of its token, never the token", () => inRolledBackTransaction(async (tx) => {
+  test("is kept as the hash of its account and its token, never the token", () => inRolledBackTransaction(async (tx) => {
     const browser = await knownTo(READER, tx);
-    const [{ held }] = await tx<{ held: string }[]>`select string_agg(b::text, ' ') as held from reader.known_browser b`;
-    expect(held).toContain(createHash("sha256").update(browser).digest("hex"));
+    const [{ held, userId }] = await tx<{ held: string; userId: string }[]>`
+      select b::text as held, b.user_id as "userId" from reader.known_browser b`;
+    expect(held).toContain(createHash("sha256").update(`${userId}:${browser}`).digest("hex"));
+    expect(held).not.toContain(createHash("sha256").update(browser).digest("hex"));
     expect(held).not.toContain(browser);
   }));
 });
