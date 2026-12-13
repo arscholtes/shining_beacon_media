@@ -99,8 +99,6 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44p
 .date-chip { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 0; background: var(--panel); color: var(--muted); text-transform: uppercase; }
 .date-chip .day { font-family: var(--font-display), Georgia, serif; font-size: 26px; line-height: 1; color: var(--text); }
 .docket .more { border-top: 1px solid var(--line); }
-.explainers { display: flex; flex-wrap: wrap; gap: 28px; }
-.explainers a { flex: 1 1 280px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 2px solid var(--line-strong); }
 .epigraph { margin: 0; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
 .epigraph blockquote { border: 0; padding: 0; margin: 14px auto; max-width: 860px; }
 .epigraph blockquote p { font-family: var(--font-serif), Georgia, serif; font-size: 21px; line-height: 1.5; color: #efe6cc; }

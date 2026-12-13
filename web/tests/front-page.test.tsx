@@ -3,7 +3,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { TopStory } from "../components/TopStory.tsx";
-import * as sample from "../lib/sample.ts";
 import { articleLabel } from "../lib/writers.ts";
 
 const article = {
@@ -45,11 +44,5 @@ describe("the top story, before any article is published", () => {
     expect(story).not.toContain("/articles/");
     expect(story).not.toContain("Lorem ipsum");
     expect(story).not.toContain("sample-tag");
-  });
-});
-
-describe("the sample copy", () => {
-  test("no longer holds a made-up top story", () => {
-    expect(sample).not.toHaveProperty("TOP_STORY");
   });
 });

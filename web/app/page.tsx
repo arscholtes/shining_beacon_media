@@ -1,20 +1,24 @@
 import { redirect } from "next/navigation";
+import { ArticleCarousel } from "../components/ArticleCarousel.tsx";
+import { Docket } from "../components/Docket.tsx";
 import { ForYou } from "../components/ForYou.tsx";
 import { BillCard, VoteCard } from "../components/EntryCard.tsx";
 import { Epigraph } from "../components/Epigraph.tsx";
-import { SampleTag } from "../components/SampleTag.tsx";
 import { Sources } from "../components/Sources.tsx";
 import { TopStory } from "../components/TopStory.tsx";
+import { WikiFeature } from "../components/WikiFeature.tsx";
 import { latestArticles } from "../lib/db/article.ts";
-import { chamberStatuses, counts, latestBills, latestVotes } from "../lib/db/home.ts";
+import { chamberStatuses, counts, latestBills, latestVotes, nextCongress } from "../lib/db/home.ts";
 import { locationOf } from "../lib/db/reader.ts";
 import { shows } from "../lib/db/record.ts";
 import { BRANCHES } from "../lib/nav.ts";
-import { DOCKET, EXPLAINERS, WIKI_FEATURE } from "../lib/sample.ts";
+import { onThisDay } from "../lib/db/wiki.ts";
 import { viewer } from "../lib/viewer.ts";
 import { easternToday } from "../lib/dates.ts";
 
 const number = (n: number) => n.toLocaleString("en-US");
+/** How many published articles the carousel under the top story holds. */
+const CAROUSEL = 9;
 
 export default async function Home() {
   const reader = await viewer();
@@ -24,36 +28,20 @@ export default async function Home() {
     return <ForYou userId={reader.userId} divisions={divisions} />;
   }
   const today = easternToday();
-  const [votes, bills, record, slate, chambers, [article]] = await Promise.all([
-    latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), latestArticles(1),
+  const [votes, bills, record, slate, chambers, [lead, ...more], next, [past]] = await Promise.all([
+    latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), latestArticles(1 + CAROUSEL), nextCongress(today),
+    onThisDay(today.slice(5), { limit: 1, newest: true, before: `${today.slice(0, 4)}-01-01` }),
   ]);
-  const read = [...votes, ...bills, ...chambers].map((row) => row.sourceId);
+  const read = [...votes, ...bills, ...chambers, ...(past ? [past] : [])].map((row) => row.sourceId);
 
   return (
     <div className="wide home">
       <section className="lead">
-        <TopStory article={article ?? null} />
-        <aside className="docket panel">
-          <div className="panel-head"><span className="eyebrow blue">The docket</span><SampleTag /></div>
-          {DOCKET.map((d) => (
-            <a key={d.month + d.day} href={d.href} className="docket-row">
-              <span className="date-chip"><span className="mono">{d.month}</span><span className="day">{d.day}</span></span>
-              <span>{d.text}</span>
-            </a>
-          ))}
-          <a href="/calendar" className="more">Full calendar</a>
-        </aside>
+        <TopStory article={lead ?? null} />
+        <Docket chambers={chambers} next={next} />
       </section>
 
-      <section className="explainers">
-        {EXPLAINERS.map((e) => (
-          <a key={e.title} href={e.href}>
-            <span className="eyebrow blue">{e.kicker} <SampleTag /></span>
-            <span className="headline">{e.title}</span>
-            <span className="dek">{e.dek}</span>
-          </a>
-        ))}
-      </section>
+      <ArticleCarousel articles={more} />
 
       <Epigraph
         cite="U.S. Constitution · Article I, Section 5"
@@ -115,12 +103,7 @@ export default async function Home() {
           <p>Enter your address once to see everyone who represents you in Congress and your statehouse. We keep your districts, never the address.</p>
           <a className="button primary" href="/start">Find my representatives</a>
         </div>
-        <a className="panel wiki" href={WIKI_FEATURE.href}>
-          <span className="eyebrow">From the Congressional Wiki <SampleTag /></span>
-          <span className="headline">{WIKI_FEATURE.title}</span>
-          <span className="dek">{WIKI_FEATURE.dek}</span>
-          <span className="tally mono"><span className="yea-text">Yea {WIKI_FEATURE.yea}</span><span className="nay-text">Nay {WIKI_FEATURE.nay}</span></span>
-        </a>
+        <WikiFeature vote={past ?? null} />
       </section>
 
       <Sources ids={read} />

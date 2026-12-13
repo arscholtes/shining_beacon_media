@@ -1,0 +1,9 @@
+/* The front page's row of published articles: three across on a computer, one and a peek of the next on a phone. */
+.carousel { display: flex; flex-direction: column; gap: 12px; }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 3); gap: 18px; overflow-x: auto;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 6px; }
+.track > * { scroll-snap-align: start; }
+.arrows { display: flex; justify-content: flex-end; gap: 8px; }
+.arrows button { min-width: 52px; padding: 12px; }
+@media (prefers-reduced-motion: no-preference) { .track { scroll-behavior: smooth; } }
+@media (max-width: 720px) { .track { grid-auto-columns: 86%; } .arrows { display: none; } }

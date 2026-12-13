@@ -32,6 +32,13 @@ export function statusLine(s: ChamberStatus, now: Date = new Date()): string {
   return s.nextConveneAt <= easternStamp(now) ? `Due back ${when}; not yet confirmed.` : `Not in session. Returns ${when}.`;
 }
 
+/** @return [string | null] the moment `statusLine` speaks of, as the source wrote it: the sitting under way, the Press Gallery's line, or the return; null when no return time is published */
+export function statusStamp(s: ChamberStatus): string | null {
+  if (s.inSession) return s.convenedAt;
+  if (s.logAt && s.logSaid) return s.logAt;
+  return s.nextConveneAt;
+}
+
 /**
  * @param date [string] the day counted to, YYYY-MM-DD
  * @param today [string] the day counted from, YYYY-MM-DD

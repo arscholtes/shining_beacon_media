@@ -14,7 +14,7 @@ const year = (date: string) => date.slice(0, 4);
  * and the roll calls taken on today's date in years past. Written entries appear once an editor has reviewed them. */
 export default async function WikiPage() {
   const today = easternToday();
-  const [all, past] = await Promise.all([congresses(today), onThisDay(today.slice(5), 8)]);
+  const [all, past] = await Promise.all([congresses(today), onThisDay(today.slice(5), { limit: 8 })]);
   const rollCalls = all.reduce((n, c) => n + c.rollCalls, 0);
 
   return (

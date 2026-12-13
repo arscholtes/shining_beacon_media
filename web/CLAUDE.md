@@ -104,8 +104,8 @@ its artboard and lists the shared components to build first.
 - All motion is off under `prefers-reduced-motion`.
 - Accessibility: real buttons and links, 44px targets, 4.5:1 contrast, a label on every input.
 - Every link opens a page. A route in the site map that is not built shows the "not built yet" page (`lib/routes.ts`).
-- Copy with no data behind it comes from `lib/sample.ts`, or a section's own `lib/sample/<section>.ts`, and is shown
-  with a SAMPLE tag. Never attach sample copy to a real person.
+- Copy with no data behind it comes from a section's own `lib/sample/<section>.ts`, and is shown with a SAMPLE tag.
+  Never attach sample copy to a real person.
 
 ## Building a section on its own branch
 
@@ -117,7 +117,7 @@ Sections are built on separate branches that must merge in any order. A section 
   `globals.css` without changing that file. Next keeps a page's plain global stylesheet loaded after navigation, so
   page-level styles go in modules (`node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`);
 - changes only its own group's lines in `SITE_MAP` (`lib/routes.ts`), from planned to built;
-- never edits a shared component, `tests/helpers/`, `lib/sample.ts`, `db/schema.sql`, `SCHEMA.md` or the docs. A change
+- never edits a shared component, `tests/helpers/`, `db/schema.sql`, `SCHEMA.md` or the docs. A change
   one of those needs is its own branch.
 
 ## Topics
@@ -133,6 +133,7 @@ An article is a writer agent's draft a named editor has published (`editorial.ar
 It has a page at `/articles/[id]`: the article under its label, what each line rests on, and the fact sheet it was
 published on with a link to the source of every fact. `ArticlesAbout` puts its card on the page of its roll call, its
 bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no page and no card. The
-newest published article leads the front page (`TopStory`); until one is published, the lead says so instead of showing
-sample copy.
+newest published article leads the front page (`TopStory`), and up to nine after it fill the carousel under it
+(`ArticleCarousel`), which moves only when a reader swipes or presses its arrows. Until one is published, the lead says so
+instead of showing sample copy, and the carousel is left out.
 
