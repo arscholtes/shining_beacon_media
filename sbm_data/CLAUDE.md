@@ -51,6 +51,16 @@ are in the root `CLAUDE.md`; these apply to this folder.
 - A key fact on an episode names one of its own sources (the database holds it to that), and a segment
   holds at most three, as many as the Desk scene shows.
 
+## lessons.py
+
+Lessons for the Explainers page and the passages they rest on (`scripts/lessons.py`). A passage is one quotation from an
+official document, stored only when its words are in the copy `fetch.py` saved. Spacing, HTML tags, script and style
+blocks, and GovInfo margin notes written plainly as `<<NOTE: …>>` in the page's HTML, as the House Manual writes them,
+are left out of the match; every other character counts. A public-law page writes its notes escaped, as
+`&lt;&lt;NOTE: …&gt;&gt;`, and a passage that runs across one is refused. The link's
+`#anchor` is dropped before downloading, so passages from one page share one copy. Nothing here comes from the article
+system, and nothing is added or published without a named editor.
+
 ## publish_kit.py
 
 An episode's YouTube upload (`episodes.py kit` and `thumbnail`): the title, the description with chapters, every source
