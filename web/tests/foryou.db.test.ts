@@ -11,10 +11,10 @@ const MINE = ["p-rep", "p-sen1", "p-sen2", "p-elect"];
 /** Three roll calls and three bills on top of the Indiana people. Only the House member for IN-5 votes on roll call 2. */
 async function seedVotes(q: typeof sql): Promise<void> {
   await seedIndiana(q);
-  await q`insert into public_record.bill (id, body_id, identifier, title, introduced, sponsor_id) values
-    ('us-119-hr-1', 'us-house', 'H.R. 1', 'A bill by my member', '2026-03-01', 'p-rep'),
-    ('us-119-hr-2', 'us-house', 'H.R. 2', 'A bill by another district', '2026-06-01', 'p-other'),
-    ('us-119-s-3', 'us-senate', 'S. 3', 'A newer bill by my senator', '2026-11-18', 'p-sen1')`;
+  await q`insert into public_record.bill (id, body_id, identifier, title, short_title, introduced, sponsor_id) values
+    ('us-119-hr-1', 'us-house', 'H.R. 1', 'A bill by my member', 'My Member Act', '2026-03-01', 'p-rep'),
+    ('us-119-hr-2', 'us-house', 'H.R. 2', 'A bill by another district', 'Another District Act', '2026-06-01', 'p-other'),
+    ('us-119-s-3', 'us-senate', 'S. 3', 'A newer bill by my senator', null, '2026-11-18', 'p-sen1')`;
   await q`insert into public_record.vote_event (id, body_id, bill_id, date, time, roll_number, question, result, yea, nay, not_voting, url) values
     ('us-119-2-h-1', 'us-house', 'us-119-hr-1', '2026-04-01', '14:05', 1, 'On Passage', 'Passed', 220, 210, 5, 'https://example.org/1'),
     ('us-119-2-h-2', 'us-house', null, '2026-11-20', '10:00', 2, 'On the Motion', 'Agreed to', 1, 0, 0, 'https://example.org/2'),
@@ -50,7 +50,7 @@ describe("how a reader's members voted", () => {
       { personId: "p-sen2", name: "Jo Junior", option: "Not Voting" }, { personId: "p-sen1", name: "Sam Senior", option: "Nay" },
     ]);
     expect(house!.positions).toEqual([{ personId: "p-rep", name: "Rita Rep", option: "Aye" }]);
-    expect(house).toMatchObject({ result: "Passed", yea: 220, nay: 210, bill: { id: "us-119-hr-1", identifier: "H.R. 1" } });
+    expect(house).toMatchObject({ result: "Passed", yea: 220, nay: 210, bill: { id: "us-119-hr-1", identifier: "H.R. 1", title: "A bill by my member" } });
   }));
 
   test("never shows a vote for a member-elect, who has cast none", () => inRolledBackTransaction(async (tx) => {

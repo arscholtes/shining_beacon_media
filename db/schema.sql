@@ -651,6 +651,25 @@ CREATE TABLE IF NOT EXISTS editorial.article (
   edited_by TEXT,                 -- the editor whose text differs from the draft
   published_by TEXT               -- the editor who published it
 );
+-- One quotation, word for word, from our saved copy of an official document, that a lesson may rest on.
+CREATE TABLE IF NOT EXISTS editorial.passage (
+  id TEXT PRIMARY KEY,            -- e.g. constitution-1-7-2
+  label TEXT NOT NULL,            -- "Constitution, Article I, Section 7, Clause 2"
+  words TEXT NOT NULL,            -- as the editor gave them; found in the copy, spacing and markup aside
+  url TEXT NOT NULL,              -- the official text, at its nearest anchor
+  fetch_id BIGINT NOT NULL REFERENCES public_record.fetch_log(id),  -- our saved copy the words were found in
+  added_by TEXT NOT NULL CHECK (added_by <> ''),
+  added_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- A lesson on the Explainers page: one of the course's lessons, drafted by a lesson writer from passages.
+CREATE TABLE IF NOT EXISTS editorial.lesson (
+  media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),  -- the lesson's id in the course; its media_item is an 'explainer'
+  place INTEGER NOT NULL UNIQUE CHECK (place > 0),  -- its place in the course, 1 first
+  writer TEXT NOT NULL,           -- the lesson writer's key, e.g. madison
+  body TEXT NOT NULL,
+  draft JSONB NOT NULL,           -- the writer's draft as stored, with the source line for each fact
+  published_by TEXT               -- the editor who published it
+);
 -- Every document an episode shows, in the order added within its segment.
 CREATE TABLE IF NOT EXISTS editorial.episode_source (
   media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,

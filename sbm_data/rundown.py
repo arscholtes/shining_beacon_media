@@ -76,8 +76,9 @@ def _vote_table(votes):
 
 
 def _question(bill, chamber, name):
+    introduced_as = f"Introduced as: {_t(bill['introduced_as'])}. " if bill["introduced_as"] else ""
     return (f"<p><strong>A draft, for you to put in your words:</strong> Should the {chamber} pass {_t(bill['identifier'])}, the {_t(name)}?</p>"
-            f"<p>Official title: {_t(bill['title'])}. Sponsor: {_t(bill['sponsor']) or 'none on record'}. "
+            f"<p>{introduced_as}Sponsor: {_t(bill['sponsor']) or 'none on record'}. "
             f"Introduced {_t(bill['introduced']) or 'on a date not on record'}. Where it stands: {_t(bill['status'])}.</p>")
 
 
@@ -116,6 +117,8 @@ def _where_they_stand(positions, flips, votes):
 def sheet(con, bill_id, show_id="yea-or-nay", state=None):
     """Returns the prep sheet's HTML for an episode of show_id about bill_id; state (e.g. "IN") sets out that delegation."""
     bills = _rows(con, """SELECT b.identifier, b.title, b.short_title, b.summary, b.introduced, b.url, b.body_id,
+                                 CASE WHEN regexp_replace(lower(b.short_title), '[^a-z0-9]', '', 'g')
+                                           <> regexp_replace(lower(b.title), '[^a-z0-9]', '', 'g') THEN b.short_title END AS introduced_as,
                                  bs.step_name AS status, p.name AS sponsor, src.name AS summary_source
                           FROM bill b LEFT JOIN bill_status bs ON bs.bill_id = b.id LEFT JOIN person p ON p.id = b.sponsor_id
                           LEFT JOIN source src ON src.id = b.source_id WHERE b.id = %s""", (bill_id,))
@@ -134,7 +137,7 @@ def sheet(con, bill_id, show_id="yea-or-nay", state=None):
     scheduled = _rows(con, "SELECT week, category FROM schedule_item WHERE bill_id = %s AND removed_at IS NULL ORDER BY week DESC",
                       (bill_id,))
     chamber = CHAMBER.get(bill["body_id"], "chamber")
-    name = bill["short_title"] or bill["title"]
+    name = bill["title"] or bill["short_title"]
     by_segment = {"The Question": _question(bill, chamber, name), "Bill Breakdown": _breakdown(bill, bill_id, actions),
                   "The Ledger": _ledger(bill), "For & Against": _for_against(actions),
                   "Where They Stand": _where_they_stand(positions, flips, votes),

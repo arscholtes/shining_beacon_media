@@ -1,32 +1,129 @@
 {
-  "note": "Lighthouse moves for the co-anchor’s browser source. The look and the timings are fixed by the canvas artboards LighthouseMoves, LighthouseOnAir and LighthouseBoards. Times are seconds from the start of the move.",
+  "note": "Lighthouse moves for the co-anchor’s browser source. The lighthouse is the United States Capitol; the light in its dome is a small sun, and at the desk that light is the co-anchor’s lens. The look and the timings are fixed by the canvas artboards LighthouseMoves, LighthouseOnAir and LighthouseBoards. Times are seconds from the start of the move. Places are px on the frame.",
+  "building": {
+    "what": "The United States Capitol on Capitol Hill, with its grounds",
+    "scale": "one unit to the foot",
+    "length_ft": 751.33,
+    "top_of_freedom_ft": 288.0,
+    "sun_height_ft": 234.75,
+    "sun_disc_ft": 11.0,
+    "heights_are_above": "the east base line",
+    "ground_covered_ft": [
+      1800,
+      2800
+    ],
+    "windows_placed": 616,
+    "windows_by_the_architects_count": 658,
+    "whole_model_planes": 822,
+    "built_for_its_camera": "Each framing carries only the planes its own camera can see. The turning model on the Lighthouse frame carries the whole building, on a round sample of the hill. A new camera angle needs a new build of the model, not a new transform on this markup."
+  },
+  "light": {
+    "in_the_dome_and_in_flight": "a small sun: a disc, thirteen rays, a glow. It has no face.",
+    "at_the_desk": "the co-anchor’s lens mark, unchanged (CoAnchorAvatar on the canvas)",
+    "sun_to_lens_in_lamp_out": {
+      "from": 3.26,
+      "to": 4.22
+    },
+    "lens_to_sun_in_lamp_home": {
+      "from": 0,
+      "to": 0.49
+    },
+    "under_reduced_motion": "no flight: the light is shown where the move ends, as the lens at the desk or the sun in the dome"
+  },
   "frames": {
     "full": {
       "w": 1920,
       "h": 1080,
+      "px_per_foot": 1.1,
+      "seen_from": "the west",
+      "turned_deg": -7,
+      "tilted_deg": -9,
+      "perspective_px": 7000,
+      "vanishing_point": [
+        600,
+        500
+      ],
+      "dome_axis_meets_the_east_base_line_at": [
+        600,
+        560
+      ],
+      "sun_at_home": [
+        600.0,
+        303.8
+      ],
+      "sun_disc_at_home_px": 12.2,
+      "top_of_freedom": [
+        600.0,
+        245.3
+      ],
+      "north_end_of_the_senate_wing": [
+        192.1,
+        477.3
+      ],
+      "south_end_of_the_house_wing": [
+        1013.8,
+        492.8
+      ],
       "lamp_rests_at": [
         1558,
         441
       ],
-      "lamp_size": 400
+      "lamp_size": 400,
+      "orbit_radius_px": 88,
+      "size_in_flight": 0.22,
+      "planes_in_the_scene": 604
     },
     "panel": {
-      "x": 1260,
-      "y": 150,
       "w": 596,
       "h": 640,
+      "px_per_foot": 0.92,
+      "seen_from": "the west",
+      "turned_deg": -7,
+      "tilted_deg": -9,
+      "perspective_px": 5000,
+      "vanishing_point": [
+        298,
+        320
+      ],
+      "dome_axis_meets_the_east_base_line_at": [
+        298,
+        470
+      ],
+      "sun_at_home": [
+        298.0,
+        256.3
+      ],
+      "sun_disc_at_home_px": 10.2,
+      "top_of_freedom": [
+        298.0,
+        207.4
+      ],
+      "north_end_of_the_senate_wing": [
+        -42.9,
+        400.2
+      ],
+      "south_end_of_the_house_wing": [
+        644.6,
+        414.9
+      ],
       "lamp_rests_at": [
         298,
         291
       ],
-      "lamp_size": 400
+      "lamp_size": 400,
+      "orbit_radius_px": 74,
+      "size_in_flight": 0.19,
+      "planes_in_the_scene": 492,
+      "x": 1260,
+      "y": 150
     }
   },
   "rules": [
     "A spoken line never waits for a move.",
     "A hold cuts any move short.",
-    "The lower third that says it is an AI is up for the whole of any move that takes the lamp out of the lantern, and for as long as the lamp is at the desk.",
-    "The lamp’s bezel and the rays behind it are gilt only while a source is on screen."
+    "The lower third that says it is an AI is up for the whole of any move that takes the light out of the dome, and for as long as the lens is at the desk.",
+    "The lens’s bezel and the rays behind it are gilt only while a source is on screen.",
+    "The sun never has a face, and it never takes a vote colour."
   ],
   "moves": [
     {
@@ -35,13 +132,13 @@
       "kind": "stinger",
       "seconds": 6.0,
       "needs": "nothing",
-      "leaves": "the lamp at home, lit",
+      "leaves": "the sun at home, lit",
       "plays_by_itself_when": null,
       "can_be_asked_for_by_name": true,
       "where": [
         "full"
       ],
-      "use": "The first seconds of a show. Stars, the aurora, then the light.",
+      "use": "The first seconds of a show. Stars, the aurora, then the light in the dome.",
       "on_air_it_lasts": "its length",
       "phases": [
         {
@@ -54,7 +151,7 @@
         },
         {
           "at": 1.8,
-          "what": "The lamp lights."
+          "what": "The sun lights in the dome."
         },
         {
           "at": 2.0,
@@ -79,36 +176,40 @@
       "name": "Out to the desk",
       "kind": "lamp",
       "seconds": 4.8,
-      "needs": "the lamp at home",
-      "leaves": "the lamp at the desk",
+      "needs": "the sun at home in the dome",
+      "leaves": "the lens at the desk",
       "plays_by_itself_when": "mode leaves off",
       "can_be_asked_for_by_name": true,
       "where": [
         "panel",
         "full"
       ],
-      "use": "Claude joins. The lamp leaves the lantern, laps the tower and lands at the desk.",
+      "use": "Claude joins. The sun leaves the dome, laps it once, and lands at the desk as Claude’s lens.",
       "on_air_it_lasts": "its length",
       "phases": [
         {
           "at": 0,
-          "what": "The lamp wakes in the lantern."
+          "what": "The sun wakes in the tholos."
         },
         {
           "at": 0.4,
-          "what": "It comes out through the glass."
+          "what": "It comes out between the columns."
         },
         {
           "at": 1.0,
-          "what": "One lap round the tower."
+          "what": "One lap round the dome."
         },
         {
           "at": 2.9,
           "what": "It flies to the desk."
         },
         {
+          "at": 3.4,
+          "what": "It settles into the lens."
+        },
+        {
           "at": 4.2,
-          "what": "It lands and listens."
+          "what": "It has landed, and listens."
         }
       ]
     },
@@ -117,32 +218,32 @@
       "name": "One lap",
       "kind": "lamp",
       "seconds": 3.4,
-      "needs": "the lamp at home",
-      "leaves": "the lamp at home",
+      "needs": "the sun at home in the dome",
+      "leaves": "the sun at home",
       "plays_by_itself_when": null,
       "can_be_asked_for_by_name": true,
       "where": [
         "panel",
         "full"
       ],
-      "use": "A beat between segments. Out, once round the tower, back in.",
+      "use": "A beat between segments. Out, once round the dome, back in.",
       "on_air_it_lasts": "its length",
       "phases": [
         {
           "at": 0,
-          "what": "The lamp wakes in the lantern."
+          "what": "The sun wakes in the tholos."
         },
         {
           "at": 0.35,
-          "what": "It comes out through the glass."
+          "what": "It comes out between the columns."
         },
         {
           "at": 0.85,
-          "what": "Once round the tower."
+          "what": "Once round the dome."
         },
         {
           "at": 2.45,
-          "what": "Back in through the glass."
+          "what": "Back in between the columns."
         },
         {
           "at": 2.95,
@@ -155,15 +256,15 @@
       "name": "Shows its source",
       "kind": "lamp",
       "seconds": 4.0,
-      "needs": "the lamp at the desk",
-      "leaves": "the lamp at the desk",
+      "needs": "the lens at the desk",
+      "leaves": "the lens at the desk",
       "plays_by_itself_when": "mode is cite",
       "can_be_asked_for_by_name": true,
       "where": [
         "panel",
         "full"
       ],
-      "use": "A figure is on screen. Thirteen gilt rays open behind the lamp for as long as the source is up.",
+      "use": "A figure is on screen. Thirteen gilt rays open behind the lens for as long as the source is up.",
       "on_air_it_lasts": "as long as the source is on screen",
       "phases": [
         {
@@ -172,7 +273,7 @@
         },
         {
           "at": 0.2,
-          "what": "Thirteen gilt rays open behind the lamp."
+          "what": "Thirteen gilt rays open behind the lens."
         },
         {
           "at": 3.6,
@@ -207,28 +308,28 @@
       "name": "Home",
       "kind": "lamp",
       "seconds": 3.8,
-      "needs": "the lamp at the desk",
-      "leaves": "the lamp at home",
+      "needs": "the lens at the desk",
+      "leaves": "the sun at home",
       "plays_by_itself_when": "mode returns to off",
       "can_be_asked_for_by_name": true,
       "where": [
         "panel",
         "full"
       ],
-      "use": "Claude is done. The lamp flies back behind the tower and into the lantern.",
+      "use": "Claude is done. The lens becomes the sun again and flies back behind the dome and into the tholos.",
       "on_air_it_lasts": "its length",
       "phases": [
         {
           "at": 0,
-          "what": "It leaves the desk."
+          "what": "The lens becomes the sun and leaves the desk."
         },
         {
           "at": 1.25,
-          "what": "Round the back of the tower."
+          "what": "Round the back of the dome."
         },
         {
           "at": 2.75,
-          "what": "In through the glass."
+          "what": "In between the columns."
         },
         {
           "at": 3.25,
@@ -253,7 +354,7 @@
       "phases": [
         {
           "at": 0,
-          "what": "The beam sweeps out from the lantern."
+          "what": "The beam sweeps out from the dome."
         },
         {
           "at": 1.3,
