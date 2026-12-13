@@ -1,6 +1,6 @@
 # Brand and system
 
-_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-brand) canvas, snapshot `1796912757-c82f`, 16 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
+_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-brand) canvas, snapshot `1796937169-4f74`, 16 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
 
 ## Brand, live states, system, components
 

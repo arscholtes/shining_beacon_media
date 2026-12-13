@@ -20,7 +20,7 @@ build spec (`CoAnchorEngine`). The canvas's own build spec is copied here unchan
 | The run | Says it's an AI first, checks each cue, voices only what passes, logs every cue | Built |
 | The brain | A stand-in (`ScriptedBrain`) reads cues written ahead of time, so a run costs nothing | Stand-in only; no model is connected |
 | The voice | One voice is chosen (below); the dry run's voice says nothing | Not built |
-| The avatar on air | Driven by cues over a local socket, in six states | Not built. On air today the co-anchor is the lighthouse lamp, played by OBS scene changes |
+| The avatar on air | Driven by cues over a local socket, in six states | Not built. On air the co-anchor is the lighthouse's light, played by OBS scene changes |
 | Hearing the host | Speech to text on the host's microphone, so it can answer and stop when the host talks | Not built |
 | The hold | The desk's hold button cuts the voice within half a second | Not built in becs. The lighthouse's Shutters move is the on-screen side |
 | Looking things up in the record | Fact cards from Shining Beacon's store, each with its source link | Not built. Shining Beacon's fact sheet does this for one roll call |
@@ -96,13 +96,15 @@ The dry run refuses both and exits non-zero. Which one gives way, the rundown or
 
 [![The lighthouse on air, inside the co-anchor's panel](images/website/LighthouseOnAir.png)](images/website/LighthouseOnAir.png)
 
-On screen the co-anchor is a light, never a face. On the shows it's the **lighthouse lamp**: it leaves the lantern
-when the co-anchor joins (Out to the desk), opens gilt rays while a source is on screen (Shows its source), shuts off
-at once when the host cuts in (Shutters), and flies home when it's done (Home). While the lamp is out of the lantern or
-at the desk, the lower third reads **CO-ANCHOR · AI · MADE BY ANTHROPIC**. Those scenes are built in Shining Beacon's
-website and OBS collection; see [the broadcast system](Broadcast-System.md#the-lighthouse).
+On screen the co-anchor is a light, never a face. In the design it's **the sun in the Capitol's dome**: it leaves
+the dome and lands at the desk as the co-anchor's lens when the co-anchor joins (Out to the desk), opens gilt rays
+behind the lens while a source is on screen (Shows its source), shuts off at once when the host cuts in (Shutters), and
+flies home into the dome when it's done (Home). While the light is out of the dome or at the desk, the lower third reads
+**CO-ANCHOR · AI · MADE BY ANTHROPIC**. Those scenes are built in Shining Beacon's website and OBS collection, though
+the built pages still draw an older lighthouse, a tower and its lamp; see
+[the broadcast system](Broadcast-System.md#the-lighthouse).
 
-Today an operator switches those scenes by hand. Nothing yet connects a cue from becs to the lamp.
+Today an operator switches those scenes by hand. Nothing yet connects a cue from becs to the light.
 
 In the control room's design, the co-host is a fifth lane, `voice`, beside air graphics, the host's script, the website
 and alerts, taking events from the same inbox. The control room isn't built yet. See [Control room](Design-control.md).
