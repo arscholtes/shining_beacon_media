@@ -104,6 +104,16 @@ def test_a_bill_still_called_what_it_was_introduced_as_has_no_second_name(record
     assert "pass H.R. 1, the Example Roads Act?" in question and "Introduced as" not in question
 
 
+def test_a_bill_whose_two_titles_differ_only_in_punctuation_or_capitals_has_no_second_name(record):
+    record.execute("UPDATE bill SET title = %s, short_title = %s WHERE id = 'us-119-hr-1'",
+                   ("Example Veterans' Roads-Rail Act", "Example veterans’ Roads–Rail Act."))
+    record.commit()
+    page = sheet(record)
+    question = page[page.index("The Question"):page.index("Bill Breakdown")]
+
+    assert "pass H.R. 1, the Example Veterans" in question and "Introduced as" not in question
+
+
 def test_what_the_store_does_not_hold_is_a_blank_naming_the_document_it_needs(record):
     page = sheet(record)
     ledger = page[page.index("The Ledger"):page.index("For &amp; Against")]
