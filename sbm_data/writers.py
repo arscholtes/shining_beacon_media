@@ -47,7 +47,8 @@ def fact_sheet(con, vote_id):
     row = con.execute("""
         SELECT ve.question, ve.motion, ve.result, ve.yea, ve.nay, ve.present, ve.not_voting, ve.date, ve.threshold, ve.vote_type,
                ve.roll_number, bd.name, b.identifier, coalesce(b.title, b.short_title),
-               CASE WHEN b.short_title <> b.title THEN b.short_title END, coalesce(ve.url, s.url), b.summary, b.status_text, b.law_number, b.url
+               CASE WHEN regexp_replace(lower(b.short_title), '[^a-z0-9]', '', 'g') <> regexp_replace(lower(b.title), '[^a-z0-9]', '', 'g')
+                    THEN b.short_title END, coalesce(ve.url, s.url), b.summary, b.status_text, b.law_number, b.url
         FROM vote_event ve
         LEFT JOIN body bd ON bd.id = ve.body_id
         LEFT JOIN bill b ON b.id = ve.bill_id

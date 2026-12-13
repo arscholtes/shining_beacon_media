@@ -1,6 +1,6 @@
 # Streamathon posts
 
-_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-streamathon) canvas, snapshot `1796912757-c82f`, 7 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
+_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-streamathon) canvas, snapshot `1796937169-4f74`, 7 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
 
 > Text in [brackets] is a placeholder: date, times, section names, links and counts get filled in once the plan is approved. Countdown and Section done have a Tweaks control for the number. The six bars are the six sections; they fill as sections finish. All wording is a draft to be rewritten.
 

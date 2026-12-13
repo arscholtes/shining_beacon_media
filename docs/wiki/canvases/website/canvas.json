@@ -3141,8 +3141,8 @@
    "x": 0,
    "y": 11710,
    "w": 1920,
-   "h": 4244,
-   "title": "Lighthouse: the tower, the lantern and the lamp",
+   "h": 6578,
+   "title": "Lighthouse: the Capitol on its hill, with the sun in its dome",
    "page": "bx"
   },
   "LighthouseMoves.dc.html": {
@@ -3169,6 +3169,14 @@
    "w": 1920,
    "h": 2308,
    "title": "Lighthouse: the seven moves as storyboards, with timings and cue names",
+   "page": "bx"
+  },
+  "LighthouseWindows.dc.html": {
+   "x": 8000,
+   "y": 11710,
+   "w": 1920,
+   "h": 3326,
+   "title": "Lighthouse: every window of the Capitol, drawn on its two fronts and counted",
    "page": "bx"
   }
  },
@@ -3531,7 +3539,8 @@
   "Lighthouse.dc.html",
   "LighthouseMoves.dc.html",
   "LighthouseOnAir.dc.html",
-  "LighthouseBoards.dc.html"
+  "LighthouseBoards.dc.html",
+  "LighthouseWindows.dc.html"
  ],
  "notes": {
   "shows-r1": {
@@ -4312,9 +4321,9 @@
   "bx-n0": {
    "x": 0,
    "y": 11410,
-   "text": "The lighthouse: the tower, its show moves, on air, and the storyboards",
+   "text": "The lighthouse: the Capitol on its hill, its show moves, on air, the storyboards, and every window",
    "kind": "title1",
-   "maxW": 7920,
+   "maxW": 9920,
    "page": "bx"
   }
  },

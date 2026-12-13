@@ -1,6 +1,6 @@
 # Website: Your account and alerts
 
-_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-web-you) canvas, snapshot `1796912757-c82f`, 8 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
+_From the [Shining Beacon Media — Website](https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau#page-web-you) canvas, snapshot `1796937169-4f74`, 8 boards. Written by `scripts/design_wiki.py`; see [all designs](Designs.md)._
 
 ## For you, settings, alert emails, texts and push
 
