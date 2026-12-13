@@ -83,13 +83,13 @@ async function stop(email: string): Promise<void> {
   expect(row!.failed).toBe(STOP_AFTER_WRONG);
 }
 
-/** @return how many accounts know this browser by its cookie */
+/** @return how many accounts know this browser by its cookie, each storing the hash of its own id with the cookie */
 async function accountsKnowing(): Promise<number> {
   const token = jar.get(BROWSER_COOKIE)?.value;
   expect(token).toBeTruthy();
   const [{ held }] = await sql<{ held: number }[]>`
     select count(*)::int as held from reader.known_browser
-    where token_hash = encode(sha256(convert_to(${token!}, 'UTF8')), 'hex') and expires_at > now()`;
+    where token_hash = encode(sha256(convert_to(user_id::text || ':' || ${token!}::text, 'UTF8')), 'hex') and expires_at > now()`;
   return held;
 }
 
