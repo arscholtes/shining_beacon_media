@@ -46,8 +46,8 @@ def fact_sheet(con, vote_id):
     Raises LookupError for an id the record holds no roll call for."""
     row = con.execute("""
         SELECT ve.question, ve.motion, ve.result, ve.yea, ve.nay, ve.present, ve.not_voting, ve.date, ve.threshold, ve.vote_type,
-               ve.roll_number, bd.name, b.identifier, coalesce(b.short_title, b.title), coalesce(ve.url, s.url),
-               b.summary, b.status_text, b.law_number, b.url
+               ve.roll_number, bd.name, b.identifier, coalesce(b.title, b.short_title),
+               CASE WHEN b.short_title <> b.title THEN b.short_title END, coalesce(ve.url, s.url), b.summary, b.status_text, b.law_number, b.url
         FROM vote_event ve
         LEFT JOIN body bd ON bd.id = ve.body_id
         LEFT JOIN bill b ON b.id = ve.bill_id
@@ -56,7 +56,7 @@ def fact_sheet(con, vote_id):
     if row is None:
         raise LookupError(f"no roll call {vote_id!r} in the record")
     (question, motion, result, yea, nay, present, not_voting, date, threshold, vote_type, roll_number, chamber, bill, bill_title,
-     source, summary, status, law_number, bill_page) = row
+     introduced_as, source, summary, status, law_number, bill_page) = row
     labelled = [
         ("question", "The question, in the source's words", question), ("motion", "The motion, in the source's words", motion),
         ("result", "The result, in the source's word", result), ("yea", "Yeas", yea), ("nay", "Nays", nay),
@@ -66,6 +66,7 @@ def fact_sheet(con, vote_id):
         ("chamber", "The chamber", chamber), ("roll_number", "The chamber's roll call number", roll_number),
         ("vote_type", "The kind of vote, in the source's words", vote_type), ("threshold", "What was needed", threshold),
         ("bill", "The bill", bill), ("bill_title", "The bill's title", bill_title),
+        ("bill_introduced_as", "The name the bill was introduced under, before its title changed", introduced_as),
     ]
     from_the_bill = [
         ("bill_summary", "What the bill does, in the latest official summary on its record", _plain(summary) if summary else None),

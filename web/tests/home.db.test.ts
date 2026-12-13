@@ -12,11 +12,11 @@ async function seedRecord(q: typeof sql): Promise<void> {
   await q`insert into public_record.source (id, name, url) values
     ('test-votes', 'Test roll calls', 'https://example.org/votes'), ('test-bills', 'Test bills', 'https://example.org/bills'),
     ('test-floor', 'Test floor', 'https://example.org/floor'), ('test-unused', 'Never read', null)`;
-  await q`insert into public_record.bill (id, body_id, identifier, title, introduced, sponsor_id, law_number, source_id) values
-    ('us-119-hr-1', 'us-house', 'H.R. 1', 'First bill', '2026-01-05', 'p-rep', null, 'test-bills'),
-    ('us-119-hr-2', 'us-house', 'H.R. 2', 'Second bill', '2026-03-01', 'p-other', null, 'test-bills'),
-    ('us-119-s-3', 'us-senate', 'S. 3', 'Third bill', '2026-11-18', 'p-sen1', null, 'test-bills'),
-    ('us-119-s-4', 'us-senate', 'S. 4', 'A law', '2025-02-02', 'p-sen2', '119-40', 'test-bills')`;
+  await q`insert into public_record.bill (id, body_id, identifier, title, short_title, introduced, sponsor_id, law_number, source_id) values
+    ('us-119-hr-1', 'us-house', 'H.R. 1', 'First bill', null, '2026-01-05', 'p-rep', null, 'test-bills'),
+    ('us-119-hr-2', 'us-house', 'H.R. 2', 'Second bill', null, '2026-03-01', 'p-other', null, 'test-bills'),
+    ('us-119-s-3', 'us-senate', 'S. 3', 'Third bill', null, '2026-11-18', 'p-sen1', null, 'test-bills'),
+    ('us-119-s-4', 'us-senate', 'S. 4', 'A law', 'Law as Introduced Act', '2025-02-02', 'p-sen2', '119-40', 'test-bills')`;
   await q`insert into public_record.bill_action (bill_id, date, description, action_code, source_system) values
     ('us-119-s-4', '2026-11-19', 'Became Public Law No: 119-40.', '36000', 'Library of Congress'),
     ('us-119-hr-2', '2026-04-01', 'Passed House', '8000', 'Library of Congress')`;

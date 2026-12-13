@@ -78,13 +78,13 @@ export async function trackedBills({ congress, search, limit }: { congress: numb
   // The page of bills is chosen first and each one's step looked up after: joined whole, the view's grouping runs over every bill.
   return q<TrackedBill[]>`
     with page as materialized (
-      select b.id, b.identifier, coalesce(b.short_title, b.title) as title, b.status_text, last.date as last_action
+      select b.id, b.identifier, coalesce(b.title, b.short_title) as title, b.status_text, last.date as last_action
       from public_record.bill b
       left join lateral (select max(a.date) as date from public_record.bill_action a where a.bill_id = b.id) last on true
       where b.session = ${String(congress)}
         and (${words}::text is null
              or regexp_replace(lower(b.identifier), '[^a-z0-9]', '', 'g') = regexp_replace(lower(${words}::text), '[^a-z0-9]', '', 'g')
-             or coalesce(b.short_title, b.title) ilike ${like}::text)
+             or b.title ilike ${like}::text or b.short_title ilike ${like}::text)
       order by last.date desc nulls last, b.id
       limit ${limit}
     )

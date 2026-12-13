@@ -34,7 +34,7 @@ export async function votePage(id: string, q: Sql = sql): Promise<VotePage | nul
            v.vote_type as "voteType", v.threshold, v.result, v.yea, v.nay, v.present, v.not_voting as "notVoting",
            v.stated_totals as "statedTotals", v.source_note as "sourceNote",
            case when b.id is null then null
-                else json_build_object('id', b.id, 'identifier', b.identifier, 'title', coalesce(b.short_title, b.title)) end as bill,
+                else json_build_object('id', b.id, 'identifier', b.identifier, 'title', coalesce(b.title, b.short_title)) end as bill,
            v.url, v.source_id as "sourceId"
     from public_record.vote_event v
     left join public_record.body bd on bd.id = v.body_id

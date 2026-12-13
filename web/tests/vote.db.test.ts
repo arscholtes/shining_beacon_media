@@ -16,7 +16,7 @@ async function seedVotes(q: typeof sql): Promise<void> {
     ('p-dem2', 'us-house', 'Representative', ${IN + "/cd:5"}, '5', 'Democrat', '2025-01-03', '2027-01-03')`;
   await q`insert into public_record.source (id, name, url) values ('test-votes', 'Test roll calls', 'https://example.org/votes')`;
   await q`insert into public_record.bill (id, body_id, session, identifier, title, short_title) values
-    ('us-119-hr-5', 'us-house', '119', 'H.R. 5', 'To do a thing.', 'Thing Act')`;
+    ('us-119-hr-5', 'us-house', '119', 'H.R. 5', 'Thing Appropriations Act, 2027', 'Thing Act')`;
   await q`insert into public_record.vote_event (id, body_id, congress, session, bill_id, date, time, roll_number, question, motion, vote_type,
                                                 result, yea, nay, present, not_voting, stated_totals, source_note, url, source_id) values
     ('us-119-1-h-10', 'us-house', 119, 1, 'us-119-hr-5', '2025-03-01', '14:05', 10, 'On Passage', 'Thing Act', 'RECORDED VOTE',
@@ -40,7 +40,7 @@ describe("a roll call", () => {
       id: "us-119-1-h-10", chamber: "U.S. House", congress: 119, session: 1, rollNumber: 10, date: "2025-03-01", time: "14:05",
       question: "On Passage", motion: "Thing Act", voteType: "RECORDED VOTE", threshold: null, result: "Passed",
       yea: 2, nay: 1, present: 0, notVoting: 1, statedTotals: null, sourceNote: null,
-      bill: { id: "us-119-hr-5", identifier: "H.R. 5", title: "Thing Act" }, url: "https://example.org/votes/10", sourceId: "test-votes",
+      bill: { id: "us-119-hr-5", identifier: "H.R. 5", title: "Thing Appropriations Act, 2027" }, url: "https://example.org/votes/10", sourceId: "test-votes",
     });
   }));
 

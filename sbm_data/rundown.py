@@ -76,8 +76,9 @@ def _vote_table(votes):
 
 
 def _question(bill, chamber, name):
+    introduced_as = f"Introduced as: {_t(bill['short_title'])}. " if bill["short_title"] not in (None, bill["title"]) else ""
     return (f"<p><strong>A draft, for you to put in your words:</strong> Should the {chamber} pass {_t(bill['identifier'])}, the {_t(name)}?</p>"
-            f"<p>Official title: {_t(bill['title'])}. Sponsor: {_t(bill['sponsor']) or 'none on record'}. "
+            f"<p>{introduced_as}Sponsor: {_t(bill['sponsor']) or 'none on record'}. "
             f"Introduced {_t(bill['introduced']) or 'on a date not on record'}. Where it stands: {_t(bill['status'])}.</p>")
 
 
@@ -134,7 +135,7 @@ def sheet(con, bill_id, show_id="yea-or-nay", state=None):
     scheduled = _rows(con, "SELECT week, category FROM schedule_item WHERE bill_id = %s AND removed_at IS NULL ORDER BY week DESC",
                       (bill_id,))
     chamber = CHAMBER.get(bill["body_id"], "chamber")
-    name = bill["short_title"] or bill["title"]
+    name = bill["title"] or bill["short_title"]
     by_segment = {"The Question": _question(bill, chamber, name), "Bill Breakdown": _breakdown(bill, bill_id, actions),
                   "The Ledger": _ledger(bill), "For & Against": _for_against(actions),
                   "Where They Stand": _where_they_stand(positions, flips, votes),

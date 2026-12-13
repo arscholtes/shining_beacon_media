@@ -94,7 +94,7 @@ export async function onThisDay(monthDay: string, { limit, newest = false, befor
                                 q: Sql = sql): Promise<OnThisDayRollCall[]> {
   return q<OnThisDayRollCall[]>`
     select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result,
-           v.yea, v.nay, bl.identifier as bill, coalesce(bl.short_title, bl.title) as "billTitle", v.source_id as "sourceId"
+           v.yea, v.nay, bl.identifier as bill, coalesce(bl.title, bl.short_title) as "billTitle", v.source_id as "sourceId"
     from public_record.vote_event v join public_record.body b on b.id = v.body_id
     left join public_record.bill bl on bl.id = v.bill_id
     where substring(v.date from 6 for 5) = ${monthDay} ${before ? q`and v.date < ${before}` : q``}
