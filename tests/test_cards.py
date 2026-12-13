@@ -3,6 +3,7 @@
 A card is one fact from the public record with the link to its source and when the store last had an answer from that
 source. becs, the co-host, asks these questions through the command and never opens the database. An answer has the
 writers' fact sheet's shape, so the writers' checker reads it as it reads a sheet."""
+import hashlib
 import json
 import os
 import re
@@ -60,13 +61,24 @@ def voter(con):
 def test_a_bills_cards_give_its_number_title_sponsor_and_where_it_stands(record):
     found = facts(ask(record, "bill", "us-119-hr-1"))
     identifier, title, page, step = record.execute("""
-        SELECT b.identifier, coalesce(b.short_title, b.title), b.url, s.step_name
+        SELECT b.identifier, coalesce(b.title, b.short_title), b.url, s.step_name
         FROM bill b JOIN bill_status s ON s.bill_id = b.id WHERE b.id = 'us-119-hr-1'""").fetchone()
     person, name = sponsor(record, "us-119-hr-1")
     assert ask(record, "bill", "us-119-hr-1")["story"] == {"kind": "bill", "id": "us-119-hr-1"}
     assert (found["bill"]["value"], found["title"]["value"], found["sponsor"]["value"], found["step"]["value"]) == (identifier, title, name, step)
     assert found["sponsor"]["ref"] == {"form": "member", "key": person}
     assert {found[key]["source"] for key in ("bill", "title", "sponsor", "step")} == {page}
+
+
+def test_a_bill_introduced_under_another_name_is_named_by_its_current_title_on_its_card_and_in_a_topic(record):
+    from sbm_data import editorial
+
+    record.execute("UPDATE bill SET title = 'The Current Title Act', short_title = 'The Introduced Name Act' WHERE id = 'us-119-hr-1'")
+    editorial.open_topic(record, "budget", "The War Over Budget", "A. Made-up Editor")
+    editorial.add_topic_bill(record, "budget", "us-119-hr-1", "A. Made-up Editor")
+    identifier = record.execute("SELECT identifier FROM bill WHERE id = 'us-119-hr-1'").fetchone()[0]
+    assert facts(ask(record, "bill", "us-119-hr-1"))["title"]["value"] == "The Current Title Act"
+    assert facts(ask(record, "topic", "budget"))["bill_us-119-hr-1"]["value"] == f"{identifier}: The Current Title Act"
 
 
 def test_a_bill_with_a_summary_has_a_card_saying_what_it_does_without_markup(record):
@@ -165,6 +177,14 @@ def test_a_search_finds_bills_by_number_or_by_words_in_the_title(record):
     assert {"form": "bill", "key": "us-119-hr-1"} in [fact["ref"] for fact in by_words]
 
 
+def test_a_search_finds_a_bill_by_either_of_its_names_and_shows_its_current_title(record):
+    record.execute("UPDATE bill SET title = 'The Current Title Act', short_title = 'The Introduced Name Act' WHERE id = 'us-119-hr-1'")
+    identifier = record.execute("SELECT identifier FROM bill WHERE id = 'us-119-hr-1'").fetchone()[0]
+    for words in ("current title", "introduced name"):
+        found = {fact["ref"]["key"]: fact["value"] for fact in ask(record, "search", words)["facts"]}
+        assert found.get("us-119-hr-1") == f"{identifier}: The Current Title Act", words
+
+
 def test_a_search_that_matches_nothing_returns_no_cards(record):
     answer = ask(record, "search", "nothing in the record is called this")
     assert answer["facts"] == [] and answer["story"] == {"kind": "search", "id": "nothing in the record is called this"}
@@ -213,8 +233,7 @@ def reader(record, database_url):
     from sbm_data import db
 
     record.commit()
-    con = db.connect(database_url)
-    con.read_only = True
+    con = db.connect(database_url, read_only=True)
     yield con
     con.close()
 
@@ -243,3 +262,14 @@ def test_the_command_prints_the_cards_as_json_and_names_an_id_it_does_not_hold(r
     assert found.returncode == 0 and json.loads(found.stdout)["story"] == {"kind": "bill", "id": "us-119-hr-1"}
     assert missing.returncode == 1 and "us-119-hr-99999" in missing.stderr and missing.stdout == ""
     assert few.returncode == 0 and len(json.loads(few.stdout)["facts"]) == 1
+
+
+def test_the_command_changes_nothing_when_the_stores_schema_is_not_this_checkouts(record, database_url):
+    checkout = hashlib.sha256((ROOT / "db" / "schema.sql").read_text().encode()).hexdigest()
+    record.execute("UPDATE schema_applied SET sha256 = 'an-older-schema'")
+    record.commit()
+    run = subprocess.run([sys.executable, "scripts/cards.py", "bill", "us-119-hr-1"], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, "SBM_DATABASE_URL": database_url})
+    assert run.returncode != 0 and run.stdout == ""
+    assert "an-older-schema" in run.stderr and checkout in run.stderr
+    assert record.execute("SELECT sha256 FROM schema_applied").fetchone() == ("an-older-schema",)
