@@ -25,6 +25,8 @@ export const KNOWN_BROWSER_DAYS = 365;
 
 // The reader holds the token and the database holds only its hash, so a copy of these tables signs nobody in.
 const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
+// A known browser's token is hashed with the account, so accounts that share a browser store values that look unrelated.
+const browserHash = (userId: string, token: string) => hashOf(`${userId}:${token}`);
 const newToken = () => randomBytes(32).toString("base64url");
 
 /**
@@ -76,10 +78,11 @@ export async function passwordSignIn(email: string, password: string, browser: s
   const address = email.trim().toLowerCase();
   // A try is counted before the password is checked, in one statement, so tries sent at the same moment cannot each be
   // let through by a count none of them has raised yet.
-  const [known] = browser ? await q<Candidate[]>`
+  const [account] = browser ? await q<{ id: string }[]>`select id from reader.app_user where email = ${address}` : [];
+  const [known] = browser && account ? await q<Candidate[]>`
     update reader.known_browser b set failed_sign_ins = b.failed_sign_ins + 1
     from reader.app_user u
-    where b.user_id = u.id and b.token_hash = ${hashOf(browser)} and b.expires_at > now()
+    where b.user_id = u.id and b.token_hash = ${browserHash(account.id, browser)} and b.expires_at > now()
       and b.failed_sign_ins < ${KNOWN_BROWSER_WRONG} and u.email = ${address} and u.password_hash is not null
     returning u.id, u.password_hash as hash` : [];
   const [user] = known ? [known] : await q<Candidate[]>`
@@ -91,7 +94,7 @@ export async function passwordSignIn(email: string, password: string, browser: s
       and (sign_in_paused_until is null or sign_in_paused_until < now())
     returning id, password_hash as hash`;
   if (!user || !(await passwordMatches(password, user.hash))) return null;
-  if (known) await q`update reader.known_browser set failed_sign_ins = 0 where token_hash = ${hashOf(browser!)} and user_id = ${user.id}`;
+  if (known) await q`update reader.known_browser set failed_sign_ins = 0 where token_hash = ${browserHash(user.id, browser!)} and user_id = ${user.id}`;
   return startSession(user.id, q);
 }
 
@@ -103,7 +106,7 @@ export async function passwordSignIn(email: string, password: string, browser: s
 export async function rememberBrowser(userId: string, token: string | undefined, q: Sql = sql): Promise<string> {
   const kept = token ?? newToken();
   await q`insert into reader.known_browser (token_hash, user_id, expires_at)
-          values (${hashOf(kept)}, ${userId}, now() + make_interval(days => ${KNOWN_BROWSER_DAYS}))
+          values (${browserHash(userId, kept)}, ${userId}, now() + make_interval(days => ${KNOWN_BROWSER_DAYS}))
           on conflict (token_hash, user_id) do update set failed_sign_ins = 0, expires_at = excluded.expires_at`;
   return kept;
 }
