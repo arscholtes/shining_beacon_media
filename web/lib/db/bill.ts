@@ -7,7 +7,7 @@ type Sql = typeof sql;
 
 export type BillPage = {
   id: string; identifier: string; congress: number | null; chamber: string | null;
-  title: string | null; shortTitle: string | null; introduced: string | null;
+  title: string | null; introducedAs: string | null; introduced: string | null;
   sponsor: { id: string; name: string; party: string | null; place: string | null } | null;
   /** cosponsors who have not withdrawn, and how many have */
   cosponsors: number; withdrawn: number;
@@ -39,7 +39,9 @@ export async function billPage(id: string, q: Sql = sql): Promise<BillPage | nul
       ) t on true
       where c.bill_id = ${id}
     )
-    select b.id, b.identifier, nullif(b.session, '')::int as congress, bd.name as chamber, b.title, b.short_title as "shortTitle",
+    select b.id, b.identifier, nullif(b.session, '')::int as congress, bd.name as chamber, b.title,
+           case when regexp_replace(lower(b.short_title), '[^a-z0-9]', '', 'g') <> regexp_replace(lower(b.title), '[^a-z0-9]', '', 'g')
+                then b.short_title end as "introducedAs",
            b.introduced,
            case when sp.id is null then null
                 else json_build_object('id', sp.id, 'name', sp.name, 'party', st.party, 'place', st.place) end as sponsor,

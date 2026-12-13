@@ -94,7 +94,7 @@ describe("the bill tracker", () => {
   test("is the current Congress's bills, most recently acted on first, with the step the view decides", () => inRolledBackTransaction(async (tx) => {
     await seedFloor(tx);
     expect(await trackedBills({ congress: 119, search: null, limit: 20 }, tx)).toEqual([
-      { id: "us-119-hr-1", identifier: "H.R. 1", title: "First Act", step: 2, stepName: "Passed one chamber", statusText: "Passed House", lastAction: "2026-11-18" },
+      { id: "us-119-hr-1", identifier: "H.R. 1", title: "First bill", step: 2, stepName: "Passed one chamber", statusText: "Passed House", lastAction: "2026-11-18" },
       { id: "us-119-hr-2", identifier: "H.R. 2", title: "Second bill", step: 1, stepName: "Introduced", statusText: "Referred to committee", lastAction: "2026-11-10" },
     ]);
   }));
@@ -103,6 +103,12 @@ describe("the bill tracker", () => {
     await seedFloor(tx);
     expect((await trackedBills({ congress: 119, search: "hr 2", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-2"]);
     expect((await trackedBills({ congress: 119, search: "first", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-1"]);
+  }));
+
+  test("finds a bill by its current title and by the name it was introduced under", () => inRolledBackTransaction(async (tx) => {
+    await seedFloor(tx);
+    expect((await trackedBills({ congress: 119, search: "first bill", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-1"]);
+    expect((await trackedBills({ congress: 119, search: "first act", limit: 20 }, tx)).map((b) => b.id)).toEqual(["us-119-hr-1"]);
   }));
 
   test("reads only the first 100 characters of what was typed", () => inRolledBackTransaction(async (tx) => {
