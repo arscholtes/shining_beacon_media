@@ -661,6 +661,15 @@ CREATE TABLE IF NOT EXISTS editorial.passage (
   added_by TEXT NOT NULL CHECK (added_by <> ''),
   added_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- A lesson on the Explainers page: one of the course's lessons, drafted by a lesson writer from passages.
+CREATE TABLE IF NOT EXISTS editorial.lesson (
+  media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),  -- the lesson's id in the course; its media_item is an 'explainer'
+  place INTEGER NOT NULL UNIQUE CHECK (place > 0),  -- its place in the course, 1 first
+  writer TEXT NOT NULL,           -- the lesson writer's key, e.g. madison
+  body TEXT NOT NULL,
+  draft JSONB NOT NULL,           -- the writer's draft as stored, with the source line for each fact
+  published_by TEXT               -- the editor who published it
+);
 -- Every document an episode shows, in the order added within its segment.
 CREATE TABLE IF NOT EXISTS editorial.episode_source (
   media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,
