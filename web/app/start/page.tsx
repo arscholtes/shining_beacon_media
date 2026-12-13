@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
-import { AddPasskey } from "../../components/AddPasskey.tsx";
 import { SelectAll } from "../../components/SelectAll.tsx";
 import { ALERT_KINDS } from "../../lib/alerts.ts";
-import { passkeysOf } from "../../lib/db/passkeys.ts";
 import { alertsOf, followsOf, locationOf } from "../../lib/db/reader.ts";
 import { peopleFor, shows, type Legislator } from "../../lib/db/record.ts";
 import { requireViewer } from "../../lib/viewer.ts";
@@ -34,16 +32,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const step = location.length ? Math.min(Math.max(Number(asked) || 1, 1), 4) : 1;
   if (String(step) !== asked) redirect(`/start?step=${step}`);
 
-  const hasPasskey = (await passkeysOf(userId)).length > 0;
-
   return (
     <>
-      {!hasPasskey && (
-        <div className="notice">
-          <p><strong>Next time, use your fingerprint.</strong> Add a passkey and this device's fingerprint, face or PIN signs you in. It never leaves the device.</p>
-          <AddPasskey />
-        </div>
-      )}
       <span className="eyebrow">Get started · {step} of 4 · {STEPS[step - 1]}</span>
       {step === 1 && (
         <>

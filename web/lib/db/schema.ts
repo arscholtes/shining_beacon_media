@@ -25,6 +25,13 @@ export const session = reader.table("session", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+export const knownBrowser = reader.table("known_browser", {
+  tokenHash: text("token_hash").notNull(),
+  userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
+  failedSignIns: integer("failed_sign_ins").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [primaryKey({ columns: [t.tokenHash, t.userId] })]);
+
 export const userLocation = reader.table("user_location", {
   userId: uuid("user_id").notNull().references(() => appUser.id, { onDelete: "cascade" }),
   divisionId: text("division_id").notNull(),

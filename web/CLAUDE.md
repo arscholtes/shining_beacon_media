@@ -50,13 +50,22 @@ The admin reads `public_record` and `editorial` and writes nothing.
 
 ## Accounts
 
-A reader makes an account at `/sign-up` with an email and a password and signs in with them; the first-run page then
-offers a passkey. The rules for a password are in `lib/password.ts` (15 to 256 characters, a blocklist compared against
+A reader makes an account at `/sign-up` with an email and a password and signs in with them. After any sign-in or
+sign-up that used no passkey, the layout draws a window offering one (`PasskeyOffer`) for the signed-in address. It opens
+only where the browser reports a built-in authenticator that checks who is holding the device (a fingerprint, face or
+device PIN), and asks the browser for that authenticator alone; the server does not enforce the kind, since a device
+reports it itself. It shows once per sign-in (a ten-minute cookie), and
+its "Don't ask again on this device" box stops it on that browser for a year, by a cookie in that browser. A
+passkey is accepted only when the device checked who was holding it, when it is made and every time it signs in. The
+rules for a password are in `lib/password.ts` (15 to 256 characters, a blocklist compared against
 the whole password, a scrypt hash) and the account functions in `lib/db/accounts.ts`. Nothing proves an address belongs
 to whoever types it, so a staff address never has a password and never signs in with one (`mayUsePassword` in
 `lib/admin.ts`), and sign-up refuses an address that already has an account. Every refused sign-in gets the same
-message. The emailed link is offered on the public site only where it can reach a reader (`linkOffered` in
-`lib/mail.ts`). No mail is sent, so there is no password reset.
+message. Every sign-in marks the browser as known to that reader for a year (`sbm_browser`, which outlasts signing out).
+A known browser has ten wrong passwords of its own and is never kept waiting by anyone else's. Every other browser shares
+the account's count: after ten wrong passwords in a row each try waits, from 30 seconds doubling to an hour, and after a
+hundred only a known browser, a passkey or a sign-in link gets in. The emailed link is offered on the public site only
+where it can reach a reader (`linkOffered` in `lib/mail.ts`). No mail is sent, so there is no password reset.
 
 Two things to do by hand until an address can be proved:
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PasskeySignIn } from "../../components/PasskeySignIn.tsx";
-import { MAX_FAILED_SIGN_INS, PAUSE_MINUTES } from "../../lib/db/accounts.ts";
+import { FREE_WRONG_PASSWORDS, STOP_AFTER_WRONG } from "../../lib/db/accounts.ts";
 import { linkOffered } from "../../lib/mail.ts";
 import { onAdminAddress } from "../../lib/site.ts";
 import { viewer } from "../../lib/viewer.ts";
@@ -32,7 +32,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           )}
           {refused && (
             <div className="notice error">
-              <p>That email and password were not accepted. After {MAX_FAILED_SIGN_INS} wrong passwords, an address waits {PAUSE_MINUTES} minutes before it can try again.</p>
+              <p>That email and password were not accepted. After {FREE_WRONG_PASSWORDS} wrong passwords in a row, each try waits longer, up to an hour. After {STOP_AFTER_WRONG}, only a passkey or a browser you have signed in on before can get in.</p>
             </div>
           )}
           <PasskeySignIn />

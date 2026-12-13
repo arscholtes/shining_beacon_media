@@ -1,0 +1,9 @@
+.offer { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); color: var(--text); padding: 24px; }
+.offer::backdrop { background: rgba(7, 11, 22, 0.8); }
+.offer h2 { font-family: var(--font-serif), Georgia, serif; font-size: 28px; line-height: 1.2; margin: 0 0 10px; }
+.offer p { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.actions button { flex: 1 1 180px; margin-top: 0; }
+.stop { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.stop input { width: 20px; height: 20px; margin: 0; }
+.stop label { flex: 1; min-height: 44px; display: flex; align-items: center; color: var(--text); cursor: pointer; }
