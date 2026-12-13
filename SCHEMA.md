@@ -152,8 +152,10 @@ Written through `sbm_data/editorial.py` (`scripts/articles.py`). Each rule is a 
 Written through `sbm_data/lessons.py` (`scripts/lessons.py`). Each rule is a test in `tests/test_lessons.py`.
 
 1. A passage is stored only when its words are in our saved copy of the page it links. Spacing, HTML tags, script and
-   style blocks, and GovInfo's `<<NOTE: …>>` margin notes do not count; every other character does, so a word an
-   edition adds, like the House Manual's "[House]", is part of that edition's text.
+   style blocks, and GovInfo margin notes written plainly as `<<NOTE: …>>` in the page's HTML, as the House Manual
+   writes them, do not count; every other character does, so a word an edition adds, like the House Manual's
+   "[House]", is part of that edition's text. A public-law page writes its margin notes escaped, as
+   `&lt;&lt;NOTE: …&gt;&gt;`, and a passage that runs across one is refused.
 2. Its copy is saved by `sbm_data/fetch.py` under the source `lesson-sources`. The link's `#anchor` is not part of the
    download, so passages from one page share one copy.
 3. A copy that is not text is refused, and a failed download stores nothing.
