@@ -110,9 +110,9 @@ reads; it doesn't write.
   no guessing at motives; no advice on how to vote; no praise or blame for a side.
 - **The checker** (`writers.check`): plain code, no model. It fails closed: any number, date, name or quotation it can't
   find on the sheet is a problem, and the writer rewrites.
-- **Publishing**: an article is a draft until a named editor publishes it, and no script or agent publishes. Storing
-  articles and their public page are in draft pull requests #101 and #102, not yet on `main`, so no article is on the
-  site today.
+- **Publishing**: an article is a draft until it is published under the name in `SBM_EDITOR`. `scripts/articles.py
+  publish` publishes a stored draft; `post` stores a writer's draft and publishes it in one step, only when the checker
+  passes it. The text is checked again against the record at the moment it is published.
 
 ## 6. The shows
 

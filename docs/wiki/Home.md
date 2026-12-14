@@ -9,7 +9,7 @@ Shining Beacon Media is software first: a civic record, a website that reads it,
   the Floor, bills, votes, members, committees, the White House, the courts, the statehouses, the Congressional Wiki,
   search, a calendar, and reader accounts. A separate staff address serves the admin.
 - **The journalism.** Writer agents draft an article from a fact sheet built from the record. A checker written in plain
-  code refuses any figure, date, name or quote that isn't on the sheet. Nothing is published until a named editor publishes it.
+  code refuses any figure, date, name or quote that isn't on the sheet. An article the checker passes may be posted at once.
 - **The broadcast.** Six shows, with on-air graphics served by the website as pages OBS loads, an OBS scene collection
   written from an episode's record, and checks before every take.
 - **The co-host.** An AI co-anchor (the `becs` repo) that says it is an AI, says only lines a rulebook in code passes,
