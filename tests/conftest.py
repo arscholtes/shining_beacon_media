@@ -1,4 +1,5 @@
 import http.server
+import json
 import os
 import sys
 import threading
@@ -37,18 +38,37 @@ def con(database_url):
 
 
 class _Served(http.server.SimpleHTTPRequestHandler):
-    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None."""
+    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None. A POST
+    is kept in `posted` and answered with the JSON file at its path, as an API answers."""
 
-    def __init__(self, *args, refuse, **kwargs):
-        self.refuse = refuse  # set first: the base class handles the whole request inside its __init__
+    def __init__(self, *args, refuse, posted, **kwargs):
+        self.refuse, self.posted = refuse, posted  # set first: the base class handles the whole request inside its __init__
         super().__init__(*args, **kwargs)
 
-    def do_GET(self):
+    def _refused(self):
+        """Answers a refused path and returns True, or returns False for a path served as usual."""
         if self.path not in self.refuse:
-            return super().do_GET()
+            return False
         if self.refuse[self.path] is not None:
             self.send_error(self.refuse[self.path])
         # None sends nothing: the connection closes unanswered, as a server that never replies looks to the client
+        return True
+
+    def do_GET(self):
+        if not self._refused():
+            super().do_GET()
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.posted.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
+        if self._refused():
+            return
+        answer = Path(self.translate_path(self.path)).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(answer)))
+        self.end_headers()
+        self.wfile.write(answer)
 
 
 @pytest.fixture
@@ -59,11 +79,17 @@ def refuse():
 
 
 @pytest.fixture
-def web(tmp_path, refuse):
+def posted():
+    """The POSTs the `web` server received, in order: each {"path", "headers" (names in lower case), "body" (parsed JSON)}."""
+    return []
+
+
+@pytest.fixture
+def web(tmp_path, refuse, posted):
     """A local web server. Returns (directory it serves, its base URL)."""
     served = tmp_path / "served"
     served.mkdir()
-    handler = lambda *a: _Served(*a, directory=str(served), refuse=refuse)
+    handler = lambda *a: _Served(*a, directory=str(served), refuse=refuse, posted=posted)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield served, f"http://127.0.0.1:{server.server_port}"

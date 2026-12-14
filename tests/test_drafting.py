@@ -134,3 +134,99 @@ def test_nothing_is_asked_without_the_name_articles_are_published_under(people, 
     with pytest.raises(ValueError, match="name"):
         drafting.write(people, ask, name, "2026-12-14", since=SINCE)
     assert ask.asked == []
+
+
+API_KEY = "made-up-key-for-tests"
+GOOD_THIS_WEEK = "On December 13, 2026, the House voted on passage of H.R. 1. The count was 1 yea and 1 nay, and the bill failed."
+
+
+def api(web, text):
+    """Has the `web` server answer the Messages API with the API's documented sample reply, its text replaced. Returns the
+    base address to give the command."""
+    from conftest import FIXTURES
+
+    served, base = web
+    reply = json.loads((FIXTURES / "anthropic" / "message.json").read_text())
+    reply["content"][0]["text"] = text
+    (served / "v1").mkdir(exist_ok=True)
+    (served / "v1" / "messages").write_text(json.dumps(reply))
+    return base
+
+
+def write_command(database_url, base, **env):
+    """Runs `articles.py write` against the given API address. An env value of None leaves that variable out."""
+    import os, subprocess, sys
+    from conftest import ROOT
+
+    ours = ("SBM_EDITOR", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL")
+    given = {"SBM_DATABASE_URL": database_url, "ANTHROPIC_BASE_URL": base, "SBM_EDITOR": PUBLISHER, "ANTHROPIC_API_KEY": API_KEY, **env}
+    full = {**{k: v for k, v in os.environ.items() if k not in ours}, **{k: v for k, v in given.items() if v is not None}}
+    return subprocess.run([sys.executable, "scripts/articles.py", "write"], cwd=ROOT, capture_output=True, text=True, env=full)
+
+
+def voted_this_week(con):
+    """Moves the sample passage vote to a day the job writes about."""
+    con.execute("UPDATE vote_event SET date = '2026-12-13' WHERE id = %s", (VOTE,))
+    con.commit()
+    assert con.execute("SELECT date FROM vote_event WHERE id = %s", (VOTE,)).fetchone() == ("2026-12-13",)
+
+
+def test_the_write_command_asks_the_api_as_the_writer_with_the_fact_sheet_and_posts_under_the_editors_name_today_in_new_york(people, sheet, database_url, web, posted):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from sbm_data import drafting, writers
+
+    voted_this_week(people)
+    done = write_command(database_url, api(web, answer(body=GOOD_THIS_WEEK)))
+
+    assert done.returncode == 0, done.stderr
+    assert VOTE in done.stdout and "posted" in done.stdout
+    assert API_KEY not in done.stdout + done.stderr
+    [request] = posted
+    assert request["path"] == "/v1/messages"
+    assert API_KEY in (request["headers"].get("x-api-key"), request["headers"].get("authorization", "").removeprefix("Bearer "))
+    assert "anthropic-version" in request["headers"]
+    assert request["body"]["model"] == "claude-opus-5-5"
+    assert request["body"]["system"] == drafting.instructions("addams")
+    [message] = request["body"]["messages"]
+    assert json.dumps(writers.fact_sheet(people, VOTE), ensure_ascii=False) in message["content"]
+    today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    assert article(people, f"{VOTE}-addams") == (today, PUBLISHER, None, "addams")
+
+
+def test_the_write_command_exits_1_with_the_checkers_problems_when_it_refuses_the_draft_and_the_rewrite(people, sheet, database_url, web, posted):
+    voted_this_week(people)
+    done = write_command(database_url, api(web, answer(body=BAD)))
+
+    assert done.returncode == 1
+    assert "The number 219 is not on the fact sheet." in done.stdout
+    assert len(posted) == 2
+    assert people.execute("SELECT count(*) FROM media_item WHERE kind = 'article'").fetchone() == (0,)
+    assert attempt(people)[1] == "refused"
+
+
+def test_the_write_command_asks_nothing_when_no_roll_call_is_owed_an_article(people, sheet, database_url, web, posted):
+    done = write_command(database_url, api(web, answer()))
+
+    assert done.returncode == 0, done.stderr
+    assert posted == []
+
+
+@pytest.mark.parametrize("missing", ["SBM_EDITOR", "ANTHROPIC_API_KEY"])
+def test_the_write_command_asks_nothing_without_the_publishers_name_or_the_api_key(people, sheet, database_url, web, posted, missing):
+    voted_this_week(people)
+    done = write_command(database_url, api(web, answer(body=GOOD_THIS_WEEK)), **{missing: None})
+
+    assert done.returncode != 0
+    assert missing in done.stderr
+    assert posted == []
+
+
+def test_an_api_that_refuses_the_request_fails_the_run_and_leaves_the_roll_call_for_the_next_one(people, sheet, database_url, web, posted, refuse):
+    voted_this_week(people)
+    refuse["/v1/messages"] = 401
+    done = write_command(database_url, api(web, answer(body=GOOD_THIS_WEEK)))
+
+    assert done.returncode != 0 and len(posted) >= 1
+    assert API_KEY not in done.stdout + done.stderr
+    assert attempt(people) is None
