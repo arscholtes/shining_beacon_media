@@ -107,3 +107,9 @@ def test_the_runner_in_the_image_refuses_a_job_it_does_not_know(image):
     run = docker("run", "--rm", "--env", "SBM_DATABASE_URL=postgresql://nobody@127.0.0.1:1/none", image,
                  "python3", "scripts/run_job.py", "senate-check", check=False)
     assert run.returncode != 0 and "senate-check" in run.stdout + run.stderr
+
+
+@pytest.mark.image
+def test_the_image_holds_the_writer_files_the_article_job_reads_and_nothing_else_of_the_claude_folder(image):
+    assert docker("run", "--rm", image, "ls", "/app/.claude").stdout.split() == ["agents"]
+    docker("run", "--rm", image, "test", "-f", "/app/.claude/agents/writer-addams.md")

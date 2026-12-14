@@ -27,6 +27,7 @@ COPY db db
 COPY sbm_data sbm_data
 COPY scripts scripts
 COPY crontab crontab
+COPY .claude/agents .claude/agents
 
 # /app/data is a mounted disk: the download archive, the open datasets, the logs and the job locks.
 # The store is opened once before the scheduler starts: one that cannot be opened stops the container here.

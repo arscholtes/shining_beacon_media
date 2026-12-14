@@ -220,7 +220,7 @@ holds no one for (the Continental Congress, which our roster does not cover).
 These are the jobs to register, each safe to run again at any time. Run them from a checkout
 that follows `main`, so a schedule only ever runs merged code.
 
-The six data jobs (every row but the Monday reminder) are also in the `crontab` file, which the production image's
+The six data jobs and the article job (every row but the Monday reminder) are also in the `crontab` file, which the production image's
 scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a run that finds the last one still going
 leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
 A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
@@ -231,6 +231,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | 5 minutes | `collect.py floor` | four requests that mostly answer "unchanged": the House's day and week, the Senate's session days, and its Press Gallery's floor log |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
+| hour, at 45 past | `articles.py write` | drafts, checks and posts an article for each new passage vote on a bill, at most five a run; a draft the checker refuses twice is recorded and fails the run, so someone looks. Needs `ANTHROPIC_API_KEY` and `SBM_EDITOR` |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | night, 1:10 a.m., until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Once a night, because a slice keeps the database busy for most of its 50 minutes, and every page and job waits behind it. Remove the job when `--status` shows every part done, or failing for a reason the README explains |

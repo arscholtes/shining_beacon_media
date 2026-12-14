@@ -156,6 +156,9 @@ def check(draft, sheet):
 
     A draft is {"headline", "summary", "body", "sources": [{"says", "fact"}]}; any other key is ignored, so a rewrite
     is checked exactly as a first draft is."""
+    empty = [f"The draft has no {part}." for part in ("headline", "summary", "body") if not str(draft.get(part) or "").strip()]
+    if empty:
+        return empty
     if not draft.get("sources"):
         return ["The draft has no source list."]
     held = _sheet_text(sheet)
