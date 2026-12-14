@@ -1,4 +1,4 @@
-import type { Article } from "../lib/db/article.ts";
+import type { Article, Withdrawn } from "../lib/db/article.ts";
 import { articleLabel } from "../lib/writers.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -46,6 +46,20 @@ export function ArticleView({ article }: { article: Article }) {
           </table>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** The page of a withdrawn article: that it was withdrawn, on what day and why, and none of its text. */
+export function WithdrawnArticleView({ withdrawn }: { withdrawn: Withdrawn }) {
+  return (
+    <div className="wide">
+      <header>
+        <span className="eyebrow blue">Article</span>
+        <h1>This article was withdrawn</h1>
+        <p className="lead">{withdrawn.reason}</p>
+        <p className="small">Withdrawn on <span className="mono">{DATE.format(new Date(withdrawn.withdrawn))}</span>.</p>
+      </header>
     </div>
   );
 }

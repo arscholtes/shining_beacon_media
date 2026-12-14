@@ -651,6 +651,10 @@ CREATE TABLE IF NOT EXISTS editorial.article (
   edited_by TEXT,                 -- the editor whose text differs from the draft
   published_by TEXT               -- the editor who published it
 );
+ALTER TABLE editorial.article
+  ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMPTZ,  -- when an editor took it off the site; its text stays as published
+  ADD COLUMN IF NOT EXISTS withdrawn_by TEXT,         -- the editor who withdrew it
+  ADD COLUMN IF NOT EXISTS withdrawn_reason TEXT;     -- why, in the editor's words; its page shows this in place of the article
 -- One quotation, word for word, from our saved copy of an official document, that a lesson may rest on.
 CREATE TABLE IF NOT EXISTS editorial.passage (
   id TEXT PRIMARY KEY,            -- e.g. constitution-1-7-2

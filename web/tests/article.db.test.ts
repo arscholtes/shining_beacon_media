@@ -1,7 +1,7 @@
 // What an article's page and cards read: a published article with its source list and fact sheet, and the published
 // articles about a bill, a roll call or a member. A draft is never among them.
 import { afterAll, describe, expect, test } from "vitest";
-import { articlePage, articlesAbout, latestArticles } from "../lib/db/article.ts";
+import { articlePage, articlesAbout, latestArticles, withdrawnArticle } from "../lib/db/article.ts";
 import { sql } from "../lib/db/client.ts";
 import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
@@ -69,5 +69,32 @@ describe("the newest articles", () => {
     await seedArticles(tx);
     expect((await latestArticles(5, tx)).map((a) => a.id)).toEqual(["us-119-2-h-10-twain", "us-119-2-h-10-franklin"]);
     expect((await latestArticles(1, tx)).map((a) => a.id)).toEqual(["us-119-2-h-10-twain"]);
+  }));
+});
+
+/** The seeded articles, with the older published one withdrawn. */
+async function seedWithdrawn(q: typeof sql): Promise<void> {
+  await seedArticles(q);
+  await q`update editorial.article set withdrawn_at = '2026-09-04T15:00:00Z', withdrawn_by = 'A. Made-up Editor',
+    withdrawn_reason = 'It gave the wrong count.' where media_id = 'us-119-2-h-10-franklin'`;
+}
+
+describe("a withdrawn article", () => {
+  test("has no article page, and is in no list of articles", () => inRolledBackTransaction(async (tx) => {
+    await seedWithdrawn(tx);
+    expect((await tx`select 1 from editorial.article where media_id = 'us-119-2-h-10-franklin' and withdrawn_at is not null`).length).toBe(1);
+    expect(await articlePage("us-119-2-h-10-franklin", tx)).toBeNull();
+    expect((await articlesAbout("bill", "us-119-hr-1", tx)).map((a) => a.id)).toEqual(["us-119-2-h-10-twain"]);
+    expect((await latestArticles(5, tx)).map((a) => a.id)).toEqual(["us-119-2-h-10-twain"]);
+  }));
+
+  test("says when it was withdrawn and why, and nothing else of the article", () => inRolledBackTransaction(async (tx) => {
+    await seedWithdrawn(tx);
+    expect(await withdrawnArticle("us-119-2-h-10-franklin", tx)).toEqual({ withdrawn: "2026-09-04", reason: "It gave the wrong count." });
+  }));
+
+  test("is none for an article still up, a draft, or an id that is not an article", () => inRolledBackTransaction(async (tx) => {
+    await seedWithdrawn(tx);
+    for (const id of ["us-119-2-h-10-twain", "us-119-2-h-10-bly", "no-such-article"]) expect(await withdrawnArticle(id, tx)).toBeNull();
   }));
 });
