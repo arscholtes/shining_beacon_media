@@ -1,6 +1,7 @@
 .git
 .idea
 .claude
+!.claude/agents
 .venv
 .env
 data

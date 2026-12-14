@@ -53,6 +53,20 @@ are in the root `CLAUDE.md`; these apply to this folder.
 - A key fact on an episode names one of its own sources (the database holds it to that), and a segment
   holds at most three, as many as the Desk scene shows.
 
+## drafting.py
+
+The article job (`scripts/articles.py write`, hourly in the `crontab`). For each new passage vote on a bill, it picks a writer,
+hands the model that writer's agent file (`.claude/agents/writer-*.md`, without its front matter) and the record's fact
+sheet, runs the checker, sends a refused draft back once with the checker's problems, and posts a passed one through
+`editorial.post_article`. Every roll call it drafts for leaves one row in `article_attempt`, posted or refused, so a refused
+one costs nothing again. The model call is passed in as `ask(system, prompt)`, so the tests answer with a stand-in and
+none asks a real model.
+
+`ask_claude` is the real call: one request to the Messages API, with the key from `ANTHROPIC_API_KEY` sent only in its
+header. It is not a download from a source, so it does not go through `fetch.py`; what it answers is kept in
+`article_attempt`. A request the API refuses, or one it never answers, raises and fails the run before anything is
+recorded, so the next run asks again.
+
 ## lessons.py
 
 Lessons for the Explainers page and the passages they rest on (`scripts/lessons.py`). A passage is one quotation from an

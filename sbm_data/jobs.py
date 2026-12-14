@@ -20,6 +20,7 @@ JOBS = {
     # A morning job still going a day later is something to look at, so the next one fails instead of skipping.
     "daily": Job(("scripts/daily.sh",), "daily", busy_fails=True),
     "portraits": Job(("scripts/collect.py", "portraits"), "portraits"),
+    "articles": Job(("scripts/articles.py", "write"), "articles"),
 }
 
 

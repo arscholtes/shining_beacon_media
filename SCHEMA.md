@@ -130,6 +130,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
 | `episode_document` (view) | `media_id`, `segment` | The document each segment shows on air, and our saved copy of it (`fetch_log`). Read by OBS's setup, the pre-flight, and the web app's broadcast pages, which serve the copy. |
 | `article` | `media_id` (its `media_item`) | An article's own fields: the writer, the roll call it was written from, its body, the writer's draft as first stored, the record's fact sheet for that roll call as it stood when the text last passed the checker (kept whole, so a reader can always see what the article rested on), the editor who changed the text if one did, and the editor who published it. Its headline, summary and published date are its `media_item`; what it is about is `media_link`. Read by the web app. |
+| `article_attempt` | `vote_event_id` | Each roll call the article job drafted an article for, and how it ended: the writer it chose, `posted` or `refused`, what the checker found in the last draft, that draft, and each request's stop reason and token usage. One row a roll call, so one refused is never asked for again. Written by `sbm_data/drafting.py`; nothing else reads it. |
 | `passage` | `id` (`constitution-1-7-2`) | One quotation, word for word, from our saved copy of an official document (the Constitution, the House or Senate rules, the U.S. Code) that a lesson may rest on: its label, its words, the official link at its nearest anchor, the `fetch_log` row of the copy the words were found in, and the editor who added it. Read by the lessons and, through them, the web app. |
 | `lesson` | `media_id` (its `media_item`) | A lesson on the Explainers page: its place in the course, the lesson writer, its body, and the writer's draft as stored, whose source lines name the passages each fact rests on; and the editor who published it. Its title and published date are its `media_item`, an `explainer`. Read by the web app. |
 
@@ -148,6 +149,18 @@ Written through `sbm_data/editorial.py` (`scripts/articles.py`). Each rule is a 
 4. A published article is never rewritten. What it got wrong goes in `correction`.
 5. `media_link` holds its roll call, the roll call's bill, and each member of that roll call whose name the text gives
    in full or as first and last name. A member named any other way is not linked.
+
+### The article job
+
+Written through `sbm_data/drafting.py` (`scripts/articles.py write`, hourly). Each rule is a test in `tests/test_drafting.py`.
+
+1. It drafts for a roll call only when `vote_event_kind` calls it a passage vote, it is on a bill, it was voted on or after
+   December 12, 2026, and it has no article and no attempt. At most five a run, oldest first.
+2. The writer is the one with the fewest articles, leaving out any whose beat needs more than a fact sheet holds (Douglass).
+   The draft is stored under that writer's key, whatever key the answer gives.
+3. A draft the checker refuses goes back to its writer once, with the checker's problems as the editor's notes. Passed, it
+   is posted (`post_article`) under the name in `SBM_EDITOR`; refused again, it is recorded as refused and nothing is
+   stored or published.
 
 ### A passage
 

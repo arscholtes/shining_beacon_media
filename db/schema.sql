@@ -651,6 +651,16 @@ CREATE TABLE IF NOT EXISTS editorial.article (
   edited_by TEXT,                 -- the editor whose text differs from the draft
   published_by TEXT               -- the editor who published it
 );
+-- Each roll call the article job drafted for, and how it ended. One row a roll call: one refused is never asked for again.
+CREATE TABLE IF NOT EXISTS editorial.article_attempt (
+  vote_event_id TEXT PRIMARY KEY REFERENCES public_record.vote_event(id),
+  writer TEXT NOT NULL,           -- the writer's key, as its agent file names it
+  result TEXT NOT NULL CHECK (result IN ('posted', 'refused')),
+  problems JSONB NOT NULL,        -- what the checker found in the last draft; empty when it was posted
+  draft JSONB,                    -- the last draft, under the writer's key; none when the answer held no JSON object
+  tokens JSONB NOT NULL,          -- each request's stop reason and token usage, as the API reported them
+  tried_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 -- One quotation, word for word, from our saved copy of an official document, that a lesson may rest on.
 CREATE TABLE IF NOT EXISTS editorial.passage (
   id TEXT PRIMARY KEY,            -- e.g. constitution-1-7-2
