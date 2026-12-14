@@ -211,3 +211,65 @@ def test_the_command_stores_a_draft_refuses_a_bad_one_and_publishes_only_under_a
     assert run("publish", ARTICLE, "--date", "2026-12-09", editor="A. Made-up Editor").returncode == 0
     listed = run("list").stdout
     assert "2026-12-09" in listed and "A. Made-up Editor" in listed and "made-up-writer" in listed
+
+
+def test_posting_stores_and_publishes_a_draft_the_checker_passes_under_the_name_it_is_given(people, sheet):
+    from sbm_data import editorial
+
+    assert editorial.post_article(people, draft(), VOTE, "A. Made-up Publisher", "2026-12-14") == ARTICLE
+
+    assert item(people) == ("article", "The Example Roads Act fails in the House", "A vote of 1 to 1 was not enough.", "2026-12-14")
+    assert people.execute("SELECT body, published_by, edited_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == (
+        draft()["body"], "A. Made-up Publisher", None)
+
+
+def test_a_draft_the_checker_refuses_is_neither_stored_nor_published_by_posting(people, sheet):
+    from sbm_data import editorial
+
+    with pytest.raises(editorial.Refused) as refused:
+        editorial.post_article(people, draft(body="The count was 219 to 1, and the bill failed."), VOTE, "A. Made-up Publisher", "2026-12-14")
+
+    assert "The number 219 is not on the fact sheet." in refused.value.problems
+    assert item(people) is None
+
+
+@pytest.mark.parametrize("name, day, says", [("", "2026-12-14", "name"), ("A. Made-up Publisher", "2026-13-45", "month")])
+def test_posting_stores_nothing_without_a_name_or_a_real_date(people, sheet, name, day, says):
+    from sbm_data import editorial
+
+    with pytest.raises(ValueError, match=says):
+        editorial.post_article(people, draft(), VOTE, name, day)
+
+    assert item(people) is None
+
+
+def test_posting_never_rewrites_a_published_article(people, sheet):
+    from sbm_data import editorial
+
+    editorial.post_article(people, draft(), VOTE, "A. Made-up Publisher", "2026-12-14")
+    with pytest.raises(ValueError, match="record a correction instead"):
+        editorial.post_article(people, draft(headline="The Example Roads Act fails"), VOTE, "A. Made-up Publisher", "2026-12-15")
+
+    assert item(people) == ("article", "The Example Roads Act fails in the House", "A vote of 1 to 1 was not enough.", "2026-12-14")
+
+
+def test_the_command_posts_a_draft_only_under_a_name_and_only_when_the_checker_passes_it(people, sheet, database_url, tmp_path):
+    import json, os, subprocess, sys
+    from conftest import ROOT
+
+    run = lambda *args, editor=None: subprocess.run(
+        [sys.executable, "scripts/articles.py", *map(str, args)], cwd=ROOT, capture_output=True, text=True,
+        env={**{k: v for k, v in os.environ.items() if k != "SBM_EDITOR"}, "SBM_DATABASE_URL": database_url,
+             **({"SBM_EDITOR": editor} if editor else {})})
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_text(json.dumps(draft()))
+    bad.write_text(json.dumps(draft(body="The count was 219 to 1, and the bill failed.")))
+
+    assert run("post", good, VOTE, "--date", "2026-12-14").returncode != 0
+    assert item(people) is None
+    refused = run("post", bad, VOTE, "--date", "2026-12-14", editor="A. Made-up Publisher")
+    assert refused.returncode == 1 and "The number 219 is not on the fact sheet." in refused.stdout
+    assert item(people) is None
+    posted = run("post", good, VOTE, "--date", "2026-12-14", editor="A. Made-up Publisher")
+    assert posted.returncode == 0 and ARTICLE in posted.stdout
+    assert "published 2026-12-14 by A. Made-up Publisher" in run("list").stdout
