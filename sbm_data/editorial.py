@@ -401,8 +401,28 @@ def publish_article(con, media_id, editor, published):
     con.commit()
 
 
+def withdraw_article(con, media_id, editor, reason):
+    """Take a published article off the site under a named editor, saying why. Its text stays as it was published."""
+    if not editor:
+        raise ValueError("withdrawing an article needs a named editor")
+    if not reason or not reason.strip():
+        raise ValueError("withdrawing an article needs its reason")
+    row = con.execute("""SELECT m.published, a.withdrawn_at FROM media_item m JOIN article a ON a.media_id = m.id
+                         WHERE m.id = %s""", (media_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no article {media_id}")
+    if row[0] is None:
+        raise ValueError(f"article {media_id} is a draft; only a published article is withdrawn")
+    if row[1] is not None:
+        raise ValueError(f"article {media_id} was already withdrawn on {row[1]:%Y-%m-%d}")
+    con.execute("UPDATE article SET withdrawn_at = now(), withdrawn_by = %s, withdrawn_reason = %s WHERE media_id = %s",
+                (editor, reason.strip(), media_id))
+    con.commit()
+
+
 def articles(con):
-    """Returns every article as (id, writer, headline, published date or None, published_by, edited_by), drafts first."""
-    return con.execute("""SELECT m.id, a.writer, m.title, m.published, a.published_by, a.edited_by
+    """Returns every article as (id, writer, headline, published date or None, published_by, edited_by, withdrawn_at,
+    withdrawn_by, withdrawn_reason), drafts first."""
+    return con.execute("""SELECT m.id, a.writer, m.title, m.published, a.published_by, a.edited_by, a.withdrawn_at, a.withdrawn_by, a.withdrawn_reason
                           FROM article a JOIN media_item m ON m.id = a.media_id
                           ORDER BY m.published DESC NULLS FIRST, m.id""").fetchall()
