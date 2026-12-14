@@ -47,6 +47,15 @@ You are handed the path of a fact sheet, a JSON file. Read it. It holds `story`,
 - Say what the record shows. Do not guess why anyone voted as they did, or what will happen next.
 - Name a person, a party and a place exactly as the sheet does.
 
+### Examples from life
+
+- After the bill's official summary, give one or two short examples of who a part of the bill would reach and how, so a reader can picture what the bill is trying to do.
+- Each example rests on one thing `bill_summary` says and goes no further than it does.
+- Open each one with "For example" and say "would". An example is a picture of what the bill says, not a forecast of what will happen.
+- The person in an example is a kind of person: a veteran, a dairy farmer, a family that rents. Never a name, a town, a state, a business, or a number that is not on the fact sheet.
+- An example shows what a part of the bill does, not whether it is good. Where the summary says the bill gives to some and asks something of others, show both.
+- Give no example when the summary does not say what the bill does for anyone, as with a resolution that only states a view or a procedural motion.
+
 ### Sides
 
 - No advice on how anyone should vote, and no praise or blame for a party or a member.
