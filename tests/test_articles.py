@@ -211,3 +211,71 @@ def test_the_command_stores_a_draft_refuses_a_bad_one_and_publishes_only_under_a
     assert run("publish", ARTICLE, "--date", "2026-12-09", editor="A. Made-up Editor").returncode == 0
     listed = run("list").stdout
     assert "2026-12-09" in listed and "A. Made-up Editor" in listed and "made-up-writer" in listed
+
+
+def published(con, sheet):
+    """Store the sample draft and publish it under a made-up editor."""
+    from sbm_data import editorial
+
+    store(con, sheet)
+    editorial.publish_article(con, ARTICLE, "An Editor", "2026-12-09")
+
+
+def withdrawal(con):
+    return con.execute("SELECT withdrawn_at IS NOT NULL, withdrawn_by, withdrawn_reason FROM article WHERE media_id = %s", (ARTICLE,)).fetchone()
+
+
+def test_a_named_editor_withdraws_a_published_article_saying_why_and_its_text_stays_as_published(people, sheet):
+    from sbm_data import editorial
+
+    published(people, sheet)
+    editorial.withdraw_article(people, ARTICLE, "Another Editor", "It gave the wrong count.")
+
+    assert withdrawal(people) == (True, "Another Editor", "It gave the wrong count.")
+    assert item(people) == ("article", "The Example Roads Act fails in the House", "A vote of 1 to 1 was not enough.", "2026-12-09")
+    assert people.execute("SELECT body, published_by FROM article WHERE media_id = %s", (ARTICLE,)).fetchone() == (draft()["body"], "An Editor")
+
+
+@pytest.mark.parametrize("editor, reason, says", [("", "It gave the wrong count.", "named editor"), ("An Editor", " ", "reason")])
+def test_withdrawing_needs_a_named_editor_and_a_reason(people, sheet, editor, reason, says):
+    from sbm_data import editorial
+
+    published(people, sheet)
+    with pytest.raises(ValueError, match=says):
+        editorial.withdraw_article(people, ARTICLE, editor, reason)
+
+    assert withdrawal(people) == (False, None, None)
+
+
+def test_only_a_published_article_that_is_still_up_is_withdrawn(people, sheet):
+    from sbm_data import editorial
+
+    store(people, sheet)
+    with pytest.raises(ValueError, match="draft"):
+        editorial.withdraw_article(people, ARTICLE, "An Editor", "Not needed.")
+    assert withdrawal(people) == (False, None, None)
+    with pytest.raises(ValueError, match="no article"):
+        editorial.withdraw_article(people, "no-such-article", "An Editor", "Not needed.")
+
+    editorial.publish_article(people, ARTICLE, "An Editor", "2026-12-09")
+    editorial.withdraw_article(people, ARTICLE, "An Editor", "It gave the wrong count.")
+    with pytest.raises(ValueError, match="already withdrawn"):
+        editorial.withdraw_article(people, ARTICLE, "Another Editor", "A second reason.")
+    assert withdrawal(people) == (True, "An Editor", "It gave the wrong count.")
+
+
+def test_the_command_withdraws_an_article_only_under_an_editors_name_and_lists_it_as_withdrawn(people, sheet, database_url):
+    import os, subprocess, sys
+    from conftest import ROOT
+
+    run = lambda *args, editor=None: subprocess.run(
+        [sys.executable, "scripts/articles.py", *map(str, args)], cwd=ROOT, capture_output=True, text=True,
+        env={**{k: v for k, v in os.environ.items() if k != "SBM_EDITOR"}, "SBM_DATABASE_URL": database_url,
+             **({"SBM_EDITOR": editor} if editor else {})})
+    published(people, sheet)
+
+    assert run("withdraw", ARTICLE, "--reason", "It gave the wrong count.").returncode != 0
+    assert withdrawal(people) == (False, None, None)
+    assert run("withdraw", ARTICLE, "--reason", "It gave the wrong count.", editor="A. Made-up Editor").returncode == 0
+    listed = run("list").stdout
+    assert "withdrawn" in listed and "A. Made-up Editor" in listed and "It gave the wrong count." in listed
