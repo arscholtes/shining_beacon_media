@@ -84,6 +84,14 @@ def test_an_answer_that_is_not_one_json_object_is_refused(people, sheet):
     assert attempt(people)[2] == ["The writer's answer is not one JSON object."]
 
 
+@pytest.mark.parametrize("part", ["headline", "summary", "body"])
+def test_a_draft_missing_a_headline_summary_or_body_is_refused_and_not_posted(people, sheet, part):
+    assert run(people, Writer(answer(**{part: ""}), answer(**{part: " "}))) == [(VOTE, "addams", "refused")]
+
+    assert attempt(people)[2] == [f"The draft has no {part}."]
+    assert people.execute("SELECT count(*) FROM media_item WHERE kind = 'article'").fetchone() == (0,)
+
+
 def test_only_a_passage_vote_on_a_bill_voted_from_the_first_day_with_no_article_yet_is_drafted(people, sheet):
     from sbm_data import editorial
 

@@ -190,6 +190,17 @@ def test_a_draft_without_its_source_list_is_refused(sheet):
     assert writers.check(missing, sheet) == ["The draft has no source list."]
 
 
+@pytest.mark.parametrize("part", ["headline", "summary", "body"])
+def test_a_draft_with_no_headline_summary_or_body_is_refused(sheet, part):
+    assert problems(sheet, **{part: ""}) == [f"The draft has no {part}."]
+    assert problems(sheet, **{part: "  "}) == [f"The draft has no {part}."]
+    missing = draft()
+    del missing[part]
+    from sbm_data import writers
+
+    assert writers.check(missing, sheet) == [f"The draft has no {part}."]
+
+
 def test_a_source_line_must_point_at_a_fact_on_the_sheet(sheet):
     found = problems(sheet, sources=[{"says": "the bill failed", "fact": "no-such-fact"}])
     assert len(found) == 1 and "no-such-fact" in found[0]
