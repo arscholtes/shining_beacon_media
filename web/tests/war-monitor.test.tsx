@@ -108,10 +108,38 @@ describe("the globe", () => {
   });
 
   test("keeps still under reduced motion", () => {
-    const css = readFileSync(fileURLToPath(new URL("../components/WarGlobe.module.css", import.meta.url)), "utf8");
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^}]*\{[^}]*animation: none/);
+    expect(globeCss()).toMatch(/@media \(prefers-reduced-motion: reduce\)[^}]*\{[^}]*animation: none/);
+  });
+
+  test("keeps its spinning rings inside its own square, so a phone page never scrolls sideways", () => {
+    expect(rule(globeCss(), ".stage")).toMatch(/overflow: hidden/);
+  });
+
+  test("sits between the list and the place on the desk, three columns side by side, on a wide screen", () => {
+    const station = rule(globeCss(), ".station");
+    expect(station).toMatch(/display: grid/);
+    expect(station.match(/minmax\(/g)).toHaveLength(3);
+  });
+
+  test("on a phone, comes first, then the place on the desk, then the list", () => {
+    const phone = globeCss().split("@media (max-width: 700px)")[1];
+    expect(rule(phone, ".globeArea")).toMatch(/order: -2/);
+    expect(rule(phone, ".desk")).toMatch(/order: -1/);
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} />);
+    expect(html).toMatch(/<section aria-labelledby="wm-desk" class="[^"]*desk/);
   });
 });
+
+function globeCss(): string {
+  return readFileSync(fileURLToPath(new URL("../components/WarGlobe.module.css", import.meta.url)), "utf8");
+}
+
+/** The declarations of the first rule in css whose selector is exactly selector. */
+function rule(css: string, selector: string): string {
+  const at = css.indexOf(`${selector} {`);
+  expect(at, `no ${selector} rule`).toBeGreaterThanOrEqual(0);
+  return css.slice(at, css.indexOf("}", at));
+}
 
 describe("where readers find it", () => {
   test("is a built page, under a World desk that is designed but not built", () => {
