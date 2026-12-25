@@ -103,7 +103,7 @@ export const MILESTONES: Milestone[] = [
     line: "Passed on Sept. 14, 2001 and approved on Sept. 18, 2001. In the 2025 report, three of the eight places rest on it.",
     sources: [AUMF_LAW, { publisher: REPORT.publisher, title: "The calendar-year 2025 report", url: REPORT.url, read: REPORT.read }] },
   { kicker: "Dec. 2025", figure: "2", title: "Two authorizations repealed",
-    line: "The 2026 defense authorization act, signed into law on Dec. 18, 2025, repealed the 1991 and the 2002 authorizations against Iraq.",
+    line: "The 2026 defense authorization act, signed into law on Dec. 18, 2025, repealed the 1991 and the 2002 authorizations against Iraq. Roll Call: “It’s the first time Congress has clawed back a war authorization since the 1971 repeal of the Gulf of Tonkin resolution.”",
     votes: [{ id: "us-119-1-h-320", label: "House, Dec. 10, 2025" }, { id: "us-119-1-s-648", label: "Senate, Dec. 17, 2025" }],
     sources: [{ publisher: REPORT.publisher, title: "The 2002 repeal, section 8370", url: REPORT.url, read: REPORT.read }, YOUNG, ROLL_CALL] },
 ];

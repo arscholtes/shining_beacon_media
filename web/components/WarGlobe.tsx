@@ -118,7 +118,7 @@ export function WarGlobe() {
         </div>
         <div className={styles.controls}>
           <button type="button" className={styles.ctrl} aria-label="The place before this one" onClick={() => pick(sel - 1)}>←</button>
-          <span aria-live="polite" className={styles.position}>{cur.code} · {cur.name} · {sel + 1} of {PLACES.length}</span>
+          <span aria-live={touring && !still ? "off" : "polite"} className={styles.position}>{cur.code} · {cur.name} · {sel + 1} of {PLACES.length}</span>
           <button type="button" className={styles.ctrl} aria-label="The next place" onClick={() => pick(sel + 1)}>→</button>
           {!still && (
             <button type="button" className={styles.tour} aria-pressed={touring} onClick={() => setTouring((t) => !t)}>
