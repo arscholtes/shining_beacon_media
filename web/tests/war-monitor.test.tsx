@@ -75,7 +75,11 @@ describe("the War Monitor page", () => {
     expect(page).toContain("Sept. 18, 2001");
     expect(page).toContain("Dec. 18, 2025");
     expect(page).not.toContain("June 5, 1942");
-    expect(page).not.toContain("since 1971");
+  });
+
+  test("says the repeal was the first since 1971 only in Roll Call's words, beside its link", () => {
+    expect(page).toContain("Roll Call: “It’s the first time Congress has clawed back a war authorization since the 1971 repeal of the Gulf of Tonkin resolution.”");
+    expect(page).not.toContain("first repeal since 1971");
   });
 
   test("links every source it rests on", () => {
@@ -105,6 +109,11 @@ describe("the globe", () => {
         expect(Math.min(off, 360 - off)).toBeCloseTo(0, 6);
       }
     }
+  });
+
+  test("announces the place to a screen reader only when the reader moves the globe, not at every turn of the tour", () => {
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} />);
+    expect(html).toMatch(/<span aria-live="off" class="[^"]*position[^"]*">HS-01 · Iran · 1 of 8</);
   });
 
   test("keeps still under reduced motion", () => {
