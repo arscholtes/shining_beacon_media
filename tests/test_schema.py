@@ -43,7 +43,7 @@ def test_reader_tables_are_left_to_the_web_app(con, table):
 
 LINEUP = [
     ("yea-or-nay", "Yea or Nay", "Bills in Congress"),
-    ("the-whip-count", "The Whip Count", "Vote nights, live. After Hours from 9"),
+    ("the-whip-count", "The Whip Count", "Vote nights, live"),
     ("faithfully-executed", "Faithfully Executed", "White House and agencies"),
     ("so-ordered", "So Ordered", "The Supreme Court and federal bench"),
     ("the-several-states", "The Several States", "Statehouses, local, territories"),
@@ -93,13 +93,13 @@ def test_a_store_seeded_with_six_shows_takes_the_seventh_and_the_boards_wording(
     con.execute("DELETE FROM show_segment WHERE show_id <> 'yea-or-nay'")
     con.execute("DELETE FROM show WHERE id = 'among-nations'")
     con.execute("UPDATE show SET position = 6 WHERE id = 'in-congress-assembled'")
-    con.execute("UPDATE show SET covers = v.old FROM (VALUES ('the-whip-count', 'Vote nights, live'), ('so-ordered', 'The courts'),"
+    con.execute("UPDATE show SET covers = v.old FROM (VALUES ('yea-or-nay', 'One bill per episode'),"
                 " ('in-congress-assembled', 'History, from the Congressional Wiki')) AS v(id, old) WHERE show.id = v.id")
-    con.execute("UPDATE show SET covers = 'An editor''s own words' WHERE id = 'yea-or-nay'")
+    con.execute("UPDATE show SET covers = 'An editor''s own words' WHERE id = 'so-ordered'")
     assert [r[0] for r in lineup(con)] == [s[0] for s in LINEUP if s[0] != "among-nations"]
 
     con.execute(SCHEMA.read_text())
-    assert lineup(con) == [(i, n, "An editor's own words" if i == "yea-or-nay" else c) for i, n, c in LINEUP]
+    assert lineup(con) == [(i, n, "An editor's own words" if i == "so-ordered" else c) for i, n, c in LINEUP]
     assert rundowns(con) == RUNDOWNS
 
 
