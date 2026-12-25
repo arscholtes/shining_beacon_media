@@ -128,7 +128,7 @@ export function WarGlobe() {
         </div>
       </div>
 
-      <section aria-labelledby="wm-desk" className={styles.panel}>
+      <section aria-labelledby="wm-desk" className={`${styles.panel} ${styles.desk}`}>
         <div className={styles.panelHead}>
           <h2 id="wm-desk">On the desk now</h2>
           <span>{cur.code}</span>
