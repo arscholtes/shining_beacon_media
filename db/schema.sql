@@ -587,18 +587,30 @@ INSERT INTO editorial.event_type VALUES
  ('weekly_digest','Weekly digest')
 ON CONFLICT (id) DO NOTHING;
 
--- Our own shows, in the order the slate lists them (docs/BUILD_BRIEF.md 7.3). Slots are proposals.
+-- Our own shows, in the order every show board lists them. Covers is the header board's line for each, without its times.
+-- Slots are proposals, and the site does not show them.
 CREATE TABLE IF NOT EXISTS editorial.show (
   id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, covers TEXT NOT NULL, slot TEXT NOT NULL, position INTEGER NOT NULL UNIQUE
 );
+-- A store seeded before Among Nations has In Congress Assembled sixth; it moves to seventh before Among Nations takes sixth.
+UPDATE editorial.show SET position = 7 WHERE id = 'in-congress-assembled' AND position = 6;
 INSERT INTO editorial.show VALUES
- ('yea-or-nay','Yea or Nay','One bill per episode','Tue (House) and Thu (Senate), 7 PM',1),
+ ('yea-or-nay','Yea or Nay','Bills in Congress','Tue (House) and Thu (Senate), 7 PM',1),
  ('the-whip-count','The Whip Count','Vote nights, live','Mon 7 PM, and live on major votes',2),
  ('faithfully-executed','Faithfully Executed','White House and agencies','Wed 7 PM',3),
- ('so-ordered','So Ordered','The courts','Fri noon, and opinion days',4),
+ ('so-ordered','So Ordered','The Supreme Court and federal bench','Fri noon, and opinion days',4),
  ('the-several-states','The Several States','Statehouses, local, territories','Sat 10 AM',5),
- ('in-congress-assembled','In Congress Assembled','History, from the Congressional Wiki','First Sunday, 6 PM',6)
+ ('among-nations','Among Nations','Treaties, war powers, arms and aid','Sun 11 AM',6),
+ ('in-congress-assembled','In Congress Assembled','History, from the record','First Sunday, 6 PM',7)
 ON CONFLICT (id) DO NOTHING;
+-- A store seeded with the first wording takes the header board's; a line an editor has changed since is left alone.
+UPDATE editorial.show SET covers = v.new
+FROM (VALUES
+ ('yea-or-nay','One bill per episode','Bills in Congress'),
+ ('so-ordered','The courts','The Supreme Court and federal bench'),
+ ('in-congress-assembled','History, from the Congressional Wiki','History, from the record')
+) AS v(id, old, new)
+WHERE show.id = v.id AND show.covers = v.old;
 
 -- A sustained story we follow, such as a funding fight. Which bills belong to it is an editor's judgement; what the
 -- site shows about each bill is read from public_record. key_date is one dated fact with the link it comes from.
@@ -614,7 +626,7 @@ CREATE TABLE IF NOT EXISTS editorial.topic_bill (
   PRIMARY KEY (topic_id, bill_id)
 );
 
--- Each show's rundown, segment by segment (docs/BUILD_BRIEF.md 7.10). Yea or Nay's six come from its show board.
+-- Each show's rundown, segment by segment, as its show board gives it.
 CREATE TABLE IF NOT EXISTS editorial.show_segment (
   show_id TEXT NOT NULL REFERENCES editorial.show(id), position INTEGER NOT NULL,
   name TEXT NOT NULL, minutes INTEGER NOT NULL, about TEXT NOT NULL,
@@ -626,7 +638,41 @@ INSERT INTO editorial.show_segment VALUES
  ('yea-or-nay',3,'The Ledger',4,'What it costs and who pays, with the estimate and its source on screen.'),
  ('yea-or-nay',4,'For & Against',8,'The strongest case each side makes, in its own words.'),
  ('yea-or-nay',5,'Where They Stand',5,'Who has said what, set next to how they have voted.'),
- ('yea-or-nay',6,'Your Call',3,'You vote. We show the result beside the real roll call.')
+ ('yea-or-nay',6,'Your Call',3,'You vote. We show the result beside the real roll call.'),
+ ('the-whip-count',1,'The Count',6,'Where the vote stands, seat by seat, and what it takes to pass.'),
+ ('the-whip-count',2,'The Undecideds',6,'Who has not committed. Named only when they have said so on the record.'),
+ ('the-whip-count',3,'The Call',15,'The bells ring. The vote, live, with the threshold on screen.'),
+ ('the-whip-count',4,'Said vs. Voted',5,'Statements set next to votes, with dates and links.'),
+ ('the-whip-count',5,'The Aftermath',4,'What happens next, and when.'),
+ ('faithfully-executed',1,'The Signing Desk',5,'What was signed this week: orders, proclamations, bills.'),
+ ('faithfully-executed',2,'The Fine Print',9,'What the text directs, to whom, and by when.'),
+ ('faithfully-executed',3,'The Agency File',6,'Rules proposed and finalized, from the Federal Register.'),
+ ('faithfully-executed',4,'Advice & Consent',4,'Nominations, and where each one stands in the Senate.'),
+ ('faithfully-executed',5,'Checks',5,'Lawsuits, oversight, and what Congress can do.'),
+ ('faithfully-executed',6,'Comment Period',3,'Dockets open for public comment, and how to file one.'),
+ ('so-ordered',1,'The Question',3,'The question presented, in plain words.'),
+ ('so-ordered',2,'Below',5,'How the case got here, court by court.'),
+ ('so-ordered',3,'The Bench',8,'Oral argument: who asked what.'),
+ ('so-ordered',4,'The Holding',6,'What the Court decided, and the vote.'),
+ ('so-ordered',5,'In Their Words',6,'The passages that matter, read from the opinions.'),
+ ('so-ordered',6,'Monday Morning',4,'What changes for you, and what does not.'),
+ ('the-several-states',1,'The Map',4,'Which legislatures are in session, and what is on their calendars.'),
+ ('the-several-states',2,'The Laboratory',9,'One policy tried in one state, and what happened.'),
+ ('the-several-states',3,'Statehouse Roll Call',6,'The state votes that mattered this week.'),
+ ('the-several-states',4,'Closer to Home',5,'County, city and school board.'),
+ ('the-several-states',5,'The Territories',4,'Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa, the Northern Marianas, and the District.'),
+ ('the-several-states',6,'Your Statehouse',2,'How to find yours and reach it.'),
+ ('among-nations',1,'The Dispatch',4,'What happened abroad this week that a branch of our government has to answer.'),
+ ('among-nations',2,'The Treaty Table',7,'What is signed, what is waiting in the Senate, and what two thirds would take.'),
+ ('among-nations',3,'War Monitor',8,'Where the United States is using force, under what authority, and which clocks are running.'),
+ ('among-nations',4,'The Purse Abroad',6,'Arms sales, aid and sanctions: what Congress paid for, and what it can stop.'),
+ ('among-nations',5,'The Cable',5,'One document, read in full: a communiqué, a resolution, a notice to Congress.'),
+ ('among-nations',6,'Advice & Consent',3,'Ambassadors and envoys: who is nominated, and where each one stands.'),
+ ('in-congress-assembled',1,'The Record',5,'The document on the table: the bill, the Journal, the page.'),
+ ('in-congress-assembled',2,'The Room',6,'Who was there, and what the chamber looked like then.'),
+ ('in-congress-assembled',3,'The Debate',9,'What they said, from the Record.'),
+ ('in-congress-assembled',4,'The Division',5,'The roll call, as it was recorded.'),
+ ('in-congress-assembled',5,'The Echo',5,'What it changed, and where it shows up today.')
 ON CONFLICT DO NOTHING;
 
 -- An episode's own fields; its title, published date and video are its media_item. A draft has no published date.

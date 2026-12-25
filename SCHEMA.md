@@ -121,8 +121,8 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
 | `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
 | `event_type` | `id` | The kinds of alert the site can send. Read by the web app. |
-| `show` | `id` (`so-ordered`) | Our six shows: name, what each covers, its proposed slot, and its place in the slate. Read by the web app. |
-| `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded with Yea or Nay's six from its show board. Read by the web app's broadcast graphics. |
+| `show` | `id` (`so-ordered`) | Our seven shows, in the order every show board lists them: name, what each covers (the header board's line, without its times), its proposed slot, and its place in the slate. The site shows no slot until the schedule is set. Read by the web app. |
+| `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded for all seven shows from their show boards. Read by the web app. |
 | `topic` | `id` (`budget`) | A sustained story we follow, such as a funding fight: its name, the kicker and line shown with it, one dated fact (the date, what it is, and the link it comes from), the editor who opened it, and when it was closed. Read by the web app, which gives each open topic a tab. |
 | `topic_bill` | `topic_id`, `bill_id` | The bills an editor has said belong to a topic, and who added each. Everything a topic's page shows about a bill is read from `public_record`; nothing about the bill is copied here. Read by the web app. |
 | `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
