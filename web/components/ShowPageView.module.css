@@ -1,15 +1,19 @@
 /* A show's page, from its Dec. 25 show board. The show's colour (--show-accent) marks rules and borders only; text keeps the
-   site's own colours, since some show colours are too dark to read on the ground. */
+   site's own colours, since some show colours are too dark to read on the ground. The studio is behind the page, so text
+   sits on panels dark enough to read over any part of the drawing. */
 .page { display: flex; flex-direction: column; gap: 48px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
 .page :global(.section-head) { border-top: 2px solid var(--show-accent); }
+.page > section { padding: 4px 24px 28px; border-radius: 20px; background: rgba(6, 10, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 600px) { .page > section { padding: 4px 14px 20px; } }
 
-.menu { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-family: var(--font-sans), sans-serif; font-size: 14px; }
+.menu { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(6, 10, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-family: var(--font-sans), sans-serif; font-size: 14px; }
 .menu a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
 .menu a:first-child { color: var(--accent-soft); font-weight: 600; margin-right: 12px; }
 
 .hero { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; padding: 40px; border: 1px solid var(--line-strong); border-radius: 24px;
-  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--show-accent) 22%, transparent) 0%, transparent 60%), var(--show-ground); }
+  background: linear-gradient(90deg, var(--show-ground) 0%, color-mix(in srgb, var(--show-ground) 94%, transparent) 50%, color-mix(in srgb, var(--show-ground) 30%, transparent) 100%); }
+@media (max-width: 960px) { .hero { background: color-mix(in srgb, var(--show-ground) 92%, transparent); } }
 .heroText { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .heroText p { margin: 0; max-width: 680px; }
 .kicker { color: var(--gold); border-bottom: 2px solid var(--show-accent); padding-bottom: 6px; }
@@ -18,7 +22,7 @@
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 999px;
   font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--text); text-decoration: none; }
-.founding { flex: 1 1 280px; margin: 0; max-width: 420px; }
+.founding { flex: 1 1 280px; margin: 0; max-width: 420px; padding: 20px; border-radius: 16px; background: color-mix(in srgb, var(--show-ground) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .founding blockquote { border-left-color: var(--show-accent); margin: 8px 0 0; }
 .founding p { font-size: 17px; font-style: italic; }
 
@@ -74,7 +78,3 @@
 .rules li { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-top: 2px solid var(--show-accent); font-family: var(--font-sans), sans-serif; font-size: 15px; color: var(--muted); }
 .rules strong { font-family: var(--font-serif), Georgia, serif; font-size: 20px; color: var(--text); }
 
-.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.show { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--line-strong); border-radius: 18px; text-decoration: none; color: var(--text); background: #0a1022; }
-.show strong { font-family: var(--font-serif), Georgia, serif; font-size: 24px; font-weight: 600; line-height: 1.1; }
-.show span { font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }

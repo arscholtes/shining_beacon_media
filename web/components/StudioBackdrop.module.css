@@ -1,0 +1,30 @@
+/* The Studio boards' page mode. The studio sits with the site's own backdrop at z-index -1, later in the page so it covers
+   it, and under everything else. Still, it runs the page's whole height as eight shots; moving, it is fixed to the window
+   and each layer slides by how far down the reader is (--stu-p), 533.34vh being the main layer's width at full height. */
+.studio { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #05070e; }
+.pan { display: none; }
+.strip { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.strip > svg { flex: 1 1 0; min-height: 0; width: 100%; display: block; }
+/* Darker under the site's header, which is see-through, so its labels read over the scenery. */
+.veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 14, 0.74) 0, rgba(5, 7, 14, 0.62) 230px, rgba(5, 7, 14, 0.1) 380px, rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
+
+@media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
+  .studio { position: fixed; }
+  .strip { display: none; }
+  .pan { display: block; position: absolute; inset: 0; }
+  .pan > img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
+  .f0 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 0.3), 0, 0); }
+  .f1 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh)), 0, 0); }
+  .f2 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.12), 0, 0); }
+  .f3 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.22), 0, 0); }
+  .f4 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.55), 0, 0); }
+}
+
+/* A phone holds the camera still, partway along. */
+@media (max-height: 2400px) and (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .f0 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 0.3), 0, 0); }
+  .f1 { transform: translate3d(calc(0.44 * (100vw - 533.34vh)), 0, 0); }
+  .f2 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.12), 0, 0); }
+  .f3 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.22), 0, 0); }
+  .f4 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.55), 0, 0); }
+}
