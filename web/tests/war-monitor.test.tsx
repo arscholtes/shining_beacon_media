@@ -1,0 +1,124 @@
+// The War Monitor: where the United States used force in 2025, as the White House reported it to Congress, the law's
+// deadlines, Congress's record on the war power, and the roll calls on the war-powers resolutions.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { WarMonitorView } from "../components/WarMonitorView.tsx";
+import type { VoteEntry } from "../lib/db/home.ts";
+import { HEADER_LINKS } from "../lib/nav.ts";
+import { isBuilt, plannedPage } from "../lib/routes.ts";
+import { AUTHORITIES, byAuthority, PLACES, REPORT, SOURCES, turnTo } from "../lib/war-monitor.ts";
+
+const vote: VoteEntry = {
+  id: "us-119-2-h-900", chamber: "House", date: "2026-12-10", question: "On Agreeing to the Resolution", result: "Failed",
+  yea: 200, nay: 220, notVoting: 12, bill: { id: "us-119-hconres-900", identifier: "H.Con.Res. 900", title: "A made-up war powers resolution" },
+  url: "https://example.org/roll900.xml", sourceId: "house-clerk-votes",
+};
+
+describe("the report's eight places", () => {
+  test("are the report's, in the order its opening sentence names them", () => {
+    expect(PLACES.map((p) => p.name)).toEqual(["Iran", "Iraq", "Nigeria", "Somalia", "Syria", "Yemen", "the Caribbean Sea", "the Eastern Pacific Ocean"]);
+    expect(REPORT.opening).toContain("Iran, Iraq, Nigeria, Somalia, Syria, Yemen, the Caribbean Sea, and the Eastern Pacific Ocean");
+  });
+
+  test("each rests on the authority the report's section on it cites", () => {
+    expect(Object.fromEntries(PLACES.map((p) => [p.id, p.authority]))).toEqual({
+      iran: "article-ii", iraq: "aumf-2001", nigeria: "aumf-2001", somalia: "no-change", syria: "aumf-2001", yemen: "article-ii",
+      "caribbean-sea": "article-ii", "eastern-pacific": "article-ii",
+    });
+  });
+
+  test("count four on Article II, three on the 2001 AUMF and one with no change", () => {
+    expect(byAuthority()).toEqual([["article-ii", 4], ["aumf-2001", 3], ["no-change", 1]]);
+    expect(Object.keys(AUTHORITIES)).toEqual(["article-ii", "aumf-2001", "no-change"]);
+  });
+
+  test("each quotes the report and names the page its words are on", () => {
+    for (const p of PLACES) {
+      expect(p.quote.length).toBeGreaterThan(8);
+      expect([1, 2, 3]).toContain(p.page);
+    }
+    expect(PLACES.find((p) => p.id === "nigeria")!.quote).toContain("The Government of Nigeria consented to this operation.");
+    expect(PLACES.find((p) => p.id === "somalia")!.quote).toBe("No change.");
+    expect(REPORT.url).toBe("https://www.whitehouse.gov/wp-content/uploads/2026/02/Use-of-Military-Force-and-Related-National-Security-Operations.pdf");
+  });
+});
+
+describe("the War Monitor page", () => {
+  const page = renderToStaticMarkup(<WarMonitorView votes={null} />);
+
+  test("shows each place with its authority, and the report's opening sentence beside the count", () => {
+    for (const p of PLACES) expect(page).toContain(p.name);
+    for (const a of Object.values(AUTHORITIES)) expect(page).toContain(a.label);
+    expect(page).toContain(REPORT.opening);
+    expect(page).toContain(`href="${REPORT.url}"`);
+  });
+
+  test("prints no coordinates and no simulated event", () => {
+    expect(page).not.toContain("°");
+    expect(page).not.toMatch(/SIMULAT/i);
+    expect(page).not.toContain("LINK NOMINAL");
+    expect(page).not.toContain("SAMPLE");
+  });
+
+  test("states the law's three deadlines", () => {
+    expect(page).toContain("48 hours");
+    expect(page).toContain("60 days");
+    expect(page).toContain("30 more days");
+    expect(page).toContain("50 U.S.C. 1543");
+  });
+
+  test("gives each date of Congress's record as its source gives it", () => {
+    expect(page).toContain("June 4, 1942");
+    expect(page).toContain("November 1973");
+    expect(page).toContain("Sept. 18, 2001");
+    expect(page).toContain("Dec. 18, 2025");
+    expect(page).not.toContain("June 5, 1942");
+    expect(page).not.toContain("since 1971");
+  });
+
+  test("links every source it rests on", () => {
+    for (const s of SOURCES) expect(page).toContain(`href="${s.url.replace(/&/g, "&amp;")}"`);
+  });
+
+  test("says no bills are followed here yet until the war-powers topic is open", () => {
+    expect(page).toContain("No bills are followed here yet.");
+  });
+
+  test("shows the roll calls it is given, each linking to its page with the source's result", () => {
+    const withVotes = renderToStaticMarkup(<WarMonitorView votes={[vote]} />);
+    expect(withVotes).toContain('href="/votes/us-119-2-h-900"');
+    expect(withVotes).toContain("Failed");
+    expect(withVotes).not.toContain("No bills are followed here yet.");
+  });
+});
+
+describe("the globe", () => {
+  test("turns the shortest way to each place, never more than half a turn, and ends facing it", () => {
+    for (const from of PLACES) {
+      for (const to of PLACES) {
+        const start = -from.globe.lon;
+        const end = turnTo(start, to.globe.lon);
+        expect(Math.abs(end - start)).toBeLessThanOrEqual(180);
+        expect((((end + to.globe.lon) % 360) + 360) % 360).toBeCloseTo(0, 6);
+      }
+    }
+  });
+
+  test("keeps still under reduced motion", () => {
+    const css = readFileSync(fileURLToPath(new URL("../components/WarGlobe.module.css", import.meta.url)), "utf8");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^}]*\{[^}]*animation: none/);
+  });
+});
+
+describe("where readers find it", () => {
+  test("is a built page, under a World desk that is designed but not built", () => {
+    expect(isBuilt("/world/war-monitor")).toBe(true);
+    expect(plannedPage("/world")).toEqual({ title: "World" });
+  });
+
+  test("has a link in the header's top strip", () => {
+    expect(HEADER_LINKS).toContainEqual({ label: "War Monitor", href: "/world/war-monitor" });
+  });
+});
