@@ -74,6 +74,11 @@ describe("a show's page", () => {
     expect(html).toContain("In development · coming soon");
   });
 
+  test("offers to watch the latest only when there is one", () => {
+    expect(page("so-ordered")).not.toContain("Watch the latest");
+    expect(page("yea-or-nay", { episodes: EPISODES })).toContain("Watch the latest");
+  });
+
   test("leads with the newest episode it is given, with its edition, its sources and a YouTube link", () => {
     const html = page("yea-or-nay", { show: { ...LINEUP[0]!, published: true }, episodes: EPISODES });
     expect(html.indexOf("The newer episode")).toBeLessThan(html.indexOf("The older episode"));
