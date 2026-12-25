@@ -8,7 +8,7 @@ import type { Episode, RollCall, Segment } from "../lib/db/onair.ts";
 import type { Show } from "../lib/db/record.ts";
 import { isBuilt, plannedPage } from "../lib/routes.ts";
 import { CHANNEL, SHOW_PAGES } from "../lib/shows.ts";
-import { PLACES } from "../lib/war-monitor.ts";
+import { AUTHORITIES, PLACES } from "../lib/war-monitor.ts";
 
 const IDS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled"];
 const LINEUP: Show[] = IDS.map((id) => ({ id, name: `Show ${id}`, covers: `What ${id} covers`, published: false }));
@@ -99,6 +99,11 @@ describe("a signature segment from the record", () => {
       expect(html).toContain(renderToStaticMarkup(<>{p.name}</>));
     }
     expect(html).toContain('href="/world/war-monitor"');
+  });
+
+  test("Among Nations says what each authority its places cite means, as the station does", () => {
+    const html = page("among-nations");
+    for (const a of new Set(PLACES.map((p) => p.authority))) expect(html).toContain(renderToStaticMarkup(<>{AUTHORITIES[a].note}</>));
   });
 
   test("In Congress Assembled's Division lists the four 1964 roll calls with their counts, each linked", () => {
