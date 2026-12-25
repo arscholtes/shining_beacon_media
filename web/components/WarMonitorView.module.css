@@ -1,0 +1,66 @@
+/* The War Monitor's station: the canvas board's teal on near-black, with the site's yea and nay colours for votes. */
+.monitor {
+  display: flex; flex-direction: column; gap: 22px; padding: 18px 20px 28px; color: #d9fffa;
+  background: radial-gradient(ellipse at 50% 0%, rgba(63, 230, 208, 0.08), transparent 60%), #031316;
+  border: 1px solid rgba(63, 230, 208, 0.22);
+}
+.monitor a { color: #3fe6d0; }
+.monitor a:hover { color: #ffffff; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(63, 230, 208, 0.18); }
+.wordmark { display: flex; flex-direction: column; gap: 3px; margin-right: auto; }
+.name { font-family: var(--font-mono), monospace; font-size: 20px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #d9fffa; }
+.byline, .tag, .kicker, .head span, .cite, .mono, .chamber { font-family: var(--font-mono), monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.byline { font-size: 10.5px; color: #6fb5ac; }
+.tag { padding: 2px 7px; border: 1px solid #3fe6d0; font-size: 10.5px; color: #3fe6d0; white-space: nowrap; }
+.exit { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid rgba(63, 230, 208, 0.32);
+  font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+
+.intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
+.introText { flex: 1 1 560px; display: flex; flex-direction: column; gap: 10px; }
+.introText h1 { margin: 0; font-family: var(--font-sans), sans-serif; font-size: clamp(30px, 4.6vw, 46px); font-weight: 800; line-height: 1.05; letter-spacing: 0.02em; color: #d9fffa; }
+.kicker { font-size: 11px; color: #c9fbf4; }
+.dek { margin: 0; max-width: 780px; font-size: 18px; line-height: 1.45; color: #9fd8d0; }
+.counts { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.counts div { box-sizing: border-box; min-width: 120px; display: flex; flex-direction: column-reverse; gap: 4px; padding: 10px 14px; border: 1px solid rgba(63, 230, 208, 0.32); }
+.counts dt { font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6fb5ac; }
+.counts dd { margin: 0; font-family: var(--font-mono), monospace; font-size: 34px; line-height: 1; color: #c9fbf4; }
+.counts dd.hot { color: #ff8a7a; }
+.counts dd[data-authority="aumf-2001"] { color: #3fe6d0; }
+.counts dd[data-authority="no-change"] { color: #6fb5ac; }
+.opening { margin: 0; max-width: 980px; font-size: 15px; line-height: 1.5; color: #9fd8d0; }
+
+.section { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid rgba(63, 230, 208, 0.18); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.head h2 { margin: 0; font-family: var(--font-mono), monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: #3fe6d0; }
+.head span { font-size: 11px; color: #6fb5ac; }
+.note { margin: 0; max-width: 900px; font-size: 15px; line-height: 1.5; color: #9fd8d0; }
+
+.clock { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.clock li { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgba(63, 230, 208, 0.32); font-size: 15px; line-height: 1.45; color: #d9fffa; }
+.span { font-family: var(--font-mono), monospace; font-size: 30px; line-height: 1; color: #c9fbf4; }
+.cite { font-size: 11px; }
+
+.milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.milestone { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgba(63, 230, 208, 0.32); }
+.figure { font-family: var(--font-mono), monospace; font-size: 30px; line-height: 1; color: #c9fbf4; }
+.milestone h3 { margin: 0; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: #3fe6d0; }
+.milestone p { margin: 0; font-size: 15px; line-height: 1.45; color: #d9fffa; }
+.milestone p.links { font-size: 13px; color: #9fd8d0; }
+
+.empty { margin: 0; padding: 14px; border: 1px dashed rgba(63, 230, 208, 0.32); color: #9fd8d0; }
+.tableWrap { overflow-x: auto; border: 1px solid rgba(63, 230, 208, 0.32); }
+.votes { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.votes th { padding: 8px 10px; text-align: left; font-family: var(--font-mono), monospace; font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #6fb5ac; border-bottom: 1px solid rgba(63, 230, 208, 0.32); }
+.votes td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid rgba(63, 230, 208, 0.12); color: #d9fffa; }
+.votes td a { display: inline-block; min-height: 24px; }
+.mono { font-size: 12.5px; white-space: nowrap; }
+.chamber { display: block; font-size: 10.5px; color: #6fb5ac; }
+.yea { color: #4f7bff; } .nay { color: #f28c38; }
+
+.sources { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 20px; }
+.sources li { display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; line-height: 1.4; color: #9fd8d0; }
+
+.motto { margin: 0; padding-top: 14px; border-top: 1px solid rgba(63, 230, 208, 0.18); text-align: center; font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #6fb5ac; }
+
+@media (max-width: 700px) { .monitor { padding: 14px 12px 22px; } .counts div { min-width: 0; flex: 1 1 40%; } }

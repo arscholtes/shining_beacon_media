@@ -15,6 +15,7 @@ export const HEADER_NAV: (NavLink & { kicker: string })[] = [
 
 export const HEADER_LINKS: NavLink[] = [
   { label: "Capitol live", href: "/capitol-live" },
+  { label: "War Monitor", href: "/world/war-monitor" },
   { label: "Calendar", href: "/calendar" },
   { label: "My reps", href: "/my-reps" },
   { label: "Search", href: "/search" },
