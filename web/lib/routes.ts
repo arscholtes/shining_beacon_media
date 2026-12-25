@@ -60,6 +60,9 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   // Money and vote previews
   ["/money", "Money and elections", "built"],
   ["/votes/:id/preview", "Vote preview", "planned"],
+  // The world desk and its War Monitor
+  ["/world", "World", "planned"],
+  ["/world/war-monitor", "War Monitor", "built"],
 ];
 
 const MATCHERS = SITE_MAP.map(([pattern, title, status]) => ({

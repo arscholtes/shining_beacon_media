@@ -101,7 +101,8 @@ describe("the globe", () => {
         const start = -from.globe.lon;
         const end = turnTo(start, to.globe.lon);
         expect(Math.abs(end - start)).toBeLessThanOrEqual(180);
-        expect((((end + to.globe.lon) % 360) + 360) % 360).toBeCloseTo(0, 6);
+        const off = (((end + to.globe.lon) % 360) + 360) % 360;
+        expect(Math.min(off, 360 - off)).toBeCloseTo(0, 6);
       }
     }
   });
