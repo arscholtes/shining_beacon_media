@@ -12,17 +12,11 @@ export type Passkey = {
   createdAt: Date; lastUsedAt: Date | null;
 };
 
-// drizzle, built on this same client in client.ts, makes it return timestamps as Postgres's text, so the two times arrive as strings.
-type Row = Omit<Passkey, "transports" | "counter" | "createdAt" | "lastUsedAt"> & {
-  transports: string | null; counter: string; createdAt: string; lastUsedAt: string | null;
-};
+type Row = Omit<Passkey, "transports" | "counter"> & { transports: string | null; counter: string };
 
 const COLUMNS = sql`id, user_id as "userId", public_key as "publicKey", webauthn_user_id as "webauthnUserId", counter,
                     device_type as "deviceType", backed_up as "backedUp", transports, created_at as "createdAt", last_used_at as "lastUsedAt"`;
-const fromRow = (r: Row): Passkey => ({
-  ...r, publicKey: new Uint8Array(r.publicKey), counter: Number(r.counter), transports: r.transports ? r.transports.split(",") : [],
-  createdAt: new Date(r.createdAt), lastUsedAt: r.lastUsedAt === null ? null : new Date(r.lastUsedAt),
-});
+const fromRow = (r: Row): Passkey => ({ ...r, publicKey: new Uint8Array(r.publicKey), counter: Number(r.counter), transports: r.transports ? r.transports.split(",") : [] });
 
 /** Remembers a challenge for five minutes. `userId` is the reader adding a passkey, or null for a sign-in. */
 export async function keepChallenge(challenge: string, userId: string | null, q: Sql = sql): Promise<void> {

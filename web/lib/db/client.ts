@@ -1,6 +1,4 @@
-import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "./schema.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -14,4 +12,3 @@ if (!url) {
  * Named prepared statements stay off so the same code also runs behind such a pooler.
  */
 export const sql = postgres(url, { max: 10, prepare: false, connection: { statement_timeout: 10_000 } });
-export const db = drizzle(sql, { schema });
