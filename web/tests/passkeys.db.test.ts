@@ -3,7 +3,7 @@ import { createHash, createSign, generateKeyPairSync, randomBytes, type KeyObjec
 import { afterAll, describe, expect, test } from "vitest";
 import { eraseUser, redeemLink, requestLink, sessionFor } from "../lib/db/accounts.ts";
 import { sql } from "../lib/db/client.ts";
-import { CHALLENGE_MINUTES, passkeysOf, removePasskey } from "../lib/db/passkeys.ts";
+import { CHALLENGE_MINUTES, markUsed, passkeyById, passkeysOf, removePasskey } from "../lib/db/passkeys.ts";
 import { finishRegistration, finishSignIn, registrationOptions, signInOptions } from "../lib/passkey.ts";
 import { inRolledBackTransaction } from "./helpers/db.ts";
 
@@ -69,6 +69,15 @@ class Device {
 /** A signed-in reader, the way the emailed link makes one. */
 async function reader(tx: typeof sql, email = "reader@example.org") {
   return (await sessionFor((await redeemLink(await requestLink(email, tx), tx))!, tx))!;
+}
+
+/**
+ * @param column ["created_at" | "last_used_at"] which of the passkey's times
+ * @return [Promise<number>] that time as stored, in whole milliseconds since 1970, which is all a Date holds
+ */
+async function storedMs(tx: typeof sql, id: string, column: "created_at" | "last_used_at"): Promise<number> {
+  const [{ ms }] = await tx<{ ms: number }[]>`select floor(extract(epoch from ${tx(column)}) * 1000)::float8 as ms from reader.passkey where id = ${id}`;
+  return ms;
 }
 
 /** A reader with a passkey on a device. */
@@ -167,6 +176,29 @@ describe("a reader's passkeys", () => {
     await removePasskey(me.userId, device.id, tx);
     expect(await passkeysOf(me.userId, tx)).toEqual([]);
     expect(await finishSignIn(device.assertion((await signInOptions(tx, SITE)).challenge), tx, SITE)).toBeNull();
+  }));
+
+  test("say when each was added, as a date", () => inRolledBackTransaction(async (tx) => {
+    const { me, device } = await readerWithPasskey(tx);
+    const [key] = await passkeysOf(me.userId, tx);
+    expect(key!.createdAt).toBeInstanceOf(Date);
+    expect(key!.createdAt.getTime()).toBe(await storedMs(tx, device.id, "created_at"));
+  }));
+
+  test("say when each last signed in, as a date", () => inRolledBackTransaction(async (tx) => {
+    const { me, device } = await readerWithPasskey(tx);
+    await markUsed(device.id, 1, tx);
+    const [key] = await passkeysOf(me.userId, tx);
+    expect(key!.lastUsedAt).toBeInstanceOf(Date);
+    expect(key!.lastUsedAt!.getTime()).toBe(await storedMs(tx, device.id, "last_used_at"));
+  }));
+
+  test("give the same dates when one is looked up by its credential id", () => inRolledBackTransaction(async (tx) => {
+    const { device } = await readerWithPasskey(tx);
+    await markUsed(device.id, 1, tx);
+    const key = await passkeyById(device.id, tx);
+    expect(key!.createdAt.getTime()).toBe(await storedMs(tx, device.id, "created_at"));
+    expect(key!.lastUsedAt!.getTime()).toBe(await storedMs(tx, device.id, "last_used_at"));
   }));
 
   test("and the challenges they asked for go when the account is deleted", () => inRolledBackTransaction(async (tx) => {
