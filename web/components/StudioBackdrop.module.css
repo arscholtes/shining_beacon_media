@@ -5,8 +5,8 @@
 .pan { display: none; }
 .strip { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .strip > svg { flex: 1 1 0; min-height: 0; width: 100%; display: block; }
-/* Darker under the site's header, which is see-through, so its labels read over the scenery. */
-.veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 14, 0.74) 0, rgba(5, 7, 14, 0.62) 230px, rgba(5, 7, 14, 0.1) 380px, rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
+/* Nearly solid under the site's header, which is see-through, so the studio's lit signs do not read as part of it. */
+.veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 14, 0.94) 0, rgba(5, 7, 14, 0.94) 230px, rgba(5, 7, 14, 0.1) 380px, rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
 
 @media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
   .studio { position: fixed; }
