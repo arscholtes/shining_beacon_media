@@ -123,6 +123,9 @@ function SignatureBody({ signature }: { signature: Signature }) {
             {PLACES.map((p) => <li key={p.id}><span className="mono">{p.code}</span><strong>{p.name}</strong><span className="mono">{AUTHORITIES[p.authority].label}</span></li>)}
           </ol>
           <ol className={styles.clock}>{CLOCK.map((c) => <li key={c.span}><strong>{c.span}</strong><span>{c.what}</span></li>)}</ol>
+          <dl className={styles.authorities}>
+            {[...new Set(PLACES.map((p) => p.authority))].map((a) => <div key={a}><dt className="mono">{AUTHORITIES[a].label}</dt><dd>{AUTHORITIES[a].note}</dd></div>)}
+          </dl>
         </div>
       );
     case "division": {
