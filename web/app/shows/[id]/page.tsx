@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
+import { ShowStatus } from "../../../components/ShowStatus.tsx";
 import { episodes } from "../../../lib/db/onair.ts";
 import { shows } from "../../../lib/db/record.ts";
 import styles from "../onair.module.css";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
-/** A show's page, built from the Watch and Episode design boards: what the show covers, when it airs, and its episodes. */
+/** A show's page, built from the Watch and Episode design boards: what the show covers and its episodes. */
 export default async function ShowPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const lineup = await shows();
@@ -18,7 +19,8 @@ export default async function ShowPage({ params }: { params: Promise<{ id: strin
       <header>
         <nav aria-label="Breadcrumb" className="small crumbs"><a href="/shows">Shows</a> / {show.name}</nav>
         <h1>{show.name}</h1>
-        <p className="lead">{show.covers} · <span className="mono">{show.slot}</span></p>
+        <p className="lead">{show.covers}</p>
+        <ShowStatus show={show} />
       </header>
       <section aria-labelledby="ep-h" className="member-section">
         <div className="section-head"><h2 id="ep-h">Episodes</h2></div>

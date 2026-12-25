@@ -1,7 +1,9 @@
-import { FOOTER_COLUMNS, SITE_LINE } from "../lib/nav.ts";
+import { shows } from "../lib/db/record.ts";
+import { footerColumns, SITE_LINE } from "../lib/nav.ts";
 
-/** The site's footer: every section, by column. */
-export function Footer() {
+/** The site's footer: every section, by column, the shows read from the lineup. */
+export async function Footer() {
+  const lineup = await shows();
   return (
     <footer className="site-footer">
       <div className="wrap footer-columns">
@@ -12,7 +14,7 @@ export function Footer() {
           </a>
           <p className="small">{SITE_LINE} Votes are always blue and orange, never party colors.</p>
         </div>
-        {FOOTER_COLUMNS.map((c) => (
+        {footerColumns(lineup).map((c) => (
           <nav key={c.title} aria-label={c.title}>
             <span className="eyebrow blue">{c.title}</span>
             {c.links.map((l) => <a key={l.label} href={l.href}>{l.label}</a>)}

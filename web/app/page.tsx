@@ -15,6 +15,8 @@ import { BRANCHES } from "../lib/nav.ts";
 import { onThisDay } from "../lib/db/wiki.ts";
 import { viewer } from "../lib/viewer.ts";
 import { easternToday } from "../lib/dates.ts";
+import { lineupTitle } from "../lib/shows.ts";
+import { ShowStatus } from "../components/ShowStatus.tsx";
 
 const number = (n: number) => n.toLocaleString("en-US");
 /** How many published articles the carousel under the top story holds. */
@@ -84,13 +86,13 @@ export default async function Home() {
 
       <section>
         <div className="section-head">
-          <div><span className="eyebrow blue">On air</span><h2>{slate.length === 6 ? "Six shows" : "Our shows"}</h2></div>
-          <a href="/shows" className="more">The lineup and schedule</a>
+          <div><span className="eyebrow blue">On air</span><h2>{lineupTitle(slate.length)}</h2></div>
+          <a href="/shows" className="more">The lineup</a>
         </div>
         <div className="shows">
           {slate.map((s) => (
             <a key={s.id} href={`/shows/${s.id}`} className="panel">
-              <span className="headline">{s.name}</span><span className="dek">{s.covers}</span><span className="mono">{s.slot}</span>
+              <span className="headline">{s.name}</span><span className="dek">{s.covers}</span><ShowStatus show={s} />
             </a>
           ))}
         </div>
