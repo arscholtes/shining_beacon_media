@@ -587,8 +587,8 @@ INSERT INTO editorial.event_type VALUES
  ('weekly_digest','Weekly digest')
 ON CONFLICT (id) DO NOTHING;
 
--- Our own shows, in the order every show board lists them. Covers is the header board's line for each. Slots are
--- proposals, and the site does not show them.
+-- Our own shows, in the order every show board lists them. Covers is the header board's line for each, without its times.
+-- Slots are proposals, and the site does not show them.
 CREATE TABLE IF NOT EXISTS editorial.show (
   id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, covers TEXT NOT NULL, slot TEXT NOT NULL, position INTEGER NOT NULL UNIQUE
 );
@@ -596,7 +596,7 @@ CREATE TABLE IF NOT EXISTS editorial.show (
 UPDATE editorial.show SET position = 7 WHERE id = 'in-congress-assembled' AND position = 6;
 INSERT INTO editorial.show VALUES
  ('yea-or-nay','Yea or Nay','Bills in Congress','Tue (House) and Thu (Senate), 7 PM',1),
- ('the-whip-count','The Whip Count','Vote nights, live. After Hours from 9','Mon 7 PM, and live on major votes',2),
+ ('the-whip-count','The Whip Count','Vote nights, live','Mon 7 PM, and live on major votes',2),
  ('faithfully-executed','Faithfully Executed','White House and agencies','Wed 7 PM',3),
  ('so-ordered','So Ordered','The Supreme Court and federal bench','Fri noon, and opinion days',4),
  ('the-several-states','The Several States','Statehouses, local, territories','Sat 10 AM',5),
@@ -607,7 +607,6 @@ ON CONFLICT (id) DO NOTHING;
 UPDATE editorial.show SET covers = v.new
 FROM (VALUES
  ('yea-or-nay','One bill per episode','Bills in Congress'),
- ('the-whip-count','Vote nights, live','Vote nights, live. After Hours from 9'),
  ('so-ordered','The courts','The Supreme Court and federal bench'),
  ('in-congress-assembled','History, from the Congressional Wiki','History, from the record')
 ) AS v(id, old, new)
