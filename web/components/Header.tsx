@@ -4,6 +4,7 @@ import { openTopics } from "../lib/db/topic.ts";
 import { daysUntil, statusLine } from "../lib/floor.ts";
 import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { viewer } from "../lib/viewer.ts";
+import { ShowStatus } from "./ShowStatus.tsx";
 import { easternToday } from "../lib/dates.ts";
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
@@ -39,9 +40,9 @@ export async function Header() {
             <summary><span className="eyebrow">{n.kicker}</span>{n.label}</summary>
             <div className="shows-panel">
               {slate.map((s) => (
-                <a key={s.id} href={`/shows/${s.id}`}><strong>{s.name}</strong><span>{s.covers}</span><span className="mono">{s.slot}</span></a>
+                <a key={s.id} href={`/shows/${s.id}`}><strong>{s.name}</strong><span>{s.covers}</span><ShowStatus show={s} /></a>
               ))}
-              <a href="/shows">All shows and the weekly schedule</a>
+              <a href="/shows">All shows</a>
             </div>
           </details>
         ) : (

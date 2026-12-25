@@ -3,6 +3,7 @@
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
 import { episodes, floorActions } from "../lib/db/onair.ts";
+import { shows } from "../lib/db/record.ts";
 import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -24,6 +25,20 @@ async function seedOnAir(q: typeof sql): Promise<void> {
     ('us-house', 'f2', '2026-11-27T12:02:25', 'H24800', null, null, 'The House received a communication.', null, 'test-floor'),
     ('us-house', 'f3', '2026-11-27T12:04:38', 'H61000', 'H.R. 5', null, 'The Speaker announced that the House do now adjourn.', 'https://example.org/f3', 'test-floor')`;
 }
+
+describe("the lineup", () => {
+  test("says which shows have a published episode, a draft or an article not counting", () => inRolledBackTransaction(async (tx) => {
+    await seedOnAir(tx);
+    await tx`insert into editorial.show (id, name, covers, slot, position) values ('show-c', 'Show C', 'Nothing out yet', 'Sun 6 PM', 103)`;
+    await tx`insert into editorial.media_item (id, kind, show, title, published) values
+      ('ep-draft-c', 'episode', 'Show C', 'Not out yet', null), ('ar-c', 'article', 'Show C', 'An article', '2026-11-04')`;
+    expect((await shows(tx)).filter((s) => s.id.startsWith("show-"))).toEqual([
+      { id: "show-a", name: "Show A", covers: "One bill per episode", published: true },
+      { id: "show-b", name: "Show B", covers: "The courts", published: true },
+      { id: "show-c", name: "Show C", covers: "Nothing out yet", published: false },
+    ]);
+  }));
+});
 
 describe("a show's episodes", () => {
   test("are its published episodes, newest first, not its articles", () => inRolledBackTransaction(async (tx) => {

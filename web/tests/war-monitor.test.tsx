@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { WarMonitorView } from "../components/WarMonitorView.tsx";
 import type { VoteEntry } from "../lib/db/home.ts";
-import { HEADER_LINKS } from "../lib/nav.ts";
+import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { isBuilt, plannedPage } from "../lib/routes.ts";
 import { AUTHORITIES, byAuthority, PLACES, REPORT, SOURCES, turnTo } from "../lib/war-monitor.ts";
 
@@ -156,7 +156,8 @@ describe("where readers find it", () => {
     expect(plannedPage("/world")).toEqual({ title: "World" });
   });
 
-  test("has a link in the header's top strip", () => {
-    expect(HEADER_LINKS).toContainEqual({ label: "War Monitor", href: "/world/war-monitor" });
+  test("is reached through the header's World tab, not a link of its own in the top strip", () => {
+    expect(HEADER_NAV).toContainEqual({ kicker: "Art. VI", label: "World", href: "/world" });
+    expect(HEADER_LINKS.map((l) => l.href)).not.toContain("/world/war-monitor");
   });
 });
