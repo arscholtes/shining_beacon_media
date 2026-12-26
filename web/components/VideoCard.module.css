@@ -1,0 +1,8 @@
+/* The VideoCard board: an episode's card, on the show pages. */
+.card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line-strong); border-radius: 16px; background: rgba(13, 19, 34, 0.78); }
+.lead { padding: 28px; border-color: var(--show-accent, var(--line-strong)); }
+.title { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--text); }
+.lead .title { font-size: 30px; }
+.dek { margin: 0; font-size: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
+.meta a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-soft); font-weight: 600; }
