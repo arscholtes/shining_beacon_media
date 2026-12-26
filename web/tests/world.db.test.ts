@@ -70,13 +70,13 @@ describe("the confirmation votes on ambassadors and envoys", () => {
 describe("the resolutions to block an arms sale", () => {
   test("are the joint resolutions of disapproval of a sale or export of defense articles in the Congress asked for, the newest filed first, each with its roll calls in the order they were held", () => inRolledBackTransaction(async (tx) => {
     await seedIndiana(tx);
-    await tx`insert into public_record.bill (id, body_id, identifier, title, introduced) values
-      ('us-119-sjres-900', 'us-senate', 'S.J.Res. 900', 'A joint resolution providing for congressional disapproval of the proposed foreign military sale to a made-up country of certain defense articles and services.', '2026-03-19'),
-      ('us-119-hjres-902', 'us-house', 'H.J.Res. 902', 'Providing for congressional disapproval of the proposed foreign military sale to another made-up country of certain defense articles and services.', '2026-07-02'),
-      ('us-119-sjres-903', 'us-senate', 'S.J.Res. 903', 'A joint resolution providing for congressional disapproval of the proposed export of certain defense articles to a made-up country.', '2025-03-27'),
-      ('us-119-sjres-904', 'us-senate', 'S.J.Res. 904', 'A joint resolution providing for congressional disapproval under chapter 8 of title 5, United States Code, of a made-up rule.', '2025-04-01'),
-      ('us-119-hres-905', 'us-house', 'H.Res. 905', 'Providing for consideration of the joint resolution (H.J. Res. 902) providing for congressional disapproval of the proposed foreign military sale to another made-up country of certain defense articles and services.', '2026-07-10'),
-      ('us-118-sjres-906', 'us-senate', 'S.J.Res. 906', 'A joint resolution providing for congressional disapproval of the proposed foreign military sale to a made-up country of certain defense articles and services.', '2023-05-01')`;
+    await tx`insert into public_record.bill (id, body_id, session, identifier, title, introduced) values
+      ('us-119-sjres-900', 'us-senate', '119', 'S.J.Res. 900', 'A joint resolution providing for congressional disapproval of the proposed foreign military sale to a made-up country of certain defense articles and services.', '2026-03-19'),
+      ('us-119-hjres-902', 'us-house', '119', 'H.J.Res. 902', 'Providing for congressional disapproval of the proposed foreign military sale to another made-up country of certain defense articles and services.', '2026-07-02'),
+      ('us-119-sjres-903', 'us-senate', '119', 'S.J.Res. 903', 'A joint resolution providing for congressional disapproval of the proposed export of certain defense articles to a made-up country.', '2025-03-27'),
+      ('us-119-sjres-904', 'us-senate', '119', 'S.J.Res. 904', 'A joint resolution providing for congressional disapproval under chapter 8 of title 5, United States Code, of a made-up rule.', '2025-04-01'),
+      ('us-119-hres-905', 'us-house', '119', 'H.Res. 905', 'Providing for consideration of the joint resolution (H.J. Res. 902) providing for congressional disapproval of the proposed foreign military sale to another made-up country of certain defense articles and services.', '2026-07-10'),
+      ('us-118-sjres-906', 'us-senate', '118', 'S.J.Res. 906', 'A joint resolution providing for congressional disapproval of the proposed foreign military sale to a made-up country of certain defense articles and services.', '2023-05-01')`;
     await seedVotes(tx, [
       ["us-119-2-s-901", "us-senate", 119, "2026-04-15", "On the Motion to Discharge", "S.J.Res. 900", "Motion to Discharge Rejected", "1/2", 36, 63, "us-119-sjres-900"],
       ["us-119-2-s-899", "us-senate", 119, "2026-04-14", "On the Motion to Proceed", "S.J.Res. 900", "Motion to Proceed Rejected", "1/2", 40, 59, "us-119-sjres-900"],
