@@ -51,8 +51,8 @@ def runs(con):
     return con.execute("SELECT job, result, finished_at IS NOT NULL, error FROM job_run ORDER BY id").fetchall()
 
 
-def test_the_schedule_holds_the_six_data_jobs_at_the_times_herald_runs_them_but_the_backfill_once_a_night():
-    assert scheduled() == {**HERALD, "history": "10 1 * * *"}
+def test_the_schedule_holds_the_six_data_jobs_at_the_times_herald_runs_them_but_the_backfill_once_a_night_and_ucdp_once_a_week():
+    assert scheduled() == {**HERALD, "history": "10 1 * * *", "ucdp": "0 7 * * 1"}
 
 
 def test_the_schedule_says_its_times_are_eastern():
@@ -62,7 +62,7 @@ def test_the_schedule_says_its_times_are_eastern():
 def test_every_scheduled_job_is_one_the_runner_knows_and_runs_the_command_the_readme_lists():
     from sbm_data import jobs
 
-    assert set(jobs.JOBS) == set(HERALD)
+    assert set(jobs.JOBS) == set(HERALD) | {"ucdp"}
     assert {name: job.command for name, job in jobs.JOBS.items()} == {
         "floor": ("scripts/collect.py", "floor"),
         "votes-sitting": ("scripts/collect.py", "votes", "--only-if-in-session"),
@@ -70,6 +70,7 @@ def test_every_scheduled_job_is_one_the_runner_knows_and_runs_the_command_the_re
         "history": ("scripts/collect.py", "history", "--minutes", "50"),
         "daily": ("scripts/daily.sh",),
         "portraits": ("scripts/collect.py", "portraits"),
+        "ucdp": ("scripts/collect.py", "ucdp"),
     }
 
 
