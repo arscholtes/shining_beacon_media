@@ -1,0 +1,35 @@
+/* The Studio boards' page mode. The studio sits with the site's own backdrop at z-index -1, later in the page so it covers
+   it, and under everything else. Still, it runs the page's whole height as eight shots; moving, it is fixed to the window
+   and each layer slides by how far down the reader is (--stu-p), 533.34vh being the main layer's width at full height. */
+.studio { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #05070e; }
+.pan { display: none; }
+.strip { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.strip > svg { flex: 1 1 0; min-height: 0; width: 100%; display: block; }
+/* Nearly solid under the site's header, which is see-through, so the studio's lit signs do not read as part of it. The
+   header's depth is measured (StudioPan): from the page's top for the still studio, and what is left of it in the window
+   for the moving one. Until it is measured, the shade assumes a phone's tall header. */
+.veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 14, 0.94) 0, rgba(5, 7, 14, 0.94) var(--stu-head-page, 480px),
+  rgba(5, 7, 14, 0.1) calc(var(--stu-head-page, 480px) + 150px), rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
+
+@media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
+  .studio { position: fixed; }
+  .strip { display: none; }
+  .pan { display: block; position: absolute; inset: 0; }
+  .pan > img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
+  .veil { background: linear-gradient(180deg, rgba(5, 7, 14, 0.94) 0, rgba(5, 7, 14, 0.94) var(--stu-head-view, 480px),
+    rgba(5, 7, 14, 0.1) calc(var(--stu-head-view, 480px) + min(150px, var(--stu-head-view, 480px))), rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
+  .f0 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 0.3), 0, 0); }
+  .f1 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh)), 0, 0); }
+  .f2 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.12), 0, 0); }
+  .f3 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.22), 0, 0); }
+  .f4 { transform: translate3d(calc(var(--stu-p, 0) * (100vw - 533.34vh) * 1.55), 0, 0); }
+}
+
+/* A phone holds the camera still, partway along. */
+@media (max-height: 2400px) and (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .f0 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 0.3), 0, 0); }
+  .f1 { transform: translate3d(calc(0.44 * (100vw - 533.34vh)), 0, 0); }
+  .f2 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.12), 0, 0); }
+  .f3 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.22), 0, 0); }
+  .f4 { transform: translate3d(calc(0.44 * (100vw - 533.34vh) * 1.55), 0, 0); }
+}
