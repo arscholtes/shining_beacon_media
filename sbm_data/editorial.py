@@ -358,6 +358,13 @@ def store_article(con, draft, vote_id):
     """Store a writer's draft about one roll call, or replace one not yet published. Returns its id,
     `<roll call>-<writer>`. Raises Refused when the checker does not pass the draft against the record's fact sheet,
     and LookupError for a roll call the record does not hold."""
+    media_id = _store(con, draft, vote_id)
+    con.commit()
+    return media_id
+
+
+def _store(con, draft, vote_id):
+    """Store a draft as store_article does, without committing. Returns its id."""
     if not draft.get("writer"):
         raise ValueError("a draft names its writer")
     media_id = f"{vote_id}-{draft['writer']}"
@@ -370,7 +377,6 @@ def store_article(con, draft, vote_id):
                    ON CONFLICT (media_id) DO UPDATE SET draft = EXCLUDED.draft, edited_by = NULL""",
                 (media_id, draft["writer"], vote_id, draft["body"], Jsonb(draft), Jsonb(sheet)))
     _write_text(con, media_id, text, sheet)
-    con.commit()
     return media_id
 
 
@@ -392,13 +398,33 @@ def publish_article(con, media_id, editor, published):
     it stands, and the article keeps that fact sheet."""
     if not editor:
         raise ValueError("publishing an article needs a named editor")
+    _publish(con, media_id, editor, published)
+    con.commit()
+
+
+def post_article(con, draft, vote_id, publisher, published):
+    """Store a writer's draft and publish it at once under the given name, on a date, in one transaction. Returns its
+    id. Raises Refused when the checker does not pass the draft, and nothing is stored."""
+    if not publisher:
+        raise ValueError("posting an article needs the name it is published under")
+    try:
+        media_id = _store(con, draft, vote_id)
+        _publish(con, media_id, publisher, published)
+    except Exception:
+        con.rollback()
+        raise
+    con.commit()
+    return media_id
+
+
+def _publish(con, media_id, editor, published):
+    """Publish a draft as publish_article does, without committing."""
     draft, vote_id = _draft_article(con, media_id)
     headline, summary, body = con.execute("""SELECT m.title, m.dek, a.body FROM media_item m JOIN article a ON a.media_id = m.id
                                              WHERE m.id = %s""", (media_id,)).fetchone()
     sheet = _checked(con, vote_id, {"headline": headline, "summary": summary, "body": body}, draft["sources"])
     con.execute("UPDATE media_item SET published = %s WHERE id = %s", (datetime.fromisoformat(published).date().isoformat(), media_id))
     con.execute("UPDATE article SET published_by = %s, sheet = %s WHERE media_id = %s", (editor, Jsonb(sheet), media_id))
-    con.commit()
 
 
 def articles(con):

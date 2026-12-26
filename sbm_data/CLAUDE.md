@@ -44,8 +44,10 @@ are in the root `CLAUDE.md`; these apply to this folder.
 
 - A proposal saves a copy of the page it cites and waits in `review_item`. Only `approve`,
   with a reviewer's name, creates a `stated_position`.
-- Nothing here publishes on behalf of a tool or an agent. Do not add a path that approves
-  without a named person.
+- Nothing here approves on behalf of a tool or an agent. Do not add a path that approves
+  without a named person. Articles are the one exception to publishing: `post_article` stores a
+  writer's draft and publishes it under the name it is given (the name in `SBM_EDITOR`), and only
+  when the checker passes it; a draft it refuses is not stored.
 - An episode is a draft until `publish_episode`, which needs a named editor, its YouTube video and at
   least one source. A published episode is never redrafted; what it got wrong goes in `correction`.
 - A key fact on an episode names one of its own sources (the database holds it to that), and a segment

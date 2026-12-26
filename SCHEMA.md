@@ -140,8 +140,10 @@ Written through `sbm_data/editorial.py` (`scripts/articles.py`). Each rule is a 
 1. A draft is stored only if the writers' checker (`sbm_data/writers.py`) passes it, and it is checked again at the
    moment it is published. Every check is against the fact sheet the record gives for the roll call at that moment,
    never one the caller brings, so an article the record no longer bears out is not published.
-2. It is a draft until a named editor publishes it, and a draft (a `media_item` with no `published` date) never
-   appears on the site. No script and no agent publishes without an editor's name.
+2. It is a draft until it is published under a name, and a draft (a `media_item` with no `published` date) never
+   appears on the site. No script and no agent publishes without the name in `SBM_EDITOR`. `publish` publishes a
+   stored draft; `post` stores a writer's draft and publishes it in one step, only when the checker passes it, and
+   stores nothing when it does not. Neither names an editor in `edited_by`.
 3. `edited_by` is set only while the text differs from the writer's draft. An edit is checked like a draft.
 4. A published article is never rewritten. What it got wrong goes in `correction`.
 5. `media_link` holds its roll call, the roll call's bill, and each member of that roll call whose name the text gives

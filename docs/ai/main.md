@@ -74,7 +74,8 @@ There is no linter or formatter configured. Do not add one as part of other work
   whether a member voted against what they said are SQL views. Nothing else works them out
   again, in Python or in the web app.
 - **Nothing is published without a named reviewer.** What a tool or an agent proposes waits
-  in `editorial.review_item` until a person approves it.
+  in `editorial.review_item` until a person approves it. Articles are the exception: one the
+  checker passes may be posted at once, under the name in `SBM_EDITOR` (`SCHEMA.md`, an article).
 
 ### Reuse Before You Write
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Store a writer's draft about one roll call, list the articles, and publish one. Your name comes from SBM_EDITOR; the
+"""Store a writer's draft about one roll call, list the articles, and publish one, or store and publish in one step. Your name comes from SBM_EDITOR; the
 store from SBM_DATABASE_URL.
 
 usage: articles.py store DRAFT.json VOTE_ID           (prints its id; prints each problem and exits 1 when refused)
        articles.py list
        articles.py publish ID --date 2026-12-09
+       articles.py post DRAFT.json VOTE_ID --date 2026-12-14   (stores and publishes under SBM_EDITOR when the checker passes it)
 """
 import argparse, json, os, sys
 from pathlib import Path
@@ -20,12 +21,18 @@ sub.add_parser("list")
 p = sub.add_parser("publish")
 p.add_argument("id")
 p.add_argument("--date", required=True)
+p = sub.add_parser("post")
+p.add_argument("draft", type=Path)
+p.add_argument("vote_id")
+p.add_argument("--date", required=True)
 args = ap.parse_args()
 
 con = db.connect(os.environ["SBM_DATABASE_URL"])
-if args.command == "store":
+if args.command in ("store", "post"):
+    draft = json.loads(args.draft.read_text())
     try:
-        print(editorial.store_article(con, json.loads(args.draft.read_text()), args.vote_id))
+        print(editorial.store_article(con, draft, args.vote_id) if args.command == "store"
+              else editorial.post_article(con, draft, args.vote_id, os.environ["SBM_EDITOR"], args.date))
     except editorial.Refused as refused:
         for problem in refused.problems:
             print(problem)
