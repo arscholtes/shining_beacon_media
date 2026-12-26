@@ -28,6 +28,11 @@
   property, each with its own licence and credit; a president or justice with no Bioguide id by the Wikidata item
   holding the same office from the same start day. State and local officials have none yet: Open States links
   their legislatures' photos, but nothing states the rights to them.
+- **Armed conflicts worldwide:** every state-based armed conflict since 1946 from UCDP (Uppsala Conflict Data
+  Program, CC BY 4.0): where, over what, its intensity each year, and who fought on each side, warring parties and the
+  states sending troops to support them; and this year's events from UCDP's monthly candidate release, with deaths,
+  place and the news reports each was coded from. Each dataset's citation is read from UCDP's downloads page. The
+  state code of each supporting state is not stored yet: UCDP's file does not pair names with codes.
 
 ## Next, in order (needs keys or a network that reaches these hosts)
 | Data | Source | Key | Loader |

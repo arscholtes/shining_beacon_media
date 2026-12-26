@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS public_record.source (
   url TEXT,
   license TEXT
 );
+ALTER TABLE public_record.source ADD COLUMN IF NOT EXISTS citation TEXT;  -- what the publisher asks users to cite, where it asks
 
 -- One row per request the fetch layer makes, including the ones that fail.
 CREATE TABLE IF NOT EXISTS public_record.fetch_log (
@@ -284,6 +285,53 @@ CREATE TABLE IF NOT EXISTS public_record.finance_summary (
   person_id TEXT REFERENCES public_record.person(id), cycle INTEGER, period TEXT,
   raised NUMERIC, spent NUMERIC, cash_on_hand NUMERIC, small_donor_share NUMERIC,
   source_id TEXT REFERENCES public_record.source(id)
+);
+
+-- UCDP's state-based armed conflicts (sbm_data/loaders/ucdp.py). Every code is UCDP's own, as its codebook defines it.
+CREATE TABLE IF NOT EXISTS public_record.armed_conflict (
+  id TEXT PRIMARY KEY,                          -- UCDP's conflict_id
+  location TEXT NOT NULL,                       -- the government side's country or countries, not necessarily where the fighting is
+  incompatibility TEXT NOT NULL,                -- 1 territory, 2 government, 3 both
+  territory_name TEXT, start_date TEXT, start_prec TEXT,
+  gwno_loc TEXT, region TEXT,                   -- Gleditsch–Ward state codes and UCDP's region numbers, comma separated as published
+  source_id TEXT NOT NULL REFERENCES public_record.source(id)
+);
+CREATE TABLE IF NOT EXISTS public_record.armed_conflict_year (
+  conflict_id TEXT NOT NULL REFERENCES public_record.armed_conflict(id),
+  year INTEGER NOT NULL,
+  intensity_level TEXT NOT NULL,                -- 1: 25 to 999 battle deaths that year; 2: 1,000 or more
+  cumulative_intensity TEXT NOT NULL,           -- 1 once the conflict has passed 1,000 battle deaths since it began
+  type_of_conflict TEXT NOT NULL,               -- 1 extrasystemic, 2 interstate, 3 intrastate, 4 internationalized intrastate
+  start_date2 TEXT, start_prec2 TEXT,           -- when the current episode reached 25 deaths
+  ep_end TEXT, ep_end_date TEXT, ep_end_prec TEXT,  -- 1 when the next year is inactive, so an episode ends; always 0 in the newest year
+  version TEXT NOT NULL,
+  source_id TEXT NOT NULL REFERENCES public_record.source(id),
+  PRIMARY KEY (conflict_id, year)
+);
+CREATE TABLE IF NOT EXISTS public_record.conflict_party (     -- who fought on each side that year, one row per party UCDP's dyadic file names
+  conflict_id TEXT NOT NULL,
+  year INTEGER NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('A', 'B')),
+  name TEXT NOT NULL,                           -- UCDP's name for the party
+  role TEXT NOT NULL CHECK (role IN ('primary', 'secondary')),  -- secondary: a state sending troops to support that side
+  source_id TEXT NOT NULL REFERENCES public_record.source(id),
+  PRIMARY KEY (conflict_id, year, side, name),
+  FOREIGN KEY (conflict_id, year) REFERENCES public_record.armed_conflict_year(conflict_id, year)
+);
+CREATE TABLE IF NOT EXISTS public_record.conflict_event (     -- one event from UCDP's monthly candidate events, as its newest release gives it
+  id TEXT PRIMARY KEY,                          -- UCDP's event id
+  release TEXT NOT NULL,                        -- the candidate file it last came from: v26_0_11
+  code_status TEXT NOT NULL,                    -- UCDP's own check on the event: Clear, Check deaths, Check dyad, ...
+  type_of_violence TEXT NOT NULL,               -- 1 state-based, 2 non-state, 3 one-sided
+  conflict_id TEXT, conflict_name TEXT,         -- not a reference: an event can name a conflict the yearly file does not hold yet
+  dyad_id TEXT, dyad_name TEXT, side_a_id TEXT, side_a TEXT, side_b_id TEXT, side_b TEXT,
+  date_start TEXT NOT NULL, date_end TEXT NOT NULL, date_prec TEXT,
+  country TEXT, country_id TEXT, region TEXT, adm_1 TEXT, adm_2 TEXT, where_description TEXT, where_prec TEXT,
+  latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
+  deaths_a INTEGER, deaths_b INTEGER, deaths_civilians INTEGER, deaths_unknown INTEGER,
+  best INTEGER NOT NULL, low INTEGER, high INTEGER,
+  number_of_sources INTEGER, source_article TEXT,  -- the news reports the event was coded from: outlet, date, headline
+  source_id TEXT NOT NULL REFERENCES public_record.source(id)
 );
 
 -- Times in the three floor tables are Eastern, as the chambers publish them.

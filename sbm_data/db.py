@@ -162,5 +162,5 @@ def add_identifier(con, scheme, value, person_id, source_id):
         raise ValueError(f"{scheme} {value} belongs to {owner}, not {person_id}")
 
 
-def add_source(con, sid, name, url, license_=None):
-    upsert(con, "source", {"id": sid, "name": name, "url": url, "license": license_}, ("id",))
+def add_source(con, sid, name, url, license_=None, citation=None):
+    upsert(con, "source", {"id": sid, "name": name, "url": url, "license": license_, "citation": citation}, ("id",))
