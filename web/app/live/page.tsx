@@ -1,3 +1,4 @@
+import { ShowStatus } from "../../components/ShowStatus.tsx";
 import { shows } from "../../lib/db/record.ts";
 import styles from "../shows/onair.module.css";
 
@@ -16,7 +17,7 @@ export default async function LivePage() {
       <section aria-labelledby="sched-h" className="member-section">
         <div className="section-head"><h2 id="sched-h">When each show airs</h2></div>
         <div className={styles.lineup}>
-          {lineup.map((s) => <a key={s.id} href={`/shows/${s.id}`} className={styles.show}><strong>{s.name}</strong><span className="mono small">{s.slot}</span></a>)}
+          {lineup.map((s) => <a key={s.id} href={`/shows/${s.id}`} className={styles.show}><strong>{s.name}</strong><ShowStatus show={s} /></a>)}
         </div>
       </section>
     </div>

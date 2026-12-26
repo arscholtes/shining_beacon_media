@@ -3,10 +3,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { BRANCHES, FOOTER_COLUMNS, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
+import type { Show } from "../lib/db/record.ts";
+import { BRANCHES, footerColumns, HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { committeeHome, isBuilt, pageNumber, plannedPage, SITE_MAP } from "../lib/routes.ts";
 
-const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "in-congress-assembled"];
+const SHOWS = ["yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled"];
+/** The lineup as shows() gives it, in the order every show board lists them. */
+const LINEUP: Show[] = SHOWS.map((id) => ({ id, name: `Show ${id}`, covers: "What it covers", published: false }));
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
 const goesSomewhere = (href: string) => isBuilt(href) || plannedPage(href) !== null;
@@ -29,7 +32,7 @@ describe("the site map", () => {
 
 describe("a link on the site", () => {
   const shown = [
-    ...HEADER_NAV, ...HEADER_LINKS, ...FOOTER_COLUMNS.flatMap((c) => c.links), ...BRANCHES.flatMap((b) => b.links),
+    ...HEADER_NAV, ...HEADER_LINKS, ...footerColumns(LINEUP).flatMap((c) => c.links), ...BRANCHES.flatMap((b) => b.links),
   ];
 
   test.each(shown.map((l) => [l.href]))("%s opens a page", (href) => {
@@ -49,9 +52,31 @@ describe("a link on the site", () => {
   });
 
   test("covers the header, the footer and every branch", () => {
-    expect(HEADER_NAV.length).toBe(8);
-    expect(FOOTER_COLUMNS.map((c) => c.title)).toEqual(["Congress", "The branches", "Shows", "Reference", "You"]);
+    expect(HEADER_NAV.length).toBe(9);
+    expect(footerColumns(LINEUP).map((c) => c.title)).toEqual(["Congress", "The branches", "Shows", "Reference", "You"]);
     expect(BRANCHES.map((b) => b.title)).toEqual(["The Floor", "White House", "Courts", "Statehouses"]);
+  });
+
+  test("the header's sixth tab is the World desk, between Statehouses and Shows, as the Header board has it", () => {
+    expect(HEADER_NAV[5]).toEqual({ kicker: "Art. VI", label: "World", href: "/world" });
+    expect(HEADER_NAV.map((n) => n.label).slice(4, 7)).toEqual(["Statehouses", "World", "Shows"]);
+  });
+
+  test("the header's top strip is the Header board's four, the War Monitor being reached through the World tab", () => {
+    expect(HEADER_LINKS.map((l) => l.label)).toEqual(["Capitol live", "Calendar", "My reps", "Search"]);
+  });
+
+  test("the footer's Shows column is the lineup it is given, in its order, and nothing else", () => {
+    const column = footerColumns(LINEUP).find((c) => c.title === "Shows");
+    expect(column?.links).toEqual(LINEUP.map((s) => ({ label: s.name, href: `/shows/${s.id}` })));
+  });
+
+  test("the footer's branches end with the World desk, and Capitol live is reference, as the Footer board has them", () => {
+    const columns = footerColumns(LINEUP);
+    expect(columns.find((c) => c.title === "The branches")?.links.at(-1)).toEqual({ label: "World and war powers", href: "/world" });
+    expect(columns.find((c) => c.title === "Reference")?.links.map((l) => l.label)).toEqual([
+      "Congressional Wiki", "Explainers", "Capitol live", "Search", "About and standards", "Sources and methods",
+    ]);
   });
 
   test.each(SHOWS)("to the show %s opens a page", (id) => {
