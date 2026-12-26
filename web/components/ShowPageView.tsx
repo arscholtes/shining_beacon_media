@@ -92,7 +92,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
         <div className={styles.about}>
           <p>{copy.about}</p>
           <nav aria-label="Go deeper"><span className="eyebrow">Go deeper</span>{copy.deeper.map((l) => <a key={l.href + l.label} href={l.href}>{l.label}</a>)}</nav>
-          <nav aria-label="Where to watch"><span className="eyebrow">Where to watch</span><a href="/live">Live and on demand, here</a><a href={CHANNEL} rel="noreferrer">YouTube</a></nav>
+          <nav aria-label="Where to watch"><span className="eyebrow">Where to watch</span><a href="/live">Watch live, here</a><a href={CHANNEL} rel="noreferrer">YouTube</a></nav>
         </div>
       </section>
 
