@@ -45,7 +45,7 @@ export async function ambassadorVotes(congress: number, q: Sql = sql): Promise<S
     select id, date, motion, result, threshold, yea, nay, source_id as "sourceId"
     from public_record.vote_event
     where body_id = 'us-senate' and congress = ${congress} and question = 'On the Nomination'
-      and (motion ilike '%to be Ambassador%' or motion ~* 'to be (the )?Representative of the United States')
+      and (motion ilike '%to be Ambassador%' or motion ~* 'to be (the )?(Deputy )?(United States |U[.]S[.] )?(Permanent )?Representative (of the United States|of the U[.]S[.]A[.]|to |on )')
     order by date desc nulls last, roll_number desc nulls last, id desc`;
 }
 

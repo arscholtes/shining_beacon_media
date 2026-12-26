@@ -36,7 +36,7 @@ export const POWERS_SOURCE = CONSTITUTION;
 export const TWO_THIRDS = {
   question: "Two thirds of what?",
   answer: "Two thirds of the senators present, not of all one hundred.",
-  line: "If every senator votes, that is 67. The Senate does not ratify treaties. It approves or rejects a resolution of ratification, and ratification takes place when the United States and the other country exchange the instruments of ratification.",
+  line: "If every senator votes, that is 67. The Senate does not ratify treaties. It approves or rejects a resolution of ratification, and ratification takes place when the United States and the other country or countries exchange the instruments of ratification.",
   figure: "67",
   caption: "votes, with all 100 senators voting",
   source: SENATE_TREATIES,
