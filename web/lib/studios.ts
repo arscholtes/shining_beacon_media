@@ -60,6 +60,16 @@ export function shotCameras(): number[] {
   return Array.from({ length: 8 }, (_, i) => (i * SPAN) / 7);
 }
 
+/**
+ * How deep the shade under the site's see-through header runs, so the studio's lit signs never read as part of it.
+ * @param headerBottom the header's bottom edge, from the top of the window
+ * @return [{ inView: number, onPage: number }] what is left of the header in the window, for the moving studio, and its
+ *   depth from the top of the page, for the still one
+ */
+export function headerShade(headerBottom: number, scrollY: number): { inView: number; onPage: number } {
+  return { inView: Math.max(0, Math.round(headerBottom)), onPage: Math.round(headerBottom + scrollY) };
+}
+
 /** @return [number] how far down the page the reader is, 0 to 1 to four places; 0 when the page barely scrolls */
 export function panProgress(scrollY: number, scrollHeight: number, innerHeight: number): number {
   const max = scrollHeight - innerHeight;
