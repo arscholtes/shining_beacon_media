@@ -54,6 +54,12 @@ describe("a show's page", () => {
     expect(html).toContain(`href="${CHANNEL}"`);
   });
 
+  test("offers to watch live here, and promises nothing on demand until episodes play on the site", () => {
+    const html = page("yea-or-nay", { episodes: EPISODES });
+    expect(html).toContain('<a href="/live">Watch live, here</a>');
+    expect(html).not.toMatch(/on demand/i);
+  });
+
   test.each(IDS)("%s: holds no placeholder, simulation, sample or time slot", (id) => {
     const html = page(id, { episodes: EPISODES });
     expect(html).not.toContain("[");
