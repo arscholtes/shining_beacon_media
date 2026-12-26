@@ -10,7 +10,8 @@ export type Legislator = {
   seated: boolean;
 };
 
-export type Show = { id: string; name: string; covers: string; slot: string };
+/** A show in the lineup; `published` is whether any episode of it is published. */
+export type Show = { id: string; name: string; covers: string; published: boolean };
 
 // Congress first, then the statehouse, the upper chamber before the lower.
 const CHAMBER_ORDER = sql`case when t.body_id = 'us-house' then 1 when t.body_id = 'us-senate' then 2
@@ -42,7 +43,10 @@ export async function namesOf(ids: string[], q: Sql = sql): Promise<{ id: string
   return q<{ id: string; name: string }[]>`select id, name from public_record.person where id = any(${ids}::text[]) order by name`;
 }
 
-/** @return [Promise<Show[]>] our shows, in slate order */
+/** @return [Promise<Show[]>] our shows, in slate order, each saying whether an episode of it is published */
 export async function shows(q: Sql = sql): Promise<Show[]> {
-  return q<Show[]>`select id, name, covers, slot from editorial.show order by position`;
+  return q<Show[]>`
+    select s.id, s.name, s.covers,
+      exists (select 1 from editorial.media_item m where m.show = s.name and m.kind = 'episode' and m.published is not null) as published
+    from editorial.show s order by s.position`;
 }

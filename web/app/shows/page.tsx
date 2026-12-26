@@ -1,4 +1,5 @@
 import { Epigraph } from "../../components/Epigraph.tsx";
+import { ShowStatus } from "../../components/ShowStatus.tsx";
 import { shows } from "../../lib/db/record.ts";
 import styles from "./onair.module.css";
 
@@ -18,7 +19,7 @@ export default async function ShowsPage() {
         <div className={styles.lineup}>
           {lineup.map((s) => (
             <a key={s.id} href={`/shows/${s.id}`} className={styles.show}>
-              <strong>{s.name}</strong><span>{s.covers}</span><span className="mono small">{s.slot}</span>
+              <strong>{s.name}</strong><span>{s.covers}</span><ShowStatus show={s} />
             </a>
           ))}
         </div>
