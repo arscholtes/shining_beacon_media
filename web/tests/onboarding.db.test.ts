@@ -128,9 +128,9 @@ describe("what onboarding offers", () => {
     for (const kind of ALERT_KINDS) expect(known).toContain(kind.id);
   }));
 
-  test("the six shows", () => inRolledBackTransaction(async (tx) => {
+  test("the seven shows, in the order every show board lists them", () => inRolledBackTransaction(async (tx) => {
     expect((await shows(tx)).map((s) => s.name)).toEqual([
-      "Yea or Nay", "The Whip Count", "Faithfully Executed", "So Ordered", "The Several States", "In Congress Assembled",
+      "Yea or Nay", "The Whip Count", "Faithfully Executed", "So Ordered", "The Several States", "Among Nations", "In Congress Assembled",
     ]);
   }));
 });
