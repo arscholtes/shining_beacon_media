@@ -61,7 +61,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/money", "Money and elections", "built"],
   ["/votes/:id/preview", "Vote preview", "planned"],
   // The world desk and its War Monitor
-  ["/world", "World", "planned"],
+  ["/world", "World", "built"],
   ["/world/war-monitor", "War Monitor", "built"],
 ];
 

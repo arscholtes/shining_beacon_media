@@ -151,9 +151,10 @@ function rule(css: string, selector: string): string {
 }
 
 describe("where readers find it", () => {
-  test("is a built page, under a World desk that is designed but not built", () => {
+  test("is a built page, under the World desk", () => {
     expect(isBuilt("/world/war-monitor")).toBe(true);
-    expect(plannedPage("/world")).toEqual({ title: "World" });
+    expect(isBuilt("/world")).toBe(true);
+    expect(plannedPage("/world")).toBeNull();
   });
 
   test("has a link in the header's top strip", () => {
