@@ -8,7 +8,7 @@ import { StudioBackdrop } from "../components/StudioBackdrop.tsx";
 import { StudioDirectory } from "../components/StudioDirectory.tsx";
 import type { Show } from "../lib/db/record.ts";
 import { SHOW_PAGES } from "../lib/shows.ts";
-import { cameraAt, DIRECTORY_DRAWING, FLOORS, LAYERS, layerHref, markHref, panProgress, shotCameras, STUDIOS } from "../lib/studios.ts";
+import { cameraAt, DIRECTORY_DRAWING, FLOORS, headerShade, LAYERS, layerHref, markHref, panProgress, shotCameras, STUDIOS } from "../lib/studios.ts";
 
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 const IDS = Object.keys(SHOW_PAGES);
@@ -69,6 +69,23 @@ describe("the seven studios", () => {
     expect(panProgress(5000, 2000, 800)).toBe(1);
     expect(panProgress(-40, 2000, 800)).toBe(0);
     expect(panProgress(10, 830, 800)).toBe(0);
+  });
+});
+
+describe("the shade under the site's header", () => {
+  test("covers the header wherever it is: all of it at the top of the page, what is left of it in the window after a scroll", () => {
+    expect(headerShade(470, 0)).toEqual({ inView: 470, onPage: 470 });
+    expect(headerShade(170, 300)).toEqual({ inView: 170, onPage: 470 });
+    expect(headerShade(-130.4, 600)).toEqual({ inView: 0, onPage: 470 });
+  });
+
+  test("is as deep as the header measures, still or moving, not a fixed height that a phone's taller header outgrows", () => {
+    const css = readFileSync(new URL("../components/StudioBackdrop.module.css", import.meta.url), "utf8");
+    const veils = css.match(/\.veil\s*\{[^}]*\}/g) ?? [];
+    expect(veils.length).toBe(2);
+    expect(veils.some((v) => v.includes("var(--stu-head-page"))).toBe(true);
+    expect(veils.some((v) => v.includes("var(--stu-head-view"))).toBe(true);
+    for (const v of veils) expect(v, v).not.toMatch(/0\.94\)\s+\d+px/);
   });
 });
 
