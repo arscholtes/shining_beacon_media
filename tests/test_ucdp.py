@@ -266,6 +266,19 @@ def test_a_supporting_states_code_fills_in_when_a_later_release_places_an_event_
     assert [s[3:] for s in states(con, "230", 2025)[2:]] == [(692, "bh"), (670, "sa"), (696, "ae")]
 
 
+def test_parties_stored_without_codes_get_them_on_the_next_run_though_no_file_changed(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+    con.execute("UPDATE conflict_party SET state_code = NULL, flag = NULL")
+    con.commit()
+
+    load(con, web, tmp_path)
+
+    statuses = [r[0] for r in con.execute("SELECT status FROM fetch_log ORDER BY id")]
+    assert statuses == [200] * 6 + [304] * 6
+    assert states(con, "228", 1948)[-1] == ("B", "Government of Israel", "primary", 666, "il")
+
+
 def test_a_name_ucdp_gives_two_state_codes_fails_the_run_naming_it(con, web, tmp_path):
     publish(web[0], lambda name, text: replaced(text, '"651,  645,  663', '"651,  646,  663') if name == "Dyadic_v26_1.csv" else text)
 
