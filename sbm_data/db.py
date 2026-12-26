@@ -16,14 +16,23 @@ changed = Counter()  # rows written per table since the last clear()
 removed = Counter()  # rows removed per table since the last clear(); each is counted in `changed` too
 
 
-def connect(url):
-    """Open the store at a Postgres URL, applying the schema file if it differs from the one last applied."""
+def connect(url, read_only=False):
+    """Open the store at a Postgres URL, applying the schema file if it differs from the one last applied.
+
+    With read_only, the session never writes: a store whose schema differs raises RuntimeError naming both checksums."""
     con = psycopg.connect(url, options=f"-c search_path={SEARCH_PATH}")
+    if read_only:
+        con.read_only = True
     schema = SCHEMA.read_text()
     digest = hashlib.sha256(schema.encode()).hexdigest()
     # Applying the schema locks every table it alters, so it must not happen on every connect.
     known = con.execute("SELECT to_regclass('public_record.schema_applied') IS NOT NULL").fetchone()[0]
-    if not known or con.execute("SELECT sha256 FROM schema_applied").fetchone() != (digest,):
+    applied = con.execute("SELECT sha256 FROM schema_applied").fetchone() if known else None
+    if applied != (digest,):
+        if read_only:
+            con.close()
+            raise RuntimeError(f"the store's schema is {applied[0] if applied else 'not applied'} and this checkout's "
+                               f"db/schema.sql is {digest}; a read-only connection applies nothing")
         con.execute("SELECT pg_advisory_xact_lock(hashtext('sbm schema'))")
         con.execute(schema)
         con.execute("INSERT INTO schema_applied (sha256) VALUES (%s) ON CONFLICT (only_row) DO UPDATE SET sha256 = EXCLUDED.sha256", (digest,))
