@@ -83,6 +83,7 @@ describe("the Senate's treaty votes", () => {
     expect(page).toContain("Two thirds of the senators present, not of all one hundred.");
     expect(page).toContain("67");
     expect(page).toContain("The Senate does not ratify treaties.");
+    expect(page).toContain("ratification takes place when the United States and the other country or countries exchange the instruments of ratification.");
     expect(page).not.toContain("the President then ratifies");
     expect(page).toContain('href="https://www.senate.gov/about/powers-procedures/treaties.htm"');
   });

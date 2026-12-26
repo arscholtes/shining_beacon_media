@@ -65,6 +65,21 @@ describe("the confirmation votes on ambassadors and envoys", () => {
     ]);
     expect((await ambassadorVotes(118, tx)).map((v) => v.id)).toEqual(["us-118-1-s-907"]);
   }));
+
+  test("include the envoys to an alliance or an international body in each wording the record uses, and leave out the trade representatives", () => inRolledBackTransaction(async (tx) => {
+    await seedIndiana(tx);
+    await seedVotes(tx, [
+      ["us-119-2-s-910", "us-senate", 119, "2026-06-23", "On the Nomination", "Confirmation: G. Made-up Nominee, of Indiana, to be U.S. Representative to the Organization for Security and Cooperation in Europe", "Nomination Confirmed", "1/2", 52, 46],
+      ["us-119-1-s-911", "us-senate", 119, "2025-11-04", "On the Nomination", "Confirmation: H. Made-up Nominee, of Indiana, to be Deputy Representative of the U.S.A. to the United Nations and the Deputy Representative", "Nomination Confirmed", "1/2", 51, 45],
+      ["us-119-1-s-912", "us-senate", 119, "2025-08-01", "On the Nomination", "Confirmation: I. Made-up Nominee, of Indiana, to be Permanent Representative of the United States of America to the Organization of American States", "Nomination Confirmed", "1/2", 53, 44],
+      ["us-119-1-s-913", "us-senate", 119, "2025-06-10", "On the Nomination", "Confirmation: J. Made-up Nominee, of Indiana, to be Representative to the International Atomic Energy Agency", "Nomination Confirmed", "1/2", 55, 41],
+      ["us-119-1-s-914", "us-senate", 119, "2025-04-01", "On the Nomination", "Confirmation: K. Made-up Nominee, of Indiana, to be United States Permanent Representative on the Council of the North Atlantic Treaty Organization", "Nomination Confirmed", "1/2", 52, 47],
+      ["us-119-1-s-915", "us-senate", 119, "2025-03-05", "On the Nomination", "Confirmation: L. Made-up Nominee, of Indiana, to be United States Trade Representative", "Nomination Confirmed", "1/2", 56, 43],
+      ["us-119-1-s-916", "us-senate", 119, "2025-03-06", "On the Nomination", "Confirmation: M. Made-up Nominee, of Indiana, to be a Deputy U.S. Trade Representative", "Nomination Confirmed", "1/2", 54, 44],
+      ["us-119-1-s-917", "us-senate", 119, "2025-03-07", "On the Nomination", "Confirmation: N. Made-up Nominee, of Indiana, to be Deputy United States Trade Representative (Geneva Office)", "Nomination Confirmed", "1/2", 53, 45],
+    ]);
+    expect((await ambassadorVotes(119, tx)).map((v) => v.id)).toEqual(["us-119-2-s-910", "us-119-1-s-911", "us-119-1-s-912", "us-119-1-s-913", "us-119-1-s-914"]);
+  }));
 });
 
 describe("the resolutions to block an arms sale", () => {
