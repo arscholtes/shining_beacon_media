@@ -318,6 +318,8 @@ CREATE TABLE IF NOT EXISTS public_record.conflict_party (     -- who fought on e
   PRIMARY KEY (conflict_id, year, side, name),
   FOREIGN KEY (conflict_id, year) REFERENCES public_record.armed_conflict_year(conflict_id, year)
 );
+ALTER TABLE public_record.conflict_party ADD COLUMN IF NOT EXISTS state_code INTEGER;  -- a state's Gleditsch–Ward number as UCDP gives it; empty for an armed group or a state not yet settled
+ALTER TABLE public_record.conflict_party ADD COLUMN IF NOT EXISTS flag TEXT;  -- its flag file on the website, /flags/<flag>.svg; empty for a state that no longer exists
 CREATE TABLE IF NOT EXISTS public_record.conflict_event (     -- one event from UCDP's monthly candidate events, as its newest release gives it
   id TEXT PRIMARY KEY,                          -- UCDP's event id
   release TEXT NOT NULL,                        -- the candidate file it last came from: v26_0_11

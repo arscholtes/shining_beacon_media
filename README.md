@@ -213,7 +213,9 @@ The run reads UCDP's downloads page, then the UCDP/PRIO Armed Conflict Dataset a
 about 50 KB, renewed once a year) and this year's Candidate Events files (one per month, and one covering January to
 September). A file UCDP has not changed answers "not modified". Each dataset's citation comes from its "Please cite"
 box on that page and is kept with the source, so a new release's citation replaces the old. UCDP revises events in
-later releases; the newest release's copy is kept.
+later releases; the newest release's copy is kept. Each state on a side gets its code and the name of its flag file in
+`web/public/flags/` (from flag-icons 7.10.0, MIT, its licence beside them). A state UCDP's files do not yet settle has
+neither until a later release does; a code the flag table in `sbm_data/loaders/ucdp.py` does not hold stops the run.
 
 ## Portraits
 ```bash
