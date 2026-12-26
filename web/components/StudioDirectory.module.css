@@ -1,0 +1,24 @@
+/* The StudioDirectory board: the seven studios as the lighthouse is cut through, under "More from the lineup". */
+.directory { display: flex; flex-direction: column; padding: 18px 18px 14px; background: #05070e; color: #e8ecf7; font-family: var(--font-sans), sans-serif; }
+.drawing { display: block; width: 100%; height: auto; max-height: 150px; }
+.floors { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid #56648e; border-top-width: 2px; background: rgba(5, 7, 14, 0.55); }
+.floor { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.floorName, .top, .foot { font-family: var(--font-mono), monospace; text-transform: uppercase; color: #aab4ce; }
+.floorName { flex: 0 0 92px; display: flex; align-items: center; font-size: 10px; letter-spacing: 0.16em; }
+.rooms { flex: 999 1 260px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.centred::before, .centred::after { content: ""; flex: 1 1 120px; }
+
+.card { position: relative; flex: 1 1 190px; box-sizing: border-box; min-height: 132px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  padding: 12px 14px 14px; border: 1px solid var(--edge); background: var(--card); box-shadow: var(--glow); color: #e8ecf7; text-decoration: none; }
+.wide { flex: 2 1 300px; }
+.card:focus-visible { outline: 2px solid #e8d9a8; outline-offset: 3px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: 0.14em; }
+.here { color: #e8d9a8; }
+.mark { display: inline-flex; align-items: center; gap: 0.34em; font-size: 22px; }
+.mark img { width: 1.25em; height: 1.25em; flex: none; display: block; }
+.line { line-height: 1; white-space: nowrap; }
+.stack { display: inline-flex; flex-direction: column; white-space: nowrap; }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bar); opacity: var(--bar-shown); }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; padding-top: 10px; font-size: 10.5px; letter-spacing: 0.14em; }
+.motto { color: #e8d9a8; letter-spacing: 0.3em; }

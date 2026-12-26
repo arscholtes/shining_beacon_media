@@ -7,6 +7,8 @@ import { CHANNEL, DIVISION, HOUSE_RULES, SHOW_PAGES, type ShowFace } from "../li
 import { AUTHORITIES, CLOCK, PLACES } from "../lib/war-monitor.ts";
 import styles from "./ShowPageView.module.css";
 import { ShowStatus } from "./ShowStatus.tsx";
+import { StudioBackdrop } from "./StudioBackdrop.tsx";
+import { StudioDirectory } from "./StudioDirectory.tsx";
 import { VideoCard } from "./VideoCard.tsx";
 
 /** What a show page's signature segment draws from the record: the War Monitor, roll calls, the bench, or only a link. */
@@ -26,7 +28,7 @@ const FACES: Record<ShowFace, string> = {
 };
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
-/** A show's page, built from its show board: hero, latest episode, rundown, episodes, signature segment, about, house rules and the lineup. */
+/** A show's page, built from its show board, in its studio: hero, latest episode, rundown, episodes, signature segment, about, house rules and the studio directory. */
 export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "" }: Props) {
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
@@ -35,6 +37,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
 
   return (
     <div className={`wide ${styles.page} ${fonts}`} style={theme}>
+      <StudioBackdrop showId={show.id} />
       <nav aria-label={`${show.name}: sections`} className={styles.menu}>
         <a href="/shows">All shows</a>
         <a href="#latest">Latest</a><a href="#how-it-runs">How it runs</a><a href="#episodes">Episodes</a>
@@ -103,11 +106,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
 
       <section aria-labelledby="more-h">
         <div className="section-head"><div><span className="eyebrow">Keep watching</span><h2 id="more-h">More from the lineup</h2></div><a href="/shows" className="more">All shows</a></div>
-        <div className={styles.lineup}>
-          {lineup.filter((s) => s.id !== show.id).map((s) => (
-            <a key={s.id} href={`/shows/${s.id}`} className={styles.show}><strong>{s.name}</strong><span>{s.covers}</span><ShowStatus show={s} /></a>
-          ))}
-        </div>
+        <StudioDirectory current={show.id} lineup={lineup} />
       </section>
     </div>
   );
