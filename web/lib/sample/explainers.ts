@@ -1,4 +1,4 @@
-// Sample copy for the Explainers page: a course, topics and a glossary, drafted until an editor writes and reviews them.
+// Sample copy for the Explainers page: a course, two diagrams, topics and a glossary, drafted until an editor writes and reviews them.
 // Each points into the page of the site that shows the thing it explains. Shown with the SAMPLE tag.
 
 export type Lesson = { title: string; dek: string; href: string };
@@ -13,6 +13,25 @@ export const LESSONS: Lesson[] = [
   { title: "The President’s desk", dek: "Sign it, veto it, or let ten days pass.", href: "/white-house#vetoes" },
   { title: "When a law is challenged", dek: "How a case climbs from a district court to the Supreme Court.", href: "/courts" },
   { title: "Back home: the statehouse", dek: "The same steps, in fifty legislatures that pass far more bills.", href: "/statehouse" },
+];
+
+/** A diagram that plays a step at a time; `id` names its drawing. */
+export type Diagram = { id: "bill" | "override"; title: string; steps: { title: string; text: string }[] };
+
+/** Both rest on Article I, Section 7 of the Constitution. */
+export const DIAGRAMS: Diagram[] = [
+  { id: "bill", title: "How a bill becomes law", steps: [
+    { title: "The House passes it", text: "A bill can start in either chamber, except one that raises revenue, which has to start in the House. This one starts in the House." },
+    { title: "The Senate passes it", text: "Both chambers have to agree to the same words. If the Senate changes them, the House has to agree to the change." },
+    { title: "It goes to the President", text: "The President has ten days, Sundays excepted, to act on it." },
+    { title: "Three ways it can end", text: "Signed, it is law. Left unsigned for ten days, it is law too, unless Congress has adjourned by then. Returned with objections, it is vetoed." },
+  ] },
+  { id: "override", title: "Overriding a veto", steps: [
+    { title: "The President returns the bill", text: "It goes back to the chamber where it started, with the President’s objections. Here, that is the House." },
+    { title: "The House votes again", text: "Two-thirds have to agree: 290 of 435 when every seat is filled and every member votes." },
+    { title: "Then the Senate votes", text: "Two-thirds again: 67 of 100 when every senator votes. Each vote is by name, and the names go in the chamber’s Journal." },
+    { title: "It is law without the President", text: "If either chamber falls short, the veto stands and the bill does not become law." },
+  ] },
 ];
 
 export const TOPICS: Lesson[] = [

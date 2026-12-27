@@ -1,0 +1,29 @@
+/* The Explainers' step diagrams: a drawing beside its steps in words. */
+.diagram { display: flex; flex-direction: column; gap: 16px; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--block); }
+.diagram h3 { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 24px; font-weight: 600; color: var(--text); }
+.beside { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 24px; align-items: center; }
+.drawing { display: block; width: 100%; height: auto; }
+.drawing text { fill: var(--muted); font: 600 25px var(--font-sans), sans-serif; text-anchor: middle; }
+.drawing .small { font-size: 22px; font-weight: 400; }
+.drawing [data-on="true"] text { fill: var(--text); }
+.stop, .end { fill: #0a1022; stroke: var(--line-strong); stroke-width: 2; }
+[data-on="true"] > .stop, [data-on="true"] > .end[data-end="law"] { stroke: var(--yea); fill: #16224a; }
+[data-on="true"] > .end[data-end="veto"] { stroke: var(--nay); fill: #3a2412; }
+.way { fill: none; stroke: var(--yea); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+[data-on="true"] > .way { stroke-dashoffset: 0; opacity: 1; }
+.seat { fill: #2e3756; }
+[data-on="true"] .seat[data-yea="true"] { fill: var(--yea); }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans), sans-serif; }
+.steps li { counter-increment: step; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-left: 3px solid var(--line-strong); font-size: 14.5px; line-height: 1.45; color: var(--body); }
+.steps li strong { color: var(--text); }
+.steps li strong::before { content: counter(step) ". "; }
+.steps li[aria-current="step"] { border-left-color: var(--yea); background: rgba(79, 123, 255, 0.12); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls button { min-width: 88px; min-height: 44px; }
+.controls button:disabled { opacity: 0.45; }
+@media (max-width: 900px) { .beside { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .stop, .end, .drawing text { transition: fill 0.4s ease 0.4s, stroke 0.4s ease 0.4s; }
+  .way { transition: stroke-dashoffset 0.5s ease; }
+  [data-on="true"] .seat { transition: fill 0.3s ease calc(var(--x) * 1.8s); }
+}

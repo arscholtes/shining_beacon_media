@@ -23,7 +23,7 @@ describe("a step diagram", () => {
     const html = drawn(d);
     for (const s of d.steps) { expect(html).toContain(s.title); expect(html).toContain(s.text); }
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
-    expect(html.match(/<li/g)).toHaveLength(d.steps.length);
+    expect(html.match(/<li[ >]/g)).toHaveLength(d.steps.length);
   });
 
   test("is drawn finished until a script plays it, and can be played, stepped back and stepped on", () => {

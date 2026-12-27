@@ -1,10 +1,11 @@
 import { Epigraph } from "../../components/Epigraph.tsx";
 import { SampleTag } from "../../components/SampleTag.tsx";
+import { StepDiagram } from "../../components/StepDiagram.tsx";
 import { glossaryByLetter } from "../../lib/explainers.ts";
-import { GLOSSARY, LESSONS, TOPICS } from "../../lib/sample/explainers.ts";
+import { DIAGRAMS, GLOSSARY, LESSONS, TOPICS } from "../../lib/sample/explainers.ts";
 import styles from "./explainers.module.css";
 
-/** The Explainers, built to the Explainers design board: a short course, topics and a glossary. The copy is a draft
+/** The Explainers, built to the Explainers design board: a short course, two diagrams, topics and a glossary. The copy is a draft
  * until an editor writes and reviews it, so every part carries the SAMPLE tag; each links to the page it explains. */
 export default function ExplainersPage() {
   const letters = glossaryByLetter(GLOSSARY);
@@ -24,6 +25,12 @@ export default function ExplainersPage() {
             <li key={l.title}><a href={l.href} className={styles.card}><span className="eyebrow">Lesson {i + 1}</span><strong>{l.title}</strong><span>{l.dek}</span></a></li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="see-h" className="member-section">
+        <div className="section-head"><h2 id="see-h">See it happen</h2><SampleTag /></div>
+        <p className="small">Draft diagrams, until an editor reviews them. Both come from Article I, Section 7: <a href="https://www.archives.gov/founding-docs/constitution-transcript" rel="noreferrer">the Constitution, in the National Archives transcription ↗</a></p>
+        <div className={styles.diagrams}>{DIAGRAMS.map((d) => <StepDiagram key={d.id} diagram={d} />)}</div>
       </section>
 
       <section aria-labelledby="topics-h" className="member-section">
