@@ -1,0 +1,155 @@
+"""Backstage, the studio crew's daily story: the check a strip passes before a person reads it, and its store.
+
+A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "show": the show whose studio it is in, "time":
+"9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on}],
+"lines": [{"who": a cast id or "becs", "says" or "does"}]}. The cast is web/lib/crew.json, the site's own roster.
+
+`check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right:
+a named editor reads every strip, and nothing is shown without one."""
+import json
+import re
+from datetime import date, timedelta
+from pathlib import Path
+
+from psycopg.types.json import Jsonb
+
+from .writers import COMMON_NAMES, capitalised_runs
+
+CREW = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "crew.json").read_text())
+CAST = {person["id"] for person in CREW} | {"becs"}
+SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled")
+MIN_LINES, MAX_LINES, MAX_CHARS = 5, 9, 160  # a strip's bubbles, and the longest line that fits one
+
+# Not joked about, whatever the day's news. The list is a net, not a judge: it stops the plain cases before a person reads.
+OFF_LIMITS = re.compile(r"\b(wars?|kill(s|ed|ing)?|dead|deaths?|die[ds]?|dying|murder\w*|shootings?|guns?|bomb\w*|attack\w*|terror\w*|"
+                        r"hostages?|illness\w*|sick\w*|diseases?|cancer|virus\w*|disasters?|hurricanes?|tornado\w*|earthquakes?|wildfires?|flood\w*|"
+                        r"crimes?|criminals?|arrest\w*|prisons?|jails?|rape\w*|abus\w*|assault\w*|suicid\w*|overdos\w*|"
+                        r"races?|racis\w*|religio\w*|gay|lesbian|transgender|fat|ugly|stupid|idiot\w*|dumb)\b", re.IGNORECASE)
+PARTIES = re.compile(r"\b(democrat\w*|republicans?|gop|dems|liberals?|conservatives?|maga|left-?wing\w*|right-?wing\w*|socialists?|leftists?)\b", re.IGNORECASE)
+# Capitalised words of the story's own, besides the cast's names.
+STORY_WORDS = {"Becs", "Clerk", "Speaker", "Chair", "Operation", "Gavel", "Season", "ON", "AIR", "OK", "New", "York", "Backstage", "Studio"}
+
+
+class Refused(ValueError):
+    """A week the check does not pass. `problems` holds each reason as a sentence."""
+
+    def __init__(self, problems):
+        super().__init__("the check refuses this week: " + " ".join(problems))
+        self.problems = problems
+
+
+def _is_date(text):
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except (TypeError, ValueError):
+        return False
+
+
+def _shape(strip):
+    """Returns what is missing or out of range in a strip, as sentences."""
+    problems, lines = [], strip.get("lines") or []
+    if not _is_date(strip.get("date")):
+        problems.append(f"{strip.get('date')!r} is not a date like 2026-11-02.")
+    if strip.get("show") not in SHOWS:
+        problems.append(f"{strip.get('show')} is not one of the seven shows.")
+    if not strip.get("today"):
+        problems.append("The line saying what today is, `today`, is missing.")
+    if not MIN_LINES <= len(lines) <= MAX_LINES:
+        problems.append(f"It has {len(lines)} lines; a strip has {MIN_LINES} to {MAX_LINES}.")
+    for fact in strip.get("facts") or []:
+        if not fact.get("says") or not str(fact.get("from", "")).startswith("/"):
+            problems.append(f"The fact {fact.get('says')!r} does not say which page of the site it is from.")
+    for n, line in enumerate(lines, start=1):
+        if line.get("who") not in CAST:
+            problems.append(f"Line {n}: {line.get('who')} is not in the cast.")
+        if bool(line.get("says")) == bool(line.get("does")):
+            problems.append(f"Line {n} is one thing: someone says or does it.")
+        elif len(line.get("says") or line["does"]) > MAX_CHARS:
+            problems.append(f"Line {n} runs over {MAX_CHARS} characters, more than a bubble holds.")
+    return problems
+
+
+def _names(text, facts):
+    """Returns each name in the text that is neither the crew's, the calendar's nor in the day's facts."""
+    known = set(COMMON_NAMES) | STORY_WORDS | {word for person in CREW for word in person["full"].split()}
+    known |= set(re.findall(r"[A-Za-z]+", " ".join(fact["says"] for fact in facts)))
+    found = []
+    # In dialogue a sentence also opens after a pause, a dash or a stage direction.
+    for run, opens in capitalised_runs(re.sub(r"[…—()]+", ". ", text)):
+        named = run[1:] if opens and run[0] not in known else run
+        if any(re.sub(r"[’'].*$", "", word) not in known for word in named):
+            found.append(" ".join(run))
+    return found
+
+
+def check(strip):
+    """Returns the problems that keep a strip from an editor's desk, as sentences; an empty list passes it."""
+    problems = _shape(strip)
+    if problems:
+        return problems
+    for n, line in enumerate(strip["lines"], start=1):
+        text = line.get("says") or line["does"]
+        if hit := OFF_LIMITS.search(text):
+            problems.append(f"Line {n} says “{hit.group()}”, which is off limits.")
+        if hit := PARTIES.search(text):
+            problems.append(f"Line {n} says “{hit.group()}”: the crew never names a party.")
+        problems += [f"Line {n} names {name}, who is not in the cast or the day's facts." for name in _names(text, strip.get("facts") or [])]
+    return problems
+
+
+def problems_in(week):
+    """Returns every problem in a week file, each starting with its strip's date."""
+    days = [strip.get("date") for strip in week["strips"]]
+    twice = sorted({day for day in days if days.count(day) > 1}, key=str)
+    return ([f"{day}: there are two strips for this day." for day in twice]
+            + [f"{strip.get('date')}: {problem}" for strip in week["strips"] for problem in check(strip)])
+
+
+def store(con, week):
+    """Store a week's strips, unapproved, replacing any draft for the same days. Returns their dates. Raises Refused, with
+    nothing stored, when the check does not pass every one, and ValueError for a day whose strip is already approved."""
+    if not week.get("writer"):
+        raise ValueError("a week names its writer")
+    problems = problems_in(week)
+    if problems:
+        raise Refused(problems)
+    days = [strip["date"] for strip in week["strips"]]
+    approved = con.execute("SELECT strip_date, approved_by FROM backstage_strip WHERE strip_date = ANY(%s) AND approved_by IS NOT NULL", (days,)).fetchone()
+    if approved:
+        raise ValueError(f"the strip for {approved[0]} was approved by {approved[1]}; withdraw it first")
+    for strip in week["strips"]:
+        con.execute("""INSERT INTO backstage_strip (strip_date, show_id, clock, today, lines, facts, writer) VALUES (%s, %s, %s, %s, %s, %s, %s)
+                       ON CONFLICT (strip_date) DO UPDATE SET show_id = EXCLUDED.show_id, clock = EXCLUDED.clock, today = EXCLUDED.today,
+                         lines = EXCLUDED.lines, facts = EXCLUDED.facts, writer = EXCLUDED.writer, stored_at = now()""",
+                    (strip["date"], strip["show"], strip.get("time"), strip["today"], Jsonb(strip["lines"]), Jsonb(strip.get("facts") or []), week["writer"]))
+    con.commit()
+    return days
+
+
+def approve(con, monday, editor):
+    """Approve the stored strips of the week that starts on a Monday, under a named editor. Returns their dates. Each shows on
+    the site from its own date."""
+    if not editor:
+        raise ValueError("approving a week needs a named editor")
+    start = date.fromisoformat(monday)
+    if start.weekday() != 0:
+        raise ValueError(f"{monday} is not a Monday")
+    rows = con.execute("""UPDATE backstage_strip SET approved_by = %s, approved_at = now()
+                          WHERE strip_date BETWEEN %s AND %s AND approved_by IS NULL RETURNING strip_date""",
+                       (editor, monday, (start + timedelta(days=6)).isoformat())).fetchall()
+    if not rows:
+        raise LookupError(f"no strip waits for approval in the week of {monday}")
+    con.commit()
+    return sorted(day for (day,) in rows)
+
+
+def withdraw(con, day):
+    """Take a strip off the site. It becomes a draft again, waiting for approval."""
+    if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL WHERE strip_date = %s", (day,)).rowcount == 0:
+        raise LookupError(f"no strip for {day}")
+    con.commit()
+
+
+def strips(con):
+    """Returns every strip as (date, show, writer, approved_by or None), in order."""
+    return con.execute("SELECT strip_date, show_id, writer, approved_by FROM backstage_strip ORDER BY strip_date").fetchall()

@@ -5,6 +5,7 @@
 .env
 data
 web
+!web/lib/crew.json
 __pycache__
 .pytest_cache
 docs/wiki/images

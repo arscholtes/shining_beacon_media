@@ -767,6 +767,19 @@ CREATE TABLE IF NOT EXISTS editorial.lesson (
   published_by TEXT               -- the editor who published it
 );
 -- Every document an episode shows, in the order added within its segment.
+-- One day's Backstage strip, the studio crew's story: drafted ahead, and shown from its date once a named editor approves it.
+CREATE TABLE IF NOT EXISTS editorial.backstage_strip (
+  strip_date TEXT PRIMARY KEY,    -- the day it shows from, Eastern
+  show_id TEXT NOT NULL REFERENCES editorial.show(id),  -- the show whose studio it is set in
+  clock TEXT,                     -- the time in the studio, "10:29 a.m."
+  today TEXT NOT NULL,            -- the day's facts, in a line
+  lines JSONB NOT NULL,           -- in order: who, and what they say or do; who is an id in web/lib/crew.json, or becs
+  facts JSONB NOT NULL,           -- what the strip takes from the record, each with the page of the site it is on
+  writer TEXT NOT NULL CHECK (writer <> ''),
+  stored_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  approved_by TEXT CHECK (approved_by <> ''),  -- the editor; a strip without one is never shown
+  approved_at TIMESTAMPTZ
+);
 CREATE TABLE IF NOT EXISTS editorial.episode_source (
   media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,
   segment TEXT NOT NULL,          -- one of the show's segments, checked in sbm_data/editorial.py

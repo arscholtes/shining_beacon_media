@@ -131,7 +131,7 @@ def _spelled_numbers(text):
         yield found.group(), total + part
 
 
-def _capitalised_runs(text):
+def capitalised_runs(text):
     """Yields each run of capitalised words that reads as a name: (the run's words, whether it opens a sentence)."""
     run, opens, last_end = [], False, 0
     for found in WORD.finditer(text):
@@ -187,7 +187,7 @@ def check(draft, sheet):
                 problems.append(f"The draft says “{word}”, and the record's result is “{result}”.")
 
     held_words = set(WORD.findall(held)) | {person["party"] + "s" for person in sheet["people"] if person["party"]}
-    for run, opens in _capitalised_runs(text):
+    for run, opens in capitalised_runs(text):
         # A sentence's first word is capitalised whatever it is, so it alone is never taken for a name.
         named = run[1:] if opens and run[0] not in held_words else run
         owners = [re.sub(r"[’']s$", "", word) for word in named]
