@@ -11,12 +11,12 @@
   font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); text-decoration: none; }
 .tabs a[aria-current] { border-color: var(--accent); color: var(--text); background: #16224a; }
 .officers { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-.officer { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(13, 19, 34, 0.72);
+.officer { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--block);
   text-decoration: none; color: var(--text); font-family: var(--font-sans), sans-serif; }
 .officer strong { font-size: 16px; }
 .two { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .two > :first-child { flex: 999 1 560px; min-width: 0; }
-.aside { flex: 1 1 280px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.aside { flex: 1 1 280px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--block); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .empty p { margin: 0; }
 .promo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border: 1px solid var(--line-strong); border-radius: 18px;
