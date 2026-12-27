@@ -1,8 +1,45 @@
-/* The VideoCard board: an episode's card, on the show pages. */
-.card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line-strong); border-radius: 16px; background: rgba(13, 19, 34, 0.78); }
-.lead { padding: 28px; border-color: var(--show-accent, var(--line-strong)); }
-.title { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--text); }
+/* The VideoCard board: an episode's card, on the show pages. The card is its thumbnail, with the title, Like and Comment
+   on it. The title's link covers the whole panel; Like and Comment sit above it. */
+.card { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
+.lead { max-width: 860px; }
+
+.thumb { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 16 / 9; padding: 14px; overflow: hidden;
+  border: 1px solid var(--line-strong); border-radius: 14px;
+  background: radial-gradient(120% 90% at 78% 18%, color-mix(in srgb, var(--show-accent) 34%, var(--show-ground)) 0%, var(--show-ground) 72%); }
+.lead .thumb { padding: 22px; border-color: var(--show-accent); }
+.picture { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.72); }
+.shade { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 11, 22, 0.55) 0%, rgba(7, 11, 22, 0.1) 28%, rgba(7, 11, 22, 0.4) 55%, rgba(7, 11, 22, 0.95) 100%); }
+
+.chip { position: absolute; top: 12px; left: 12px; padding: 5px 9px; border-left: 3px solid var(--show-accent); border-radius: 4px; background: rgba(7, 11, 22, 0.84);
+  color: var(--text); font-family: var(--font-mono), ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none; }
+.play { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; margin: -38px 0 0 -26px; border: 2px solid rgba(232, 236, 247, 0.85); border-radius: 50%;
+  background: rgba(7, 11, 22, 0.6); pointer-events: none; }
+.play::after { content: ""; position: absolute; top: 50%; left: 50%; margin: -9px 0 0 -5px; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent var(--text); }
+.lead .play { width: 76px; height: 76px; margin: -48px 0 0 -38px; }
+@container (max-width: 559px) { .lead .thumb { padding: 14px; } .lead .title { font-size: 22px; } .lead .play { display: none; } }
+
+.title { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--text); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .lead .title { font-size: 30px; }
+.title a { color: inherit; text-decoration: none; }
+.title a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.title a:focus-visible { outline: none; }
+.title a:focus-visible::after { outline: 2px solid var(--accent-soft); outline-offset: -3px; }
+
+.actions { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 6px; }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; height: 44px; padding: 0 11px; border: 1px solid rgba(232, 236, 247, 0.35);
+  border-radius: 22px; background: rgba(7, 11, 22, 0.78); color: var(--text); font-family: var(--font-sans), sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; }
+.action:hover { border-color: var(--show-accent); }
+.action svg { width: 19px; height: 19px; fill: currentColor; flex: none; }
+.action span { display: none; }
+@container (min-width: 460px) { .action span { display: inline; } .action { padding: 0 14px; } }
+
 .dek { margin: 0; font-size: 16px; }
-.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; padding: 0 2px; font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
 .meta a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-soft); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .picture { transition: transform 0.3s ease; }
+  .thumb:hover .picture { transform: scale(1.03); }
+}

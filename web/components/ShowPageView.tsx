@@ -26,13 +26,15 @@ const FACES: Record<ShowFace, string> = {
   caslon: "var(--font-display)", barlow: "var(--font-barlow)", pinyon: "var(--font-pinyon)", cinzel: "var(--font-cinzel)",
   besley: "var(--font-besley)", marcellus: "var(--font-marcellus)", "old-standard": "var(--font-old-standard)",
 };
+/** How many episodes the Episodes list shows after the latest; the rest are on the channel. Twelve fill two, three or four columns. */
+const EPISODES_LISTED = 12;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 /** A show's page, built from its show board, in its studio: hero, latest episode, rundown, episodes, signature segment, about, house rules and the studio directory. */
 export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "" }: Props) {
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
-  const [latest] = episodes;
+  const [latest, ...older] = episodes;
   const theme = { "--show-accent": copy.accent, "--show-ground": copy.ground } as CSSProperties;
 
   return (
@@ -78,9 +80,10 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
 
       <section id="episodes" aria-labelledby="episodes-h">
         <div className="section-head"><h2 id="episodes-h">Episodes</h2></div>
-        {episodes.length > 0
-          ? <div className={styles.cards}>{episodes.map((e) => <VideoCard key={e.id} episode={e} />)}</div>
-          : <p className="small">Episodes appear here once they are published.</p>}
+        {older.length > 0
+          ? <div className={styles.cards}>{older.slice(0, EPISODES_LISTED).map((e) => <VideoCard key={e.id} episode={e} />)}</div>
+          : <p className="small">{latest ? "The latest episode is the only one so far." : "Episodes appear here once they are published."}</p>}
+        {older.length > EPISODES_LISTED && <p className={styles.more}><a href={CHANNEL} rel="noreferrer">More episodes on YouTube</a></p>}
       </section>
 
       <section id={copy.signature.id} aria-labelledby="signature-h" className={styles.signature}>
