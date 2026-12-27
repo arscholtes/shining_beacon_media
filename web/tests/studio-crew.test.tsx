@@ -1,9 +1,8 @@
-// The studio's pan on a loop, the crew at work on its floor, and becs, always labelled as an AI.
+// The studio's pan on a loop, the crew at work on its floor, and becs, always labelled as the host.
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { CrewFloor } from "../components/StudioCrew.tsx";
-import { COANCHOR } from "../lib/lighthouse.ts";
 import { CREW_KINDS, FLOOR_SPOTS, pickVisit, RIG_SPOT, STUDIOS, SWEEP_S, WALK, type Visit } from "../lib/studios.ts";
 
 const css = readFileSync(new URL("../components/StudioBackdrop.module.css", import.meta.url), "utf8");
@@ -65,13 +64,13 @@ describe("the crew drawn on the floor", () => {
   };
   const html = renderToStaticMarkup(<CrewFloor showId="among-nations" visit={visit} walkers={[]} />);
 
-  test("becs is never drawn without the label saying she is an AI", () => {
-    expect(html).toContain(COANCHOR.line);
-    expect(html).toMatch(/role="img" aria-label="[^"]*AI[^"]*"/);
+  test("becs is never drawn without her label, which says only that she is the host", () => {
+    expect(html).toContain('role="img" aria-label="The host"');
     const lamps = html.split('class="ca ').length - 1;
-    const labels = html.split(COANCHOR.line).length - 1;
+    const labels = html.split(">HOST<").length - 1;
     expect(lamps).toBe(1);
     expect(labels).toBe(lamps);
+    expect(html).not.toMatch(/anthropic|co-anchor|co-host/i);
   });
 
   test("becs is the lamp, never a face", () => {
@@ -92,7 +91,7 @@ describe("the crew drawn on the floor", () => {
   test("nothing is drawn before the visit is picked", () => {
     const empty = renderToStaticMarkup(<CrewFloor showId="yea-or-nay" visit={null} walkers={[]} />);
     expect(empty).not.toContain("<svg");
-    expect(empty).not.toContain(COANCHOR.line);
+    expect(empty).not.toContain(">HOST<");
   });
 });
 
