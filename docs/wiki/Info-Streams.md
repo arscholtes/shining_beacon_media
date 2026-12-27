@@ -95,7 +95,8 @@ flowchart LR
 In the floor, votes and history jobs, a source that refuses or doesn't answer ends only its own part of the run, and the
 next run asks again. Once it has refused every request for longer than its limit (three hours, or a day for history),
 the run fails. The other loaders have no such allowance: a failed download fails its step, and `daily.sh` stops at the
-first step that fails, so the steps after it, event detection included, wait for the next morning.
+first step that fails, so the steps after it wait for the next morning. That includes its own detect step, for what the
+build and the bills wrote; every other collect run still finds the events for what it changed.
 
 ## 3. From tables to pages
 
