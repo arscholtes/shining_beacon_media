@@ -90,7 +90,8 @@ def test_a_real_name_is_refused_unless_the_days_facts_give_it():
 
 def test_the_crews_own_names_rooms_and_days_are_not_real_names():
     for text in ("Rigby, it’s Friday. In January we rehearse.", "Meet me under the dome, says Operation Gavel, tab one.",
-                 "The Speaker is elected first, so the Clerk presides.", "I hate that I’ve said it."):
+                 "The Speaker is elected first, so the Clerk presides.", "I hate that I’ve said it.",
+                 "…That is exactly it. …Has it always been on?", "(two rungs up) It's Friday. (panning) And here, the boom.", "In ten, nine— Then we go."):
         assert backstage.check(saying(text)) == [], text
 
 
@@ -180,3 +181,5 @@ def test_the_command_stores_lists_approves_and_withdraws(tmp_path, con, database
 
 def test_the_collectors_image_carries_the_cast_the_check_reads():
     assert "web/lib/crew.json" in (ROOT / "Dockerfile.production").read_text()
+    ignored = (ROOT / ".dockerignore").read_text().splitlines()
+    assert ignored.index("!web/lib/crew.json") > ignored.index("web")
