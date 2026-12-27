@@ -30,7 +30,7 @@ export const DIAGRAMS: Diagram[] = [
     { title: "The President returns the bill", text: "It goes back to the chamber where it started, with the President’s objections. Here, that is the House." },
     { title: "The House votes again", text: "Two-thirds have to agree: 290 of 435 when every seat is filled and every member votes." },
     { title: "Then the Senate votes", text: "Two-thirds again: 67 of 100 when every senator votes. Each vote is by name, and the names go in the chamber’s Journal." },
-    { title: "It is law without the President", text: "If either chamber falls short, the veto stands and the bill does not become law." },
+    { title: "It is law without the President", text: "When both chambers reach two-thirds, the bill is law. If either falls short, the veto stands." },
   ] },
 ];
 
