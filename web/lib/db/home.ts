@@ -40,6 +40,17 @@ export async function nextCongress(today: string, q: Sql = sql): Promise<{ numbe
   return row ?? null;
 }
 
+/**
+ * @param today [string] the day asked about, YYYY-MM-DD
+ * @return [Promise<{ number: number; startDate: string }>] the Congress that began last, up to and including that day
+ */
+export async function sittingCongress(today: string, q: Sql = sql): Promise<{ number: number; startDate: string }> {
+  const [row] = await q<{ number: number; startDate: string }[]>`
+    select number, start_date as "startDate" from public_record.congress where start_date <= ${today} order by start_date desc limit 1`;
+  if (!row) throw new Error(`public_record.congress holds no Congress that has begun by ${today}`);
+  return row;
+}
+
 /** @return [Promise<VoteEntry[]>] the `limit` newest roll calls in the feed, the latest first */
 export async function latestVotes(limit: number, q: Sql = sql): Promise<VoteEntry[]> {
   return q<VoteEntry[]>`

@@ -1,5 +1,6 @@
 // The words for a chamber's floor status, and the floor's seat map. Whether a chamber is sitting is decided by
 // public_record.chamber_status; this only phrases it.
+import { congressName } from "./bill.ts";
 import { easternInstant, easternStamp } from "./dates.ts";
 import { partyRing, type Ring } from "./tone.ts";
 
@@ -67,6 +68,17 @@ export function statusStamp(s: ChamberStatus): string | null {
  */
 export function daysUntil(date: string, today: string): number {
   return Math.max(0, Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000));
+}
+
+/** @return [string | null] what to say of a chamber's latest roll call when it was taken before the sitting Congress began; null when it was not, or has no date on record */
+export function oldVoteText(voted: string | null, sitting: { number: number; startDate: string }): string | null {
+  if (!voted || voted >= sitting.startDate) return null;
+  return `This chamber has held no roll call in the ${congressName(sitting.number)} yet. This one was taken before it began, so only members who served in both have an answer here.`;
+}
+
+/** @return [string] what the bill tracker says when it lists nothing: that a search found none, or that there are none yet */
+export function noBillText(congress: number, search: string | null): string {
+  return search ? `No bill of the ${congressName(congress)} matches “${search}”.` : `No bill of the ${congressName(congress)} is on record yet.`;
 }
 
 /** The chambers the floor shows, in the order of its tabs; a committee of one of these is listed on the floor. */
