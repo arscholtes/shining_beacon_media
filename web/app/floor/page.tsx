@@ -97,7 +97,8 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
         </div>
         {mode === "vote" && latest && (
           <p className="small">Seats show each member’s answer on <a href={`/votes/${latest.id}`}>{latest.question ?? "the latest roll call"}</a>
-            {latest.bill && <> on <a href={`/bills/${latest.bill.id}`}>{latest.bill.identifier}</a></>}, {dated(latest.date)}.</p>
+            {latest.bill && <> on <a href={`/bills/${latest.bill.id}`}>{latest.bill.identifier}</a></>}, {dated(latest.date)}.
+            {view === "map" && <span className="fill-note"> The colours come in from left to right, not in the order members voted.</span>}</p>
         )}
         {mode === "said" && <p className="small">No stated positions are on record yet, so no seat is marked. Each one needs a public source, our saved copy of it, and a named editor’s approval.</p>}
         {ordered.length === 0
