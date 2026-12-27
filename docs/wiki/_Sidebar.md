@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [How it works](How-It-Works.md)
+- [The information streams](Info-Streams.md)
 - [How it's built](How-Its-Built.md)
 - [The website](Website.md)
 - [The broadcast system](Broadcast-System.md)
