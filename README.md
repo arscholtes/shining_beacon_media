@@ -205,6 +205,18 @@ asking and reach the project.
 python3 scripts/collect.py floor      # three small files: both chambers' sitting days, today's House actions, this week's House list
 ```
 
+## Armed conflicts (UCDP)
+```bash
+python3 scripts/collect.py ucdp       # UCDP's downloads page, then whichever of its files changed: about 17 MB the first time
+```
+The run reads UCDP's downloads page, then the UCDP/PRIO Armed Conflict Dataset and the Dyadic Dataset (one zip each,
+about 50 KB, renewed once a year) and this year's Candidate Events files (one per month, and one covering January to
+September). A file UCDP has not changed answers "not modified". Each dataset's citation comes from its "Please cite"
+box on that page and is kept with the source, so a new release's citation replaces the old. UCDP revises events in
+later releases; the newest release's copy is kept. Each state on a side gets its code and the name of its flag file in
+`web/public/flags/` (from flag-icons 7.10.0, MIT, its licence beside them). A state UCDP's files do not yet settle has
+neither until a later release does; a code the flag table in `sbm_data/loaders/ucdp.py` does not hold stops the run.
+
 ## Portraits
 ```bash
 python3 scripts/collect.py portraits  # official photos from unitedstates/images, then Commons images found through Wikidata
@@ -232,6 +244,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
+| week, Monday 7:00 a.m. | `collect.py ucdp` | UCDP publishes its candidate events monthly on no fixed day; six requests that mostly answer "unchanged" |
 | week | `collect.py portraits` | about 545 requests over 15 minutes; a file renamed, deleted or relicensed on Commons is caught within a week |
 | night, 1:10 a.m., until done | `collect.py history --minutes 50` | past Congresses, a slice at a time (see History above). Once a night, because a slice keeps the database busy for most of its 50 minutes, and every page and job waits behind it. Remove the job when `--status` shows every part done, or failing for a reason the README explains |
 
