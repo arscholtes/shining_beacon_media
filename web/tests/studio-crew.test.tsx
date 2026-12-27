@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { CrewFloor } from "../components/StudioCrew.tsx";
-import { CREW, shiftOn } from "../lib/crew.ts";
-import { FLOOR_SPOTS, pickVisit, RIG_SPOT, STUDIOS, SWEEP_S, WALK, type Visit } from "../lib/studios.ts";
+import { CREW, pickVisit, shiftOn, type Visit } from "../lib/crew.ts";
+import { FLOOR_SPOTS, RIG_SPOT, STUDIOS, SWEEP_S, WALK } from "../lib/studios.ts";
 
 const css = readFileSync(new URL("../components/StudioBackdrop.module.css", import.meta.url), "utf8");
 const IDS = Object.keys(STUDIOS);
