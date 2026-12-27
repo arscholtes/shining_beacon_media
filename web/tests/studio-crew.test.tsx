@@ -1,9 +1,10 @@
-// The studio's pan on a loop, the crew at work on its floor, and becs, always labelled as the host.
+// The studio's pan on a loop, the crew at work on its floor, each labelled with a name and a job, and becs among them.
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { CrewFloor } from "../components/StudioCrew.tsx";
-import { CREW_KINDS, FLOOR_SPOTS, pickVisit, RIG_SPOT, STUDIOS, SWEEP_S, WALK, type Visit } from "../lib/studios.ts";
+import { CREW, shiftOn } from "../lib/crew.ts";
+import { FLOOR_SPOTS, pickVisit, RIG_SPOT, STUDIOS, SWEEP_S, WALK, type Visit } from "../lib/studios.ts";
 
 const css = readFileSync(new URL("../components/StudioBackdrop.module.css", import.meta.url), "utf8");
 const IDS = Object.keys(STUDIOS);
@@ -13,63 +14,60 @@ function seeded(seed: number): () => number {
   let s = seed;
   return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
 }
-const visits = (id: string, n = 300): Visit[] => Array.from({ length: n }, (_, i) => pickVisit(id, seeded(i + 1)));
+const MONDAY = "2026-12-28", THURSDAY = "2026-12-31";
+const visits = (id: string, day = MONDAY, n = 60): Visit[] => Array.from({ length: n }, (_, i) => pickVisit(id, day, seeded(i + 1)));
 
 describe("who is on the studio floor", () => {
-  test("two to four of the crew, each a different job, each at a different place on the floor", () => {
-    for (const v of visits("yea-or-nay")) {
-      expect(v.crew.length).toBeGreaterThanOrEqual(2);
-      expect(v.crew.length).toBeLessThanOrEqual(4);
-      expect(new Set(v.crew.map((c) => c.kind)).size).toBe(v.crew.length);
+  test("is the day's shift, whoever is asking, each standing at a different place", () => {
+    for (const id of IDS) for (const v of visits(id)) {
+      expect([...v.crew.map((c) => c.person.id), ...v.walkers.map((p) => p.id)].sort()).toEqual(shiftOn(id, MONDAY).map((p) => p.id).sort());
       expect(new Set(v.crew.map((c) => c.at)).size).toBe(v.crew.length);
-      for (const c of v.crew) expect(FLOOR_SPOTS).toContain(c.at);
+      for (const c of v.crew.filter((c) => c.person.figure !== "desk")) expect(FLOOR_SPOTS).toContain(c.at);
     }
   });
 
-  test("every job turns up, and the director is on about half the visits, never twice", () => {
-    const all = visits("so-ordered");
-    for (const kind of [...CREW_KINDS, "director"]) expect(all.some((v) => v.crew.some((c) => c.kind === kind)), kind).toBe(true);
-    for (const v of all) expect(v.crew.filter((c) => c.kind === "director").length).toBeLessThanOrEqual(1);
-    const share = all.filter((v) => v.crew.some((c) => c.kind === "director")).length / all.length;
-    expect(share).toBeGreaterThan(0.35);
-    expect(share).toBeLessThan(0.65);
+  test("where they stand changes from visit to visit", () => {
+    expect(new Set(visits("yea-or-nay").map((v) => v.crew.map((c) => c.at).join())).size).toBeGreaterThan(5);
   });
 
   test("becs is on the floor every visit, at a place nobody else stands", () => {
-    for (const id of IDS) for (const v of visits(id, 60)) {
+    for (const id of IDS) for (const v of visits(id)) {
       expect(FLOOR_SPOTS).toContain(v.becsAt);
       expect(v.crew.map((c) => c.at)).not.toContain(v.becsAt);
     }
   });
 
-  test("Among Nations has its desk computer, and nobody stands in front of it; no other studio has one", () => {
-    for (const v of visits("among-nations", 60)) {
+  test("Among Nations has its desk computer with Kenji beside it, and it stands alone on his day off; no other studio has one", () => {
+    for (const v of visits("among-nations")) {
       expect(v.rig).toBe(true);
+      expect(v.crew.filter((c) => c.person.figure === "desk").map((c) => c.person.id)).toEqual(["kenji"]);
       expect([...v.crew.map((c) => c.at), v.becsAt]).not.toContain(RIG_SPOT);
     }
-    for (const id of IDS.filter((i) => i !== "among-nations")) for (const v of visits(id, 20)) expect(v.rig).toBe(false);
-  });
-
-  test("each person's skin, hair and clothes are drawn from the studio's mix", () => {
-    const looks = new Set(visits("the-whip-count").flatMap((v) => v.crew.map((c) => JSON.stringify(c.look))));
-    expect(looks.size).toBeGreaterThan(20);
+    expect(visits("among-nations", THURSDAY)[0]!.crew.some((c) => c.person.id === "kenji")).toBe(false);
+    for (const id of IDS.filter((i) => i !== "among-nations")) for (const v of visits(id)) expect(v.rig).toBe(false);
   });
 });
 
 describe("the crew drawn on the floor", () => {
-  const visit: Visit = {
-    crew: [{ kind: "director", at: FLOOR_SPOTS[0]!, look: { skin: "#C68A5E", hair: "#2B1D14", shirt: "#3F6FB5", pants: "#1F2840" } },
-      { kind: "camera", at: FLOOR_SPOTS[1]!, look: { skin: "#F2D3B3", hair: "#A0662E", shirt: "#4E7F6E", pants: "#2B2F3A" } }],
-    becsAt: FLOOR_SPOTS[2]!, rig: true,
-  };
-  const html = renderToStaticMarkup(<CrewFloor showId="among-nations" visit={visit} walkers={[]} />);
+  const at = (id: string, spot: number) => ({ person: CREW.find((p) => p.id === id)!, at: FLOOR_SPOTS[spot]! });
+  const walt = CREW.find((p) => p.id === "walt")!;
+  const visit: Visit = { crew: [at("dot", 0), at("theo", 1), at("kenji", 4)], walkers: [walt], becsAt: FLOOR_SPOTS[2]!, rig: true };
+  const html = renderToStaticMarkup(<CrewFloor showId="among-nations" visit={visit} walkers={[{ id: 1, from: 0, ltr: true, person: walt }]} />);
 
-  test("becs is never drawn without her label, which says only that she is the host", () => {
-    expect(html).toContain('role="img" aria-label="The host"');
+  test("everyone on the floor has a name and a job under them, the one crossing it too", () => {
+    for (const label of ["Dot - Floor Director", "Theo - Camera", "Kenji - New York Desk", "Walt - Cable"]) expect(html.split(`>${label}<`).length - 1, label).toBe(1);
+    expect(html).not.toMatch(/>DIRECTOR<|>HOST</);
+  });
+
+  test("each is drawn in their own colours, the director too", () => {
+    for (const { person } of visit.crew) expect(html, person.id).toContain(person.look.shirt);
+  });
+
+  test("becs is never drawn without her label, Becs - Host", () => {
+    expect(html).toContain('role="img" aria-label="Becs, the host"');
     const lamps = html.split('class="ca ').length - 1;
-    const labels = html.split(">HOST<").length - 1;
     expect(lamps).toBe(1);
-    expect(labels).toBe(lamps);
+    expect(html.split(">Becs - Host<").length - 1).toBe(lamps);
     expect(html).not.toMatch(/anthropic|co-anchor|co-host/i);
   });
 
@@ -78,8 +76,7 @@ describe("the crew drawn on the floor", () => {
     expect(html).not.toMatch(/becs[^>]*<svg/);
   });
 
-  test("the director stands out in the studio's colour, with a tag naming the job", () => {
-    expect(html).toContain(">DIRECTOR<");
+  test("the director stands in the studio's light", () => {
     expect(html).toContain(STUDIOS["among-nations"]!.accent);
   });
 
@@ -91,7 +88,7 @@ describe("the crew drawn on the floor", () => {
   test("nothing is drawn before the visit is picked", () => {
     const empty = renderToStaticMarkup(<CrewFloor showId="yea-or-nay" visit={null} walkers={[]} />);
     expect(empty).not.toContain("<svg");
-    expect(empty).not.toContain(">HOST<");
+    expect(empty).not.toContain("Host");
   });
 });
 
