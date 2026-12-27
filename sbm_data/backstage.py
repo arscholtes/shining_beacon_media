@@ -1,7 +1,8 @@
 """Backstage, the studio crew's daily story: the check a strip passes before a person reads it, and its store.
 
 A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "show": the show whose studio it is in, "time":
-"9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on}],
+"9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on, or
+an official one off it}],
 "lines": [{"who": a cast id or "becs", "says" or "does"}]}. The cast is web/lib/crew.json, the site's own roster.
 
 `check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right:
@@ -19,6 +20,9 @@ CREW = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "cre
 CAST = {person["id"] for person in CREW} | {"becs"}
 SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled")
 MIN_LINES, MAX_LINES, MAX_CHARS = 5, 9, 160  # a strip's bubbles, and the longest line that fits one
+
+# Where a fact may come from: a page of the site, "/floor", or a federal government address when the site doesn't carry it.
+SOURCE = re.compile(r"/(?!/)|https://(?:[a-z0-9-]+\.)*[a-z0-9-]+\.gov(?:/|$)")
 
 # Not joked about, whatever the day's news. The list is a net, not a judge: it stops the plain cases before a person reads.
 OFF_LIMITS = re.compile(r"\b(wars?|kill(s|ed|ing)?|dead|deaths?|die[ds]?|dying|murder\w*|shootings?|guns?|bomb\w*|attack\w*|terror\w*|"
@@ -57,8 +61,8 @@ def _shape(strip):
     if not MIN_LINES <= len(lines) <= MAX_LINES:
         problems.append(f"It has {len(lines)} lines; a strip has {MIN_LINES} to {MAX_LINES}.")
     for fact in strip.get("facts") or []:
-        if not fact.get("says") or not str(fact.get("from", "")).startswith("/"):
-            problems.append(f"The fact {fact.get('says')!r} does not say which page of the site it is from.")
+        if not fact.get("says") or not SOURCE.match(str(fact.get("from", ""))):
+            problems.append(f"The fact {fact.get('says')!r} does not say where it is from: a page of the site, or an official one at a .gov address.")
     for n, line in enumerate(lines, start=1):
         if line.get("who") not in CAST:
             problems.append(f"Line {n}: {line.get('who')} is not in the cast.")

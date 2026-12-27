@@ -58,6 +58,13 @@ def test_a_strip_out_of_shape_is_refused_and_says_why(changes, said):
     assert len(problems) == 1 and said in problems[0]
 
 
+def test_a_fact_comes_from_a_page_of_the_site_or_an_official_source_off_it():
+    for source in ("/floor", "https://constitution.congress.gov/constitution/amendment-20/", "https://clerk.house.gov/"):
+        assert backstage.check(strip(facts=[{"says": "The House meets at noon.", "from": source}])) == [], source
+    for source in ("https://en.wikipedia.org/wiki/House", "http://clerk.house.gov/", "https://congress.gov.example.com/", "the Clerk", "//evil.example"):
+        assert "from" in backstage.check(strip(facts=[{"says": "The House meets at noon.", "from": source}]))[0], source
+
+
 def test_only_the_cast_may_speak_and_a_line_must_fit_its_bubble():
     assert "bob" in backstage.check(saying("Hello.", who="bob"))[0]
     assert "160" in backstage.check(saying("word " * 40))[0]

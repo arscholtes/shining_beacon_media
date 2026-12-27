@@ -774,7 +774,7 @@ CREATE TABLE IF NOT EXISTS editorial.backstage_strip (
   clock TEXT,                     -- the time in the studio, "10:29 a.m."
   today TEXT NOT NULL,            -- the day's facts, in a line
   lines JSONB NOT NULL,           -- in order: who, and what they say or do; who is an id in web/lib/crew.json, or becs
-  facts JSONB NOT NULL,           -- what the strip takes from the record, each with the page of the site it is on
+  facts JSONB NOT NULL,           -- what the strip takes from the record, each with the page it is from
   writer TEXT NOT NULL CHECK (writer <> ''),
   stored_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   approved_by TEXT CHECK (approved_by <> ''),  -- the editor; a strip without one is never shown
