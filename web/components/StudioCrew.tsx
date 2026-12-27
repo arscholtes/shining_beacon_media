@@ -1,6 +1,5 @@
 "use client";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { COANCHOR } from "../lib/lighthouse.ts";
 import { type CrewKind, type Look, pickVisit, randomLook, RIG_SPOT, STUDIOS, type Visit, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
@@ -165,17 +164,17 @@ function Rig() {
 
 const DRAW: Record<CrewKind, (p: { c: Look }) => ReactNode> = { camera: Camera, director: Director, boom: Boom, ladder: Ladder, producer: Producer };
 
-/** becs: the site's lamp, listening, with the label saying she is an AI under her wherever she stands. */
+/** becs: the site's lamp, listening, with her label, Host, under her wherever she stands. */
 function Becs({ at }: { at: number }) {
   return (
     <div className={styles.becs} style={{ left: `calc(${pct(at)} - 6vh)` }}>
       <div className={styles.float}>
-        <span className="ca ca-listen ca-sm" role="img" aria-label="The co-anchor, an AI made by Anthropic">
+        <span className="ca ca-listen ca-sm" role="img" aria-label="The host">
           <span className="ca-bezel" /><span className="ca-orbit" /><span className="ca-ring ca-r1" /><span className="ca-ring ca-r2" />
           <span className="ca-ring ca-r3" /><span className="ca-emit" /><span className="ca-core" /><span className="ca-pause"><i /><i /></span>
         </span>
       </div>
-      <span className={styles.label}>{COANCHOR.line}</span>
+      <span className={styles.label}>HOST</span>
     </div>
   );
 }
