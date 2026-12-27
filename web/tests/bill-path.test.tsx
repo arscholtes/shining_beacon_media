@@ -31,6 +31,12 @@ describe("a bill's path", () => {
     expect(css).toMatch(/\n\.progress li\.done \{ border-top-color: var\(--yea\);/);
   });
 
+  test("waits to be scrolled to, and is drawn in full on a page no script has touched", () => {
+    const html = renderToStaticMarkup(<BillPath step={3} />);
+    expect(html).toMatch(/^<div data-play="shown"><ol>/);
+    expect(read("app/globals.css")).toMatch(/\.progress \[data-play="waiting"\] li::before \{ animation: none; transform: scaleX\(0\); \}/);
+  });
+
   test("is on a bill's page at the bill's own step, and over the President's desk at the fourth", () => {
     expect(read("app/bills/[id]/page.tsx")).toContain("<BillPath step={bill.step} />");
     expect(read("app/white-house/page.tsx")).toContain("<BillPath step={4} />");
