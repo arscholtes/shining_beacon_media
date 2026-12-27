@@ -92,7 +92,10 @@ flowchart LR
 | `congress_watch.py` | Our congress-watch project | The 120th Congress, until the official lists name it |
 | `ucdp.py` | UCDP (CC BY 4.0), with flags from flag-icons (MIT) | `armed_conflict`, `armed_conflict_year`, `conflict_party`, `conflict_event` |
 
-A source that refuses or doesn't answer ends only its own part of a run. The next run asks again.
+In the floor, votes and history jobs, a source that refuses or doesn't answer ends only its own part of the run, and the
+next run asks again. Once it has refused every request for longer than its limit (three hours, or a day for history),
+the run fails. The other loaders have no such allowance: a failed download fails its step, and `daily.sh` stops at the
+first step that fails, so the steps after it, event detection included, wait for the next morning.
 
 ## 3. From tables to pages
 
@@ -104,12 +107,12 @@ flowchart LR
     direction TB
     TB1["bill, bill_action"]
     TV["vote_event, vote_position"]
-    TP["person, term, committee"]
-    TF["floor_day, schedule_item"]
+    TP["term"]
+    TF["floor_day, floor_action"]
   end
   SP[("editorial.stated_position")]
   TB1 --> V1["bill_status<br/>how far a bill has got"]
-  TV --> V2["party_line_vote,<br/>votes_with_party"]
+  TV & TP --> V2["party_line_vote,<br/>votes_with_party"]
   TP --> V3["member_service"]
   TF --> V4["chamber_status"]
   TV & SP --> V5["said_not_voted"]
@@ -123,8 +126,10 @@ flowchart LR
 
 ## 4. What our people write
 
-Nothing an agent or a script proposes reaches the site until a named person approves it. Each command takes the
-editor's name from `SBM_EDITOR`.
+Nothing an agent or a script proposes reaches the site until a named person approves it. A command that records a
+person's part (proposing, approving, adding a passage, opening a topic, publishing) takes their name from `SBM_EDITOR`;
+`writers.py` and `articles.py store` need none. An episode, article or lesson is a row in `media_item` plus its own
+table, and it stays a draft until a named editor gives it a published date.
 
 ```mermaid
 flowchart LR
@@ -138,21 +143,21 @@ flowchart LR
   end
   subgraph ART["Articles"]
     direction LR
-    C1["writers.py sheet<br/>one roll call's facts"] --> C2["A writer agent<br/>one of ten voices"] --> C3["writers.py check<br/>plain code, fails closed"] --> C4["articles.py store"] --> C5["A named editor publishes"] --> C6[("article")]
+    C1["writers.py sheet<br/>one roll call's facts"] --> C2["A writer agent<br/>one of ten voices"] --> C3["writers.py check<br/>plain code, fails closed"] --> C4["articles.py store"] --> C6[("article<br/>a draft until published")] --> C5["A named editor publishes"]
     C7["Drafts #117, #118:<br/>post in one step, an hourly job"] -.-> C4
   end
   subgraph LES["Lessons"]
     direction LR
-    D1["lessons.py passage<br/>word for word from a saved copy"] --> D2[("passage")] --> D3["A lesson writer"] --> D4["The check"] --> D5["Published by a named editor"] --> D6[("lesson")]
+    D1["lessons.py passage<br/>word for word from a saved copy"] --> D2[("passage")] --> D3["A lesson writer"] --> D4["The check"] --> D6[("lesson<br/>a draft until published")] --> D5["A named editor publishes"]
   end
   subgraph EPI["Episodes"]
     direction LR
-    E1["episodes.py draft"] --> E2["episodes.py source<br/>the documents it shows"] --> E3["episodes.py publish<br/>once the video is up"] --> E4[("episode, episode_source")]
+    E1["episodes.py draft"] --> E2["episodes.py source<br/>the documents it shows"] --> E4[("episode, episode_source<br/>a draft until published")] --> E3["episodes.py publish<br/>once the video is up"]
   end
   A4 --> SNV["said_not_voted<br/>on member pages"]
-  C6 --> SITE1["Article pages"]
-  D6 --> SITE2["Explainers"]
-  E4 --> SITE3["Show pages"]
+  C5 --> SITE1["Article pages"]
+  D5 --> SITE2["Explainers"]
+  E3 --> SITE3["Show pages"]
 ```
 
 Since Dec. 21 the plan is for articles to become lists of the important facts, without writer prose. That change is
@@ -165,11 +170,12 @@ flowchart TB
   DB[("The record")] --> RD["rundown.py<br/>an episode's prep sheet"]
   DB --> BCP["/broadcast pages<br/>the on-air graphics"]
   BCP --> OS["obs_setup.py<br/>writes the OBS scenes"] --> PF["preflight.py<br/>checks before recording"] --> OBS["OBS on the Mac"]
-  RD --> CUE["A rundown of cues"]
+  RD -.->|"a person writes the cues by hand"| CUE["The cue file<br/>becs's own JSON"]
   subgraph BECS["becs, the co-host"]
     direction LR
     CUE --> RB["The rulebook<br/>a figure needs a source"] --> TK["A take<br/>Kokoro voice, one file a line"] --> RN["render<br/>headless Chrome and ffmpeg"]
-    CARDS["scripts/cards.py<br/>six questions as cards"] --> ASK["becs ask, becs live<br/>answers from a card"]
+    CARDS["scripts/cards.py<br/>six questions as cards"] --> ASK["becs ask<br/>answers from a card"]
+    LV["becs live<br/>one fixed card for now"]
   end
   OBS --> MP4["The video file"]
   RN --> MP4
@@ -181,6 +187,8 @@ flowchart TB
 ```
 
 becs asks the record through `scripts/cards.py` and never opens the database. A card with no source link is refused.
+`becs live` answers every question with one fixed card for now. `rundown.py` writes a prep sheet for a person; no SBM
+code writes becs's cues.
 
 A show page lists the latest episode and up to twelve before it, each as its YouTube thumbnail. The reader's browser
 loads the picture from YouTube with no referrer; nothing is copied to our servers.
@@ -195,11 +203,12 @@ flowchart LR
   R --> PK["Add a passkey"] --> PKT[("passkey")]
   R --> ADR["An address"] --> GEO["Census geocoder<br/>the address is kept nowhere"] --> LOC[("user_location<br/>district ids only")]
   LOC --> MY["My reps, For you"]
-  R --> FOL["Follows and alert choices"] --> FT[("follow, alert_pref")]
-  FEED[("editorial.event")] --> AL["alerts.ts"]
-  FT --> AL
+  R --> FOL["Follows and alert choices<br/>from the six kinds in alerts.ts"] --> FT[("follow, alert_pref")]
+  FEED[("editorial.event")] -.-> AL["Matching events to follows<br/>not built"]
+  FT -.-> AL
   AL -.-> MAIL["Mail<br/>MAIL_DELIVERY is console,<br/>so nothing is sent yet"]
-  LIVE["live.house.gov, senate.gov,<br/>C-SPAN"] -- "embedded, nothing stored" --> CAP["Capitol live"]
+  LIVE["live.house.gov, senate.gov,<br/>C-SPAN"] -- "linked, each opened on its own site" --> CAP["Capitol live"]
+  CHS[("chamber_status, floor_action")] --> CAP
   subgraph STAFF["Staff address only"]
     ADM["/admin<br/>names in ADMIN_STAFF"]
   end
@@ -210,7 +219,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  CV["The design canvas<br/>378 boards on 28 pages"] --> SN["Snapshots<br/>docs/wiki/canvases/"] --> DW["design_wiki.py write"] --> WP["The Design pages<br/>on this wiki"]
+  CV["Four design canvases<br/>411 boards on 29 pages,<br/>as the wiki's snapshots hold them"] --> SN["Snapshots<br/>docs/wiki/canvases/"] --> DW["design_wiki.py write"] --> WP["The Design pages<br/>on this wiki"]
   CV --> BB["docs/BUILD_BRIEF.md<br/>which board each route follows"] --> BLD["A page built to its board"] --> PRV["Reviewed, then merged"] --> DEP["Deployed to Fly"]
   GAP["planning_docs: the gap list<br/>boards against the site"] -.-> BLD
 ```
@@ -218,7 +227,8 @@ flowchart LR
 ## 8. Sources not connected yet
 
 These tables exist and stay empty until a loader fills them. The keys for four of the sources are already named in
-`.env.example`. The source list in `docs/DATA_SOURCES.csv` was last checked on Nov. 25, 2026.
+`.env.example`. State bills and votes would go into the same `bill` and `vote_event` tables as Congress's, keyed by
+chamber.
 
 ```mermaid
 flowchart LR
@@ -226,10 +236,9 @@ flowchart LR
   FR["Federal Register,<br/>whitehouse.gov"] -.-> EA[("executive_action,<br/>agency_rule")] -.-> W2["White House pages"]
   CLN["CourtListener<br/>key named"] -.-> CC[("court_case, case_vote")] -.-> W3["Courts pages"]
   FEC["OpenFEC<br/>key named"] -.-> FS[("finance_summary")] -.-> W4["Money"]
-  OSA["Open States API<br/>key named"] -.-> SB[("state bills and votes")] -.-> W5["Statehouses"]
+  OSA["Open States API<br/>key named"] -.-> SB[("bill, vote_event<br/>for state chambers")] -.-> W5["Statehouses"]
   EL["State election offices,<br/>results services"] -.-> ELT[("election")] -.-> W6["Elections"]
   SOC["Bluesky, Mastodon, X"] -.-> SPO[("social_post")] -.-> W7["Members' posts"]
-  YTA["YouTube Data API"] -.-> MI[("media_item")] -.-> W8["The watch window"]
 ```
 
 The World desk plan, approved on Dec. 26, makes nominations the first of these to load.
