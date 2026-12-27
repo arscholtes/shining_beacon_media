@@ -2,7 +2,7 @@
 :root {
   --ink: #070b16; --panel: #0a1020; --line: #1e2842; --line-strong: #2a3658;
   --text: #e8ecf7; --muted: #9aa6c3; --faint: #8c97b3;
-  --accent: #2e5bff; --accent-soft: #9db2ff; --gold: #e8d9a8; --warn: #f28c38;
+  --accent: #2e5bff; --tab: var(--accent); --accent-soft: #9db2ff; --gold: #e8d9a8; --warn: #f28c38;
 }
 * { box-sizing: border-box; }
 html { background: var(--ink); color: var(--text); font-family: var(--font-sans), system-ui, sans-serif; }
@@ -150,13 +150,14 @@ ul.passkeys { list-style: none; padding: 0; }
 ul.passkeys li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); font-family: var(--font-sans), sans-serif; font-size: 14px; }
 ul.passkeys button { min-height: 44px; padding: 8px 14px; font-size: 14px; }
 
-/* The Lincoln statue behind every page. It stays put while the page scrolls. Photo: Historic American Buildings Survey, 1995, public domain. */
+/* The section's photo behind every page (lib/backdrops.ts), in the section's tint. It stays put while the page scrolls. */
 html { background: var(--ink); }
 body { background: transparent; position: relative; z-index: 0; }
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .backdrop img { position: absolute; top: 0; right: -3%; width: 78%; height: 118%; object-fit: cover; object-position: 100% 0%; filter: grayscale(1) contrast(1.15) brightness(0.62); }
-.backdrop .tint { position: absolute; inset: 0; background: #1b3bb5; mix-blend-mode: color; }
+.backdrop .tint { position: absolute; inset: 0; mix-blend-mode: color; }
 .backdrop .fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, 0.95) 0%, rgba(7, 11, 22, 0.6) 48%, rgba(7, 11, 22, 0.05) 80%), linear-gradient(180deg, rgba(7, 11, 22, 0.45) 0%, rgba(7, 11, 22, 0) 30%, rgba(7, 11, 22, 0.85) 100%); }
+.backdrop-credit { margin: 32px auto 0; color: var(--muted); font-size: 13px; }
 @media (max-width: 800px) { .backdrop img { width: 150%; right: -35%; } .backdrop .fade { background: rgba(7, 11, 22, 0.8); } }
 .site-header { background: rgba(10, 16, 32, 0.55); }
 .ticker { background: rgba(5, 8, 18, 0.6); }
@@ -187,7 +188,7 @@ p.credit { margin: 0; }
 .tile.warn { border-color: #8e4e1a; background: rgba(242, 140, 56, 0.08); } .tile.warn .figure { color: #f6a867; }
 .source-line { grid-column: 1 / -1; margin: 0; }
 .member-section { display: flex; flex-direction: column; gap: 12px; }
-.member .section-head, .bill .section-head { border-top: 2px solid var(--accent); }
+.member .section-head, .bill .section-head { border-top: 2px solid var(--tab); }
 .member .section-head.said, .bill .section-head.said { border-top-color: var(--nay); }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .filters a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong);
@@ -254,7 +255,7 @@ td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap
 /* The Floor, from the Legislature design board. Party colours appear here only in the seat map's Party mode. */
 .floor { display: flex; flex-direction: column; gap: 48px; }
 .floor h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
-.floor .section-head { border-top: 2px solid var(--accent); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+.floor .section-head { border-top: 2px solid var(--tab); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
 .floor-top { display: flex; flex-direction: column; gap: 20px; }
 .floor-intro h1 { font-size: clamp(40px, 5.4vw, 72px); line-height: 1.02; margin: 8px 0; }
 .chamber-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

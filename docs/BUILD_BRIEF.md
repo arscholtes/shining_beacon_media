@@ -181,7 +181,7 @@ The canvas cannot hold embedded players, so `CapitolLive` shows labelled frames.
 
 The Capitol photo is in the broadcast scenes as `web/public/broadcast/capitol.jpg`: the Commons original, 2953 by 1529, re-saved at JPEG quality 85.
 
-The Lincoln statue is the site's backdrop (`web/public/lincoln.jpg`, cropped to drop the film border): it sits behind every page and stays put while the page scrolls. Each show tints its picture with CSS (grayscale, then a color-blend layer); So Ordered keeps the dusk photo in color. Re-download the originals from Commons for production rather than exporting from the canvas. No photographs of people are used anywhere.
+The Lincoln statue is the site's backdrop (`web/public/lincoln.jpg`, cropped to drop the film border): it sits behind every page and stays put while the page scrolls. Each section tab draws its own photo in its own tint instead, with its accent under the tab and on its section rules (`web/lib/backdrops.ts`, photos in `web/public/backdrops/`, Commons's 1920-wide copies re-saved 1600 wide at quality 85); Home, the Congressional Wiki and every page outside a tab keep Lincoln. A line above the footer credits the photo behind the page. Each show tints its picture with CSS (grayscale, then a color-blend layer); So Ordered keeps the dusk photo in color. Re-download the originals from Commons for production rather than exporting from the canvas. No photographs of people are used anywhere.
 
 ### 7.8 3D overlay pieces (CSS only, no video)
 

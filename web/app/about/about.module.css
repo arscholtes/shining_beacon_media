@@ -1,7 +1,7 @@
 /* The About, Sources and Entry types pages, from their design boards. */
 .page { display: flex; flex-direction: column; gap: 44px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 30px; color: var(--text); margin: 0; }
-.page :global(.section-head) { border-top: 2px solid var(--accent); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+.page :global(.section-head) { border-top: 2px solid var(--tab); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
 .list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .list li { font-family: var(--font-sans), sans-serif; font-size: 16px; }
 .empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 18px; max-width: 760px; }
