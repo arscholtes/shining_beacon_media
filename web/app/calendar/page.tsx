@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import { NextGavel } from "../../components/NextGavel.tsx";
 import { Sources } from "../../components/Sources.tsx";
 import { mondayOf, shiftWeek, weekDays, weekHeading } from "../../lib/calendar.ts";
 import { calendarWeek } from "../../lib/db/calendar.ts";
 import { weekOnTheFloor } from "../../lib/db/floor.ts";
+import { chamberStatuses } from "../../lib/db/home.ts";
+import { nextGavel } from "../../lib/floor.ts";
 import styles from "../search/tools.module.css";
 import { easternToday } from "../../lib/dates.ts";
 
@@ -18,8 +21,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   if (asked && !/^\d{4}-\d{2}-\d{2}$/.test(asked)) notFound();
   const monday = mondayOf(asked ?? easternToday());
   const sunday = weekDays(monday)[6]!;
-  const [days, list] = await Promise.all([calendarWeek(monday), weekOnTheFloor(sunday)]);
+  const [days, list, chambers] = await Promise.all([calendarWeek(monday), weekOnTheFloor(sunday), chamberStatuses()]);
   const houseList = list && list.week === monday ? list : null;
+  const gavel = nextGavel(chambers, new Date());
 
   return (
     <div className={`wide ${styles.page}`}>
@@ -31,6 +35,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <a href="/calendar">This week</a>
           <a href={`/calendar?week=${shiftWeek(monday, 1)}`}>Next week ›</a>
         </nav>
+        {gavel && <NextGavel gavel={gavel} />}
       </header>
       <section aria-label="The week" className={styles.week}>
         {days.map((d) => (

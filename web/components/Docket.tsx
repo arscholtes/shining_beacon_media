@@ -1,7 +1,8 @@
 import { ordinal } from "../lib/bill.ts";
 import type { Chamber } from "../lib/db/home.ts";
-import { statusLine, statusStamp } from "../lib/floor.ts";
+import { nextGavel, statusLine, statusStamp } from "../lib/floor.ts";
 import { congressSlug } from "../lib/wiki.ts";
+import { NextGavel } from "./NextGavel.tsx";
 
 const MONTH = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" });
 
@@ -12,15 +13,17 @@ function DateChip({ stamp }: { stamp: string }) {
 }
 
 /**
- * The front page's docket, from the record: each chamber's floor status in the floor page's words, and the day the next
- * Congress begins.
+ * The front page's docket, from the record: a countdown to the next gavel, each chamber's floor status in the floor page's
+ * words, and the day the next Congress begins.
  * @param chambers [Chamber[]] each chamber's newest sitting, as chamberStatuses returns them
  * @param next [{ number, startDate } | null] the next Congress, or null when the record has none
  */
 export function Docket({ chambers, next }: { chambers: Chamber[]; next: { number: number; startDate: string } | null }) {
+  const gavel = nextGavel(chambers, new Date());
   return (
     <aside className="docket panel">
       <div className="panel-head"><span className="eyebrow blue">The docket</span></div>
+      {gavel && <NextGavel gavel={gavel} />}
       {chambers.map((c) => {
         const stamp = statusStamp(c);
         return (

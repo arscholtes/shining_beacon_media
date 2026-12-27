@@ -16,3 +16,11 @@ export function easternStamp(now: Date = new Date()): string {
   const part = Object.fromEntries(CLOCK.formatToParts(now).map((p) => [p.type, p.value]));
   return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}:${part.second}`;
 }
+
+/** @return [number] the moment, in milliseconds, of an Eastern wall-clock time as the floor sources write it: YYYY-MM-DDTHH:MM:SS */
+export function easternInstant(stamp: string): number {
+  const wall = Date.parse(`${stamp}Z`);
+  const behind = (at: number) => at - Date.parse(`${easternStamp(new Date(at))}Z`);
+  // The first guess can fall on the other side of a clock change, so the offset is read again where it lands.
+  return wall + behind(wall + behind(wall));
+}
