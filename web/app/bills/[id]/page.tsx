@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { ArticlesAbout } from "../../../components/ArticlesAbout.tsx";
+import { BillPath } from "../../../components/BillPath.tsx";
 import { VoteCard } from "../../../components/EntryCard.tsx";
 import { Epigraph } from "../../../components/Epigraph.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { congressGovUrl, congressName, partySplit, summaryBlocks, type SummaryBlock } from "../../../lib/bill.ts";
 import { billActions, billPage, billVotes } from "../../../lib/db/bill.ts";
 
-const STEPS = ["Introduced", "Passed one chamber", "Passed both chambers", "Sent to the President", "Became law"];
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (date: string | null) => (date ? DATE.format(new Date(date)) : "—");
 // A long summary shows its opening paragraphs and folds the rest away, so the roll calls and actions stay in reach.
@@ -45,13 +45,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       </header>
 
       <section aria-label="Progress" className="progress">
-        <ol>
-          {STEPS.map((name, i) => (
-            <li key={name} className={i + 1 < bill.step ? "done" : i + 1 === bill.step ? "now" : ""}>
-              <span className="mono">{String(i + 1).padStart(2, "0")}</span><span>{name}</span>
-            </li>
-          ))}
-        </ol>
+        <BillPath step={bill.step} />
         {bill.statusText && <p className="small">Latest action, as the source gives it: {bill.statusText}</p>}
         {bill.lawNumber && <p className="small">Public Law {bill.lawNumber}</p>}
         <p className="small source-line">Our rule · five steps, read from the action codes in this bill’s history</p>
