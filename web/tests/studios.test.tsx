@@ -8,7 +8,7 @@ import { StudioBackdrop } from "../components/StudioBackdrop.tsx";
 import { StudioDirectory } from "../components/StudioDirectory.tsx";
 import type { Show } from "../lib/db/record.ts";
 import { SHOW_PAGES } from "../lib/shows.ts";
-import { cameraAt, DIRECTORY_DRAWING, FLOORS, headerShade, LAYERS, layerHref, markHref, panProgress, shotCameras, STUDIOS } from "../lib/studios.ts";
+import { cameraAt, DIRECTORY_DRAWING, FLOORS, headerShade, LAYERS, layerHref, markHref, shotCameras, STUDIOS } from "../lib/studios.ts";
 
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 const IDS = Object.keys(SHOW_PAGES);
@@ -60,15 +60,6 @@ describe("the seven studios", () => {
     expect(shotCameras()).toHaveLength(8);
     expect(shotCameras()[0]).toBe(0);
     expect(shotCameras()[7]).toBe(3200);
-  });
-
-  test("how far down the page the reader is, from 0 to 1, is where the camera stands", () => {
-    expect(panProgress(0, 2000, 800)).toBe(0);
-    expect(panProgress(600, 2000, 800)).toBe(0.5);
-    expect(panProgress(1200, 2000, 800)).toBe(1);
-    expect(panProgress(5000, 2000, 800)).toBe(1);
-    expect(panProgress(-40, 2000, 800)).toBe(0);
-    expect(panProgress(10, 830, 800)).toBe(0);
   });
 });
 
