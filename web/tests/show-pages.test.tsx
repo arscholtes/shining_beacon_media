@@ -123,6 +123,12 @@ describe("a show page's episode cards", () => {
     expect(episodeList(page("yea-or-nay", { episodes: MANY.slice(0, 13) }))).not.toContain("More episodes on YouTube");
   });
 
+  test("with only the latest published, say the latest is the only one so far", () => {
+    const list = episodeList(page("yea-or-nay", { episodes: MANY.slice(0, 1) }));
+    expect(list).not.toContain("<article");
+    expect(list).toContain("The latest episode is the only one so far.");
+  });
+
   test("are each the episode's YouTube thumbnail, with its title, Like and Comment laid over it", () => {
     const html = page("yea-or-nay", { episodes: MANY.slice(0, 2) });
     const cards = html.split("<article").slice(1);
