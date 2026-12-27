@@ -50,6 +50,16 @@ describe("the photo behind a page", () => {
     expect(html).toContain("background:#1B3BB5");
   });
 
+  test.each(BACKDROPS.map((b) => b.path))("%s's photo fills the window", (path) => {
+    expect(at(path)).toContain('<div class="backdrop full" aria-hidden="true">');
+  });
+
+  test.each(["/", "/calendar", "/bills/hr-1520"])("%s keeps Lincoln at the side of the page, as Home draws him", (path) => {
+    const html = at(path);
+    expect(html).toContain('<div class="backdrop" aria-hidden="true">');
+    expect(html).not.toContain("backdrop full");
+  });
+
   test("underlines the tab the page is in, in its accent", () => {
     expect(at("/courts/federal")).toContain('.sections>a[href="/courts"]');
     expect(at("/world/war-monitor")).toContain('.sections>a[href="/world"]');
