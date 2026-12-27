@@ -1,0 +1,87 @@
+// The Backstage page: a day's strip drawn as panels in its studio, its words real text, and the cast.
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { BackstageCast, StripView } from "../components/BackstageStrip.tsx";
+import { panels, type Strip } from "../lib/backstage.ts";
+import { backdropFor } from "../lib/backdrops.ts";
+import { CREW } from "../lib/crew.ts";
+import { isBuilt } from "../lib/routes.ts";
+
+const strip: Strip = {
+  date: "2026-11-02", showId: "yea-or-nay", clock: "9:59 a.m.", today: "The House meets at 10 a.m.",
+  lines: [
+    { who: "dot", says: "In ten, nine, eight—" }, { who: "mags", says: "They can hear you." }, { who: "dot", says: "Good." },
+    { who: "walt", does: "Walt crosses with a cable." }, { who: "kenji", says: "Is this on?" }, { who: "becs", says: "It is." },
+  ],
+};
+const html = renderToStaticMarkup(<StripView strip={strip} />);
+const words = html.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+describe("a strip's panels", () => {
+  test("keep every line, in order, with at most two people and three lines to a panel", () => {
+    const made = panels(strip.lines);
+    expect(made.flat()).toEqual(strip.lines);
+    for (const p of made) {
+      expect(new Set(p.map((l) => l.who)).size).toBeLessThanOrEqual(2);
+      expect(p.length).toBeLessThanOrEqual(3);
+    }
+    expect(made.map((p) => p.length)).toEqual([3, 2, 1]);
+  });
+
+  test("give long lines more room", () => {
+    const long = { who: "mags", says: "word ".repeat(28).trim() };
+    expect(panels([long, long]).map((p) => p.length)).toEqual([1, 1]);
+  });
+});
+
+describe("a strip on the page", () => {
+  test("says the day, the studio and what today is, and gives every line as text beside its speaker's name", () => {
+    expect(words).toContain("Monday, November 2");
+    expect(words).toContain("Studio 1 · Under the dome · 9:59 a.m.");
+    expect(words).toContain("The House meets at 10 a.m.");
+    for (const said of ["Dot In ten, nine, eight—", "Mags They can hear you.", "Kenji Is this on?", "Becs It is."]) expect(words).toContain(said);
+  });
+
+  test("sets a stage direction apart from speech", () => {
+    expect(html).toMatch(/<p class="[^"]*action[^"]*">Walt crosses with a cable\.<\/p>/);
+  });
+
+  test("draws the people talking, each labelled, and hides the drawings from a screen reader", () => {
+    expect(html).toContain("Dot - Floor Director");
+    expect(html).toContain("Becs - Host");
+    for (const drawing of html.match(/<div class="[^"]*scene[^"]*"[^>]*>/g)!) expect(drawing).toContain('aria-hidden="true"');
+  });
+
+  test("shows Kenji on a screen anywhere but New York, where he stands in the room", () => {
+    expect(html).toContain('data-on-call="kenji"');
+    expect(renderToStaticMarkup(<StripView strip={{ ...strip, showId: "among-nations" }} />)).not.toContain("data-on-call");
+  });
+});
+
+describe("the cast", () => {
+  const cast = renderToStaticMarkup(<BackstageCast />);
+  test("is everyone on the roster and becs, by full name and job", () => {
+    for (const p of CREW) expect(cast).toContain(p.full);
+    expect(cast).toContain("Kenji Moreau");
+    expect(cast).toContain("Becs");
+    expect(cast.match(/<li/g)).toHaveLength(CREW.length + 1);
+  });
+
+  test("tells the story's ten apart in a line each", () => {
+    expect(CREW.filter((p) => p.about)).toHaveLength(10);
+  });
+});
+
+describe("the page", () => {
+  const page = readFileSync(new URL("../app/backstage/page.tsx", import.meta.url), "utf8");
+  test("says once what the crew are, who writes the strips, and what becs is", () => {
+    expect(page.match(/The crew are made-up characters\. An AI writer drafts each strip, and a person approves it before it posts\. Becs is our AI host\./g)).toHaveLength(1);
+  });
+
+  test("is built, sits under Shows, and is linked from the Shows menu and page", () => {
+    expect(isBuilt("/backstage")).toBe(true);
+    expect(backdropFor("/backstage").tab).toBe("/shows");
+    for (const file of ["../components/Header.tsx", "../app/shows/page.tsx"]) expect(readFileSync(new URL(file, import.meta.url), "utf8"), file).toContain('<a href="/backstage">Backstage</a>');
+  });
+});
