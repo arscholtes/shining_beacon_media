@@ -2,7 +2,7 @@
 // with a link to the source of every fact. Its card links to it.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { ArticleView } from "../components/ArticleView.tsx";
+import { ArticleView, WithdrawnArticleView } from "../components/ArticleView.tsx";
 import { ArticleCard } from "../components/EntryCard.tsx";
 import { articlePreview } from "../lib/preview.ts";
 import { SITE_MAP } from "../lib/routes.ts";
@@ -69,5 +69,14 @@ describe("the picture a link to an article shows", () => {
 describe("the site map", () => {
   test("lists an article's page as built", () => {
     expect(SITE_MAP).toContainEqual(["/articles/:id", "Article", "built"]);
+  });
+});
+
+describe("a withdrawn article", () => {
+  test("says it was withdrawn, on what day and why", () => {
+    const page = renderToStaticMarkup(<WithdrawnArticleView withdrawn={{ withdrawn: "2026-09-04", reason: "It gave the wrong count." }} />);
+    expect(page).toContain("<h1>This article was withdrawn</h1>");
+    expect(page).toContain("Sep 4, 2026");
+    expect(page).toContain("It gave the wrong count.");
   });
 });
