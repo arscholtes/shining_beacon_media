@@ -1,7 +1,7 @@
 // What the front page reads: floor status, the latest roll calls and bills, counts, and the sources behind them.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { chamberStatuses, counts, latestBills, latestVotes, nextCongress, sourcesOf } from "../lib/db/home.ts";
+import { chamberStatuses, counts, latestBills, latestVotes, nextCongress, sittingCongress, sourcesOf } from "../lib/db/home.ts";
 import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -77,6 +77,20 @@ describe("the next Congress", () => {
       (119, '2025-01-03', '2027-01-03'), (120, '2027-01-03', '2029-01-03'), (121, '2029-01-03', '2031-01-03')`;
     expect(await nextCongress("2026-11-25", tx)).toEqual({ number: 120, startDate: "2027-01-03" });
     expect(await nextCongress("2031-06-01", tx)).toBeNull();
+  }));
+});
+
+describe("the sitting Congress", () => {
+  test("is the one that began last, from the day it begins, and needs no later one on record", () => inRolledBackTransaction(async (tx) => {
+    await tx`insert into public_record.congress (number, start_date, end_date) values
+      (119, '2025-01-03', '2027-01-03'), (120, '2027-01-03', '2029-01-03')`;
+    expect(await sittingCongress("2027-01-02", tx)).toBe(119);
+    expect(await sittingCongress("2027-01-03", tx)).toBe(120);
+    expect(await sittingCongress("2028-07-04", tx)).toBe(120);
+  }));
+
+  test("stops, naming the table, when the record holds none that has begun", () => inRolledBackTransaction(async (tx) => {
+    await expect(sittingCongress("2027-01-03", tx)).rejects.toThrow("public_record.congress");
   }));
 });
 
