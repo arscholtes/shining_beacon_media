@@ -1,8 +1,7 @@
 "use client";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { twoThirds } from "../lib/explainers.ts";
+import { type Diagram, twoThirds } from "../lib/explainers.ts";
 import { chamberShape, hemicycle } from "../lib/floor.ts";
-import type { Diagram } from "../lib/sample/explainers.ts";
 import { whenInView } from "./PlayInView.tsx";
 import styles from "./StepDiagram.module.css";
 
