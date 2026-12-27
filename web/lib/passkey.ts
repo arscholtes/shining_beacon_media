@@ -27,15 +27,20 @@ const challengeIn = (clientDataJSON: string): string => JSON.parse(Buffer.from(c
 
 /**
  * @param reader [Session] the signed-in reader adding a passkey
+ * @param thisDevice [boolean] ask for the device's built-in fingerprint or face reader and nothing else
  * @return [Promise<PublicKeyCredentialCreationOptionsJSON>] what the browser needs to ask the device for a new passkey
  */
-export async function registrationOptions(reader: Session, q: Sql = sql, site = siteUrl()): Promise<PublicKeyCredentialCreationOptionsJSON> {
+export async function registrationOptions(reader: Session, q: Sql = sql, site = siteUrl(),
+                                          { thisDevice = false }: { thisDevice?: boolean } = {}): Promise<PublicKeyCredentialCreationOptionsJSON> {
   const held = await passkeysOf(reader.userId, q);
   const options = await generateRegistrationOptions({
     rpName: RP_NAME, rpID: new URL(site).hostname, userName: reader.email, userID: handleOf(reader.userId), attestationType: "none",
     excludeCredentials: held.map((k) => ({ id: k.id, transports: transportsOf(k.transports) })),
-    // Discoverable, so sign-in needs no email typed. No authenticator kind is ruled out.
-    authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+    // Discoverable, so sign-in needs no email typed. The site tells readers a fingerprint, face or PIN signs them in, so the
+    // device must check who is holding it. Otherwise no authenticator kind is ruled out.
+    authenticatorSelection: { residentKey: "required", userVerification: "required" },
+    // The library sends this as the client-device hint plus the platform attachment, which hides every other kind.
+    preferredAuthenticatorType: thisDevice ? "localDevice" : undefined,
   });
   await keepChallenge(options.challenge, reader.userId, q);
   return options;
@@ -50,7 +55,7 @@ export async function finishRegistration(userId: string, response: RegistrationR
   let verification;
   try {
     verification = await verifyRegistrationResponse({
-      response, expectedChallenge: challenge, expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: false,
+      response, expectedChallenge: challenge, expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: true,
     });
   } catch (error) {
     // A device's answer that does not check out is a refusal, not a fault; the library reports every such case by throwing.
@@ -68,7 +73,7 @@ export async function finishRegistration(userId: string, response: RegistrationR
 
 /** @return [Promise<PublicKeyCredentialRequestOptionsJSON>] what the browser needs to ask the device to sign in, with no reader named */
 export async function signInOptions(q: Sql = sql, site = siteUrl()): Promise<PublicKeyCredentialRequestOptionsJSON> {
-  const options = await generateAuthenticationOptions({ rpID: new URL(site).hostname, userVerification: "preferred", allowCredentials: [] });
+  const options = await generateAuthenticationOptions({ rpID: new URL(site).hostname, userVerification: "required", allowCredentials: [] });
   await keepChallenge(options.challenge, null, q);
   return options;
 }
@@ -84,7 +89,7 @@ export async function finishSignIn(response: AuthenticationResponseJSON, q: Sql 
   let verification;
   try {
     verification = await verifyAuthenticationResponse({
-      response, expectedChallenge: challenge, expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: false,
+      response, expectedChallenge: challenge, expectedOrigin: origin.origin, expectedRPID: origin.hostname, requireUserVerification: true,
       credential: { id: key.id, publicKey: new Uint8Array(key.publicKey), counter: key.counter, transports: transportsOf(key.transports) },
     });
   } catch (error) {
