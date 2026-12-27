@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { LighthousePlayer } from "../../../../components/broadcast/LighthousePlayer.tsx";
 import { frameScale } from "../../../../lib/broadcast.ts";
 import { isPage } from "../../../../lib/lighthouse.ts";
+import "../../../../components/lamp.css";
 import "../../broadcast.css";
 import "../lighthouse.css";
 

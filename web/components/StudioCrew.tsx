@@ -1,0 +1,240 @@
+"use client";
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { COANCHOR } from "../lib/lighthouse.ts";
+import { type CrewKind, type Look, pickVisit, randomLook, RIG_SPOT, STUDIOS, type Visit, WALK } from "../lib/studios.ts";
+import "./lamp.css";
+import styles from "./StudioBackdrop.module.css";
+
+const FLOOR = 5856;
+const pct = (x: number) => `${(x / FLOOR) * 100}%`;
+/** A floor-layer unit per vh: the layer is 900 units tall and fills the window's height. */
+const UNITS_PER_VH = 9;
+
+export type Walker = { id: number; from: number; ltr: boolean; look: Look };
+
+type Arm = string;
+/** A standing person facing the viewer, feet at y=318, centred on cx; arms are point lists from each shoulder. */
+function Person({ cx, c, armL, armR, headset = false, legs = true }: { cx: number; c: Look; armL?: Arm; armR?: Arm; headset?: boolean; legs?: boolean }) {
+  const arm = (pts: Arm) => {
+    const [hx, hy] = pts.split(" ").pop()!.split(",");
+    return <><polyline points={pts} fill="none" stroke={c.shirt} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" /><circle cx={hx} cy={hy} r="6.5" fill={c.skin} /></>;
+  };
+  return (
+    <g>
+      {legs && <>
+        <rect x={cx - 14} y="250" width="11" height="62" rx="5" fill={c.pants} /><ellipse cx={cx - 9} cy="314" rx="10" ry="5" fill="#141826" />
+        <rect x={cx + 3} y="250" width="11" height="62" rx="5" fill={c.pants} /><ellipse cx={cx + 9} cy="314" rx="10" ry="5" fill="#141826" />
+      </>}
+      <rect x={cx - 22} y="175" width="44" height="82" rx="16" fill={c.shirt} />
+      <circle cx={cx} cy="150" r="20" fill={c.skin} />
+      <path d={`M${cx - 20} 148 a20 20 0 0 1 40 0 q-6 -11 -20 -10 q-14 -1 -20 10z`} fill={c.hair} />
+      {headset && <><path d={`M${cx - 21} 150 a21 21 0 0 1 42 0`} fill="none" stroke="#1B2138" strokeWidth="4" /><rect x={cx - 25} y="144" width="7" height="14" rx="3" fill="#1B2138" />
+        <path d={`M${cx - 22} 156 q4 12 16 12`} fill="none" stroke="#1B2138" strokeWidth="3" /></>}
+      {armL && arm(armL)}{armR && arm(armR)}
+    </g>
+  );
+}
+
+const origin = (x: number, y: number): CSSProperties => ({ transformOrigin: `${x}px ${y}px` });
+
+function Camera({ c }: { c: Look }) {
+  return (
+    <svg viewBox="0 0 260 320">
+      <g className={styles.panHead} style={origin(121, 232)}>
+        <rect x="114" y="232" width="14" height="78" fill="#2A3150" /><path d="M86 318 L156 318 L146 300 L96 300Z" fill="#1B2138" />
+        <rect x="84" y="168" width="100" height="62" rx="9" fill="#323A5C" /><rect x="52" y="182" width="36" height="36" rx="6" fill="#1B2138" />
+        <circle cx="56" cy="200" r="13" fill="#0B0F1F" stroke="#5A6C9E" strokeWidth="3" /><rect x="146" y="148" width="36" height="22" rx="3" fill="#1B2138" />
+        <circle className={styles.tally} cx="172" cy="161" r="4.5" fill="#E5484D" /><line x1="184" y1="206" x2="214" y2="232" stroke="#1B2138" strokeWidth="5" strokeLinecap="round" />
+      </g>
+      <Person cx={222} c={c} armL="204,190 196,214 212,230" armR="240,190 236,214 218,232" />
+    </svg>
+  );
+}
+
+/** The director: drawn like the floor director, in the studio's colour, with a lit headset mic. */
+function Director({ c }: { c: Look }) {
+  return (
+    <svg viewBox="0 0 240 320">
+      <Person cx={120} c={c} headset armR="138,190 150,214 132,226" />
+      <rect x="120" y="206" width="30" height="38" rx="3" fill="#D8D2BE" transform="rotate(-8 135 225)" /><rect x="128" y="203" width="14" height="6" rx="2" fill="#6B6F7E" />
+      <g className={styles.cue} style={origin(102, 190)}>
+        <polyline points="102,190 80,164 74,132" fill="none" stroke={c.shirt} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" /><circle cx="74" cy="130" r="6.5" fill={c.skin} />
+      </g>
+      <circle className={styles.mic} cx="108" cy="168" r="3.2" fill="#E5484D" />
+    </svg>
+  );
+}
+
+function Boom({ c }: { c: Look }) {
+  return (
+    <svg viewBox="0 0 260 320">
+      <Person cx={170} c={c} headset armL="152,190 140,160 150,128" armR="188,190 196,160 186,128" />
+      <g className={styles.drift} style={origin(168, 128)}>
+        <line x1="196" y1="140" x2="12" y2="30" stroke="#8C93A8" strokeWidth="5" strokeLinecap="round" />
+        <ellipse cx="10" cy="30" rx="26" ry="12" fill="#6F7486" /><ellipse cx="10" cy="30" rx="26" ry="12" fill="none" stroke="#9AA0B2" strokeWidth="2" strokeDasharray="3 4" />
+      </g>
+    </svg>
+  );
+}
+
+function Ladder({ c }: { c: Look }) {
+  return (
+    <svg viewBox="0 0 240 320">
+      <g stroke="#8C93A8" strokeWidth="6" strokeLinecap="round"><line x1="70" y1="318" x2="112" y2="150" /><line x1="160" y1="318" x2="118" y2="150" />
+        <line x1="80" y1="276" x2="150" y2="276" /><line x1="88" y1="238" x2="141" y2="238" /><line x1="96" y1="200" x2="133" y2="200" /></g>
+      <g transform="translate(0,-122)">
+        <Person cx={115} c={c} armL="97,190 92,214 96,232" />
+        <g className={styles.adjust}>
+          <polyline points="133,190 152,156 166,126" fill="none" stroke={c.shirt} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" /><circle cx="167" cy="124" r="6.5" fill={c.skin} />
+          <g transform="rotate(24 184 110)"><rect x="166" y="96" width="44" height="30" rx="6" fill="#2A3150" /><rect x="204" y="100" width="8" height="22" rx="2" fill="#FFE9B0" /></g>
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+function Producer({ c }: { c: Look }) {
+  const screen = useId();
+  return (
+    <svg viewBox="0 0 260 320">
+      <Person cx={124} c={c} legs={false} armL="106,190 112,222 132,232" armR="142,190 150,220 160,232" />
+      <g className={styles.type}><circle cx="132" cy="232" r="6.5" fill={c.skin} /><circle cx="160" cy="232" r="6.5" fill={c.skin} /></g>
+      <rect x="30" y="236" width="200" height="12" rx="3" fill="#3B4466" /><rect x="44" y="248" width="8" height="70" fill="#2A3150" /><rect x="208" y="248" width="8" height="70" fill="#2A3150" />
+      <rect x="168" y="176" width="64" height="48" rx="4" fill="#141A30" stroke="#3B4466" strokeWidth="3" /><rect x="196" y="224" width="8" height="12" fill="#3B4466" />
+      <clipPath id={screen}><rect x="173" y="181" width="54" height="38" /></clipPath>
+      <g clipPath={`url(#${screen})`}><g className={styles.scroll} fill="#9DB2FF" opacity=".75">
+        {Array.from({ length: 8 }, (_, i) => <rect key={i} x="177" y={185 + i * 6} width={20 + ((i * 13) % 26)} height="2.5" rx="1" />)}
+      </g></g>
+      <path d="M70 226 h16 v12 h-16z" fill="#E8ECF7" /><path d="M76 222 q-3 -6 2 -10 M81 222 q3 -6 -2 -10" stroke="#C3CCE2" strokeWidth="1.5" fill="none" className={styles.steam} />
+    </svg>
+  );
+}
+
+/** Someone crossing the floor with a cable, drawn from the side, facing the way they walk. */
+function WalkerFigure({ c, ltr }: { c: Look; ltr: boolean }) {
+  const leg = (back: boolean) => (
+    <g className={`${styles.thigh} ${back ? styles.back : ""}`} style={origin(120, 252)} opacity={back ? 0.8 : undefined}>
+      <rect x="114" y="248" width="12" height="40" rx="6" fill={c.pants} />
+      <g className={styles.shin} style={origin(120, 286)}><rect x="114.5" y="284" width="11" height="32" rx="5" fill={c.pants} /><path d="M114 311 h20 a4 4 0 0 1 0 8 h-20z" fill="#141826" /></g>
+    </g>
+  );
+  const arm = (back: boolean) => (
+    <g className={`${styles.arm} ${back ? styles.back : ""}`} style={origin(122, 188)} opacity={back ? 0.72 : undefined}>
+      <rect x="116" y="184" width="11" height="34" rx="5.5" fill={c.shirt} />
+      <rect x="116.5" y="212" width="10" height="24" rx="5" fill={c.shirt} transform="rotate(-14 121 214)" /><circle cx="124" cy="238" r="6" fill={c.skin} />
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 240 320" style={ltr ? undefined : { transform: "scaleX(-1)" }}>
+      <g className={styles.body}>
+        {arm(true)}{leg(true)}
+        <rect x="105" y="174" width="32" height="82" rx="13" fill={c.shirt} />
+        <ellipse cx="110" cy="214" rx="13" ry="25" fill="none" stroke="#2B2F3A" strokeWidth="5" transform="rotate(18 110 214)" />
+        {leg(false)}
+        <rect x="117" y="160" width="12" height="16" fill={c.skin} /><circle cx="124" cy="150" r="19" fill={c.skin} /><circle cx="142" cy="153" r="4" fill={c.skin} />
+        <path d="M105 150 a19 19 0 0 1 36 -8 q-12 -4 -20 2 q-6 6 -8 16 q-6 -2 -8 -10z" fill={c.hair} />
+        {arm(false)}
+      </g>
+    </svg>
+  );
+}
+
+/** Among Nations' desk computer, running a hero shooter with no game's name or marks: a payload, a crosshair, ammo and abilities. */
+function Rig() {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 220 250">
+      <defs><linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7EC8F0" /><stop offset=".7" stopColor="#F6D9A8" /></linearGradient>
+        <clipPath id={`${id}scr`}><rect x="32" y="50" width="156" height="96" rx="2" /></clipPath></defs>
+      <rect x="10" y="168" width="200" height="12" rx="3" fill="#3B4466" /><rect x="22" y="180" width="8" height="70" fill="#2A3150" /><rect x="190" y="180" width="8" height="70" fill="#2A3150" />
+      <rect x="96" y="150" width="28" height="18" fill="#3B4466" /><rect x="26" y="44" width="168" height="108" rx="6" fill="#10152A" stroke="#3B4466" strokeWidth="3" />
+      <g clipPath={`url(#${id}scr)`}>
+        <rect x="32" y="50" width="156" height="96" fill={`url(#${id}sky)`} />
+        <path d="M32 118 h18 v-22 h10 v14 h14 v-26 h12 v20 h16 v-12 h14 v24 h20 v-16 h12 v18 h26 v28 h-156z" fill="#5A6C9E" opacity=".55" />
+        <rect x="32" y="128" width="156" height="18" fill="#8C7A5A" /><path d="M98 118 h30 l4 10 h-38z" fill="#4A5578" /><circle cx="102" cy="130" r="3" fill="#1B2138" /><circle cx="124" cy="130" r="3" fill="#1B2138" />
+        <rect x="76" y="56" width="68" height="5" rx="2" fill="rgba(16,21,42,.55)" /><rect className={styles.push} x="76" y="56" width="68" height="5" rx="2" fill="#F99E1A" />
+        <g fill="#F4F6FB">{Array.from({ length: 6 }, (_, i) => <rect key={i} x={38 + i * 7} y="136" width="5" height="4" rx="1" />)}</g>
+        <circle cx="164" cy="136" r="5" fill="none" stroke="#F4F6FB" strokeWidth="2" /><circle cx="178" cy="136" r="5" fill="#F99E1A" />
+        <g className={styles.cross} stroke="#F4F6FB" strokeWidth="1.6"><line x1="110" y1="92" x2="110" y2="96" /><line x1="110" y1="102" x2="110" y2="106" /><line x1="103" y1="99" x2="107" y2="99" /><line x1="113" y1="99" x2="117" y2="99" /></g>
+        <circle className={styles.flash} cx="150" cy="118" r="7" fill="#FFF3C4" />
+      </g>
+      <rect x="80" y="182" width="60" height="6" rx="2" fill="#2A3150" />
+    </svg>
+  );
+}
+
+const DRAW: Record<CrewKind, (p: { c: Look }) => ReactNode> = { camera: Camera, director: Director, boom: Boom, ladder: Ladder, producer: Producer };
+
+/** becs: the site's lamp, listening, with the label saying she is an AI under her wherever she stands. */
+function Becs({ at }: { at: number }) {
+  return (
+    <div className={styles.becs} style={{ left: `calc(${pct(at)} - 6vh)` }}>
+      <div className={styles.float}>
+        <span className="ca ca-listen ca-sm" role="img" aria-label="The co-anchor, an AI made by Anthropic">
+          <span className="ca-bezel" /><span className="ca-orbit" /><span className="ca-ring ca-r1" /><span className="ca-ring ca-r2" />
+          <span className="ca-ring ca-r3" /><span className="ca-emit" /><span className="ca-core" /><span className="ca-pause"><i /><i /></span>
+        </span>
+      </div>
+      <span className={styles.label}>{COANCHOR.line}</span>
+    </div>
+  );
+}
+
+/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, and becs in front of it all. Nothing before the visit is picked. */
+export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: Visit | null; walkers: Walker[] }) {
+  const accent = STUDIOS[showId]!.accent;
+  return (
+    <>
+      <div className={styles.crew}>
+        {visit?.rig && <div className={styles.rig} data-figure="rig" style={{ left: pct(RIG_SPOT) }}><Rig /></div>}
+        {visit?.crew.map((m, i) => {
+          const Draw = DRAW[m.kind];
+          const director = m.kind === "director";
+          return (
+            <div key={`${m.kind}-${m.at}`} className={`${styles.who} ${director ? styles.star : ""}`} data-figure={m.kind}
+              style={{ left: pct(m.at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
+              <Draw c={director ? { ...m.look, shirt: accent } : m.look} />
+              {director && <div className={styles.tag}>DIRECTOR</div>}
+            </div>
+          );
+        })}
+        {walkers.map((w) => (
+          <div key={w.id} className={`${styles.who} ${styles.walker}`} data-figure="walker" style={{ left: pct(w.from), "--dist": `${(w.ltr ? 1 : -1) * WALK.travel}vh` } as CSSProperties}>
+            <WalkerFigure c={w.look} ltr={w.ltr} />
+          </div>
+        ))}
+      </div>
+      <div className={styles.front}>{visit && <Becs at={visit.becsAt} />}</div>
+    </>
+  );
+}
+
+const MOVING = "(max-height: 2400px) and (prefers-reduced-motion: no-preference)";
+
+/** Picks who is on the studio floor after the page loads, and now and then sends someone across with a cable. Nothing while motion is off. */
+export function StudioCrew({ showId }: { showId: string }) {
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [walkers, setWalkers] = useState<Walker[]>([]);
+  const floor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!window.matchMedia(MOVING).matches) return;
+    setVisit(pickVisit(showId, Math.random));
+    const timers: number[] = [];
+    let next = 0;
+    const send = () => {
+      timers.push(window.setTimeout(() => {
+        const layer = floor.current?.querySelector(`.${styles.crew}`);
+        if (!layer) throw new Error("The studio's crew layer is missing");
+        // Start just out of shot and cross the part of the floor the camera shows now.
+        const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
+        const ltr = Math.random() < 0.5, id = ++next;
+        setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, look: randomLook(Math.random) }]);
+        timers.push(window.setTimeout(() => setWalkers((all) => all.filter((w) => w.id !== id)), (WALK.seconds + 1) * 1000));
+        send();
+      }, 8000 + Math.random() * 30000));
+    };
+    send();
+    return () => timers.forEach(clearTimeout);
+  }, [showId]);
+  return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} /></div>;
+}
