@@ -38,6 +38,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   ["/shows/:id", "Show", "built"],
   ["/live", "Live", "built"],
   ["/capitol-live", "Capitol live", "built"],
+  ["/backstage", "Backstage", "built"],
   // The record: the Congressional Wiki
   ["/wiki", "Congressional Wiki", "built"],
   ["/wiki/:slug", "Wiki entry", "built"],

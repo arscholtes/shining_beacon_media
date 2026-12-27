@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BackstageCast, StripView } from "../../components/BackstageStrip.tsx";
+import { mondayOf, shiftWeek } from "../../lib/calendar.ts";
+import { stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
+import { easternToday } from "../../lib/dates.ts";
+import styles from "./backstage.module.css";
+
+export const metadata: Metadata = { title: "Backstage · Shining Beacon Media", description: "The studio crew's story, one strip a day." };
+
+/** Backstage: the studio crew's story, a week of strips to a page, the newest first, then the cast. */
+export default async function BackstagePage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
+  const asked = (await searchParams).week;
+  if (asked && !/^\d{4}-\d{2}-\d{2}$/.test(asked)) notFound();
+  const today = easternToday(), span = await stripSpan(today);
+  const monday = mondayOf(asked ?? span?.newest ?? today);
+  const strips = await stripsOfWeek(monday, today);
+  const earlier = span && monday > mondayOf(span.first), later = span && monday < mondayOf(span.newest);
+
+  return (
+    <div className={`wide ${styles.page}`}>
+      <header>
+        <span className="eyebrow blue">On air · Season 1: The New Congress</span>
+        <h1>Backstage</h1>
+        <p className="lead">The studio crew’s story, one strip a day.</p>
+        <p className="small">The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts. Becs is our AI host.</p>
+      </header>
+      {strips.map((s) => <StripView key={s.date} strip={s} />)}
+      {strips.length === 0 && <p className="lead">{span ? "No strip was posted this week." : "The first strip has not been posted yet."}</p>}
+      {(earlier || later) && (
+        <nav aria-label="Weeks" className={styles.weeks}>
+          {earlier && <a href={`/backstage?week=${shiftWeek(monday, -1)}`}>‹ The week before</a>}
+          {later && <a href={`/backstage?week=${shiftWeek(monday, 1)}`}>The week after ›</a>}
+        </nav>
+      )}
+      <section aria-labelledby="cast-h" className="member-section">
+        <div className="section-head"><h2 id="cast-h">The crew</h2></div>
+        <BackstageCast />
+      </section>
+    </div>
+  );
+}

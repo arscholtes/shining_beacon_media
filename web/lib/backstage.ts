@@ -1,0 +1,29 @@
+// Backstage, the studio crew's daily story: a strip as the page draws it. The strips are editorial.backstage_strip's.
+
+/** One line of a strip: who, by their id in crew.json or "becs", and what they say or do. */
+export type Line = { who: string; says?: string; does?: string };
+export type Strip = {
+  date: string; showId: string;
+  /** the time in the studio, "10:29 a.m." */
+  clock: string | null;
+  /** the day's facts, in a line */
+  today: string;
+  lines: Line[];
+  /** what the strip takes from the record, each with a page of the site or an official one off it */
+  facts: { says: string; from: string }[];
+};
+
+const PEOPLE = 2, LINES = 3, ROOM = 190;
+
+/** @return [Line[][]] the lines split into panels, in order: at most two people and three lines in each, and no more words than fit */
+export function panels(lines: Line[]): Line[][] {
+  const made: Line[][] = [];
+  for (const line of lines) {
+    const last = made.at(-1);
+    const next = [...(last ?? []), line];
+    const words = next.reduce((n, l) => n + (l.says ?? l.does)!.length, 0);
+    if (last && new Set(next.map((l) => l.who)).size <= PEOPLE && next.length <= LINES && words <= ROOM) last.push(line);
+    else made.push([line]);
+  }
+  return made;
+}

@@ -111,6 +111,11 @@ function Producer({ c }: { c: Look }) {
   );
 }
 
+/** Head and shoulders, for a video call. */
+export function Portrait({ look }: { look: Look }) {
+  return <svg viewBox="76 118 88 70"><Person cx={120} c={look} headset legs={false} /></svg>;
+}
+
 /** Someone crossing the floor with a cable, drawn from the side, facing the way they walk. */
 function WalkerFigure({ c, ltr }: { c: Look; ltr: boolean }) {
   const leg = (back: boolean) => (
@@ -141,7 +146,7 @@ function WalkerFigure({ c, ltr }: { c: Look; ltr: boolean }) {
 }
 
 /** Among Nations' desk computer, running a hero shooter with no game's name or marks: a payload, a crosshair, ammo and abilities. */
-function Rig() {
+export function Rig() {
   const id = useId();
   return (
     <svg viewBox="0 0 220 250">
@@ -171,16 +176,28 @@ function Desk({ c }: { c: Look }) {
 
 const DRAW: Record<Exclude<Figure, "walker">, (p: { c: Look }) => ReactNode> = { camera: Camera, director: Director, boom: Boom, ladder: Ladder, producer: Producer, desk: Desk };
 
+/** One of the crew at their work. */
+export function CrewFigure({ person }: { person: Crew }) {
+  if (person.figure === "walker") return <WalkerFigure c={person.look} ltr />;
+  const Draw = DRAW[person.figure];
+  return <Draw c={person.look} />;
+}
+
+/** becs's lamp, listening. Its size follows the font size it is given. */
+export function Lamp() {
+  return (
+    <span className="ca ca-listen ca-sm" role="img" aria-label="Becs, the host">
+      <span className="ca-bezel" /><span className="ca-orbit" /><span className="ca-ring ca-r1" /><span className="ca-ring ca-r2" />
+      <span className="ca-ring ca-r3" /><span className="ca-emit" /><span className="ca-core" /><span className="ca-pause"><i /><i /></span>
+    </span>
+  );
+}
+
 /** becs: the site's lamp, listening, with her label under her wherever she stands. */
 function Becs({ at }: { at: number }) {
   return (
     <div className={styles.becs} style={{ left: `calc(${pct(at)} - 6vh)` }}>
-      <div className={styles.float}>
-        <span className="ca ca-listen ca-sm" role="img" aria-label="Becs, the host">
-          <span className="ca-bezel" /><span className="ca-orbit" /><span className="ca-ring ca-r1" /><span className="ca-ring ca-r2" />
-          <span className="ca-ring ca-r3" /><span className="ca-emit" /><span className="ca-core" /><span className="ca-pause"><i /><i /></span>
-        </span>
-      </div>
+      <div className={styles.float}><Lamp /></div>
       <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
     </div>
   );
@@ -194,11 +211,10 @@ export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: V
       <div className={styles.crew}>
         {visit?.rig && <div className={styles.rig} data-figure="rig" style={{ left: pct(RIG_SPOT) }}><Rig /></div>}
         {visit?.crew.map(({ person, at }, i) => {
-          const Draw = DRAW[person.figure as Exclude<Figure, "walker">];
           return (
             <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure}
               style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
-              <Draw c={person.look} />
+              <CrewFigure person={person} />
               <span className={styles.tag}>{tag(person)}</span>
             </div>
           );

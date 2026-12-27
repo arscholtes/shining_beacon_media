@@ -16,6 +16,8 @@ export type Person = {
   covers?: string;
   /** set for someone who works in a different studio each day, through all seven */
   wanders?: boolean;
+  /** what the story says of them; left out for someone it has not told of yet */
+  about?: string;
 };
 
 export const CREW = roster as Person[];

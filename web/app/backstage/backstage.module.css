@@ -1,0 +1,4 @@
+/* The Backstage page. */
+.page { display: flex; flex-direction: column; gap: 28px; }
+.weeks { display: flex; justify-content: space-between; gap: 12px; }
+.weeks a { display: inline-flex; align-items: center; min-height: 44px; }
