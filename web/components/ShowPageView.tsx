@@ -83,7 +83,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
         {older.length > 0
           ? <div className={styles.cards}>{older.slice(0, EPISODES_LISTED).map((e) => <VideoCard key={e.id} episode={e} />)}</div>
           : <p className="small">{latest ? "The latest episode is the only one so far." : "Episodes appear here once they are published."}</p>}
-        {older.length > EPISODES_LISTED && <p className={styles.more}><a href={CHANNEL} rel="noreferrer">More episodes on YouTube</a></p>}
+        {older.length > EPISODES_LISTED && <a href={CHANNEL} className={styles.more} rel="noreferrer">More episodes on YouTube</a>}
       </section>
 
       <section id={copy.signature.id} aria-labelledby="signature-h" className={styles.signature}>

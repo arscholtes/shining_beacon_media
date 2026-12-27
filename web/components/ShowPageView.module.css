@@ -42,8 +42,6 @@
 }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 16px; }
-.more { margin: 12px 0 0; }
-.more a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-sans), sans-serif; font-weight: 600; }
 
 .signature > p { max-width: 720px; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-family: var(--font-sans), sans-serif; font-weight: 600; }
