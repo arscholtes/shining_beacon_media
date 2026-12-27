@@ -45,13 +45,13 @@ describe("the show boards' words", () => {
 });
 
 describe("a show's page", () => {
-  test.each(IDS)("%s: shows its board's kicker, tagline and founding text, its rundown, and the channel", (id) => {
+  test.each(IDS)("%s: shows its board's kicker, tagline and founding text, its rundown, and its place on YouTube", (id) => {
     const copy = SHOW_PAGES[id]!;
     const html = page(id);
     for (const words of [copy.kicker, copy.tagline, copy.founding.cite, copy.founding.text]) expect(html).toContain(renderToStaticMarkup(<>{words}</>));
     expect(html).toContain("The Opening");
     expect(html).toContain("4 min");
-    expect(html).toContain(`href="${CHANNEL}"`);
+    expect(html).toContain(`href="${copy.playlist ?? CHANNEL}"`);
   });
 
   test("offers to watch live here, and promises nothing on demand until episodes play on the site", () => {
@@ -112,6 +112,24 @@ const thumbnailOf = (card: string) => {
   return card.slice(start, end);
 };
 
+const PLAYLIST = "https://www.youtube.com/playlist?list=PLN4MhgQ1au6c";
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const linksTo = (html: string, href: string) => html.split(`href="${href}"`).length - 1;
+
+describe("a show page's YouTube links", () => {
+  test("open Yea or Nay's own playlist: the button at the top, More episodes and Where to watch", () => {
+    const html = page("yea-or-nay", { episodes: MANY });
+    expect(linksTo(html, PLAYLIST)).toBe(3);
+    expect(linksTo(html, CHANNEL)).toBe(0);
+  });
+
+  test("open the channel on a show with no playlist yet", () => {
+    const html = page("the-whip-count", { episodes: MANY });
+    expect(linksTo(html, CHANNEL)).toBe(3);
+    expect(html).not.toContain("youtube.com/playlist");
+  });
+});
+
 describe("a show page's episode cards", () => {
   test("list at most twelve episodes after the latest, and send the rest to YouTube", () => {
     const list = episodeList(page("yea-or-nay", { episodes: MANY }));
@@ -119,7 +137,7 @@ describe("a show page's episode cards", () => {
     expect(list).not.toContain(">Episode number 20<");
     for (const n of [19, 8]) expect(list).toContain(`>Episode number ${n}<`);
     expect(list).not.toContain(">Episode number 7<");
-    expect(list).toMatch(new RegExp(`<a href="${CHANNEL}"[^>]*>More episodes on YouTube</a>`));
+    expect(list).toMatch(new RegExp(`<a href="${escaped(PLAYLIST)}"[^>]*>More episodes on YouTube</a>`));
     expect(episodeList(page("yea-or-nay", { episodes: MANY.slice(0, 13) }))).not.toContain("More episodes on YouTube");
   });
 
