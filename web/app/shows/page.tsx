@@ -1,13 +1,14 @@
 import { Epigraph } from "../../components/Epigraph.tsx";
-import { ShowStatus } from "../../components/ShowStatus.tsx";
+import { ShowLineup } from "../../components/ShowLineup.tsx";
 import { shows } from "../../lib/db/record.ts";
+import { SHOW_FONTS } from "./fonts.ts";
 import styles from "./onair.module.css";
 
-/** Our shows, built to the Watch design board: the lineup, each linked to its page. */
+/** Our shows, built to the Watch design board: the lineup, one show to a screen over its studio, each linked to its page. */
 export default async function ShowsPage() {
   const lineup = await shows();
   return (
-    <div className={`wide ${styles.page}`}>
+    <div className={`wide ${styles.page} ${SHOW_FONTS}`}>
       <header>
         <span className="eyebrow blue">On air · Shining Beacon Media</span>
         <h1>{lineup.length} shows. Three branches. One record.</h1>
@@ -16,13 +17,7 @@ export default async function ShowsPage() {
       </header>
       <section aria-labelledby="lineup-h" className="member-section">
         <div className="section-head"><h2 id="lineup-h">The lineup</h2></div>
-        <div className={styles.lineup}>
-          {lineup.map((s) => (
-            <a key={s.id} href={`/shows/${s.id}`} className={styles.show}>
-              <strong>{s.name}</strong><span>{s.covers}</span><ShowStatus show={s} />
-            </a>
-          ))}
-        </div>
+        <ShowLineup lineup={lineup} />
       </section>
       <Epigraph cite="U.S. Constitution · Article I, Section 5" text="Each House shall keep a Journal of its Proceedings, and from time to time publish the same…"
         gloss="The record is public by design. Our shows read it aloud." />

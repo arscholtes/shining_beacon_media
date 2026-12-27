@@ -1,0 +1,19 @@
+/* The /shows lineup, from the lineup plan of Dec. 27: a panel a little shorter than the window for each show, so the next
+   one peeks in. While the studios move, they sit on the shared stage behind the panels (StudioBackdrop); still, each panel
+   carries its own studio. The words are styled as on the show's own page. */
+.lineup { display: flex; flex-direction: column; }
+.panel { position: relative; isolation: isolate; min-height: 90svh; display: flex; align-items: center; padding: 40px 0; }
+.still { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: 18px; }
+.card { max-width: 620px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 32px;
+  border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); border-radius: 18px; background: rgba(7, 11, 22, 0.8); }
+.kicker { color: var(--gold); border-bottom: 2px solid var(--acc); padding-bottom: 6px; }
+.wordmark { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25em; font-size: clamp(44px, 7vw, 88px); line-height: 0.95;
+  color: var(--gold); font-weight: 400; }
+.tagline { margin: 0; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-size: 22px; color: var(--text); }
+.room { margin: 0; color: var(--muted); }
+.open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--acc); border-radius: 999px;
+  font-family: var(--font-sans), sans-serif; font-size: 15px; color: var(--text); text-decoration: none; }
+
+@media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
+  .still { display: none; }
+}

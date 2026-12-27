@@ -1,6 +1,6 @@
 "use client";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type CrewKind, type Look, pickVisit, randomLook, RIG_SPOT, STUDIOS, type Visit, WALK } from "../lib/studios.ts";
+import { type CrewKind, type Look, MOVING, pickVisit, randomLook, RIG_SPOT, STUDIOS, type Visit, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
 
@@ -207,8 +207,6 @@ export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: V
     </>
   );
 }
-
-const MOVING = "(max-height: 2400px) and (prefers-reduced-motion: no-preference)";
 
 /** Picks who is on the studio floor after the page loads, and now and then sends someone across with a cable. Nothing while motion is off. */
 export function StudioCrew({ showId }: { showId: string }) {

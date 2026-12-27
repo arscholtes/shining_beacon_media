@@ -73,6 +73,24 @@ export function headerShade(headerBottom: number, scrollY: number): { inView: nu
 /** How long one sweep of the pan takes, end to end, in seconds; it then sweeps back. */
 export const SWEEP_S = 60;
 
+/** When the studios move: the still shots take over on very tall windows, where one window-high drawing would be huge, and when motion is off. */
+export const MOVING = "(max-height: 2400px) and (prefers-reduced-motion: no-preference)";
+
+/** How long the /shows lineup takes to switch from one studio to the next, in milliseconds. */
+export const TRANSITION_MS = 950;
+
+/**
+ * Which show's panel the window is on: the last one whose top the window's middle has reached, so it switches at the same
+ * point going down and coming back up.
+ * @param middle the window's middle, measured the same way as the tops
+ * @param tops the top of each panel, in the lineup's order
+ * @return [number] the panel's place in the lineup, from 0
+ */
+export function showAt(middle: number, tops: number[]): number {
+  const reached = tops.findLastIndex((top) => middle >= top);
+  return Math.max(0, reached);
+}
+
 /** The crew's jobs, besides the director, who is on about half the visits and drawn to stand out. */
 export const CREW_KINDS = ["camera", "boom", "ladder", "producer"] as const;
 export type CrewKind = (typeof CREW_KINDS)[number] | "director";

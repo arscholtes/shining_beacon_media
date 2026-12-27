@@ -44,6 +44,12 @@
 @keyframes push { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
 @keyframes flash { 0%, 92% { opacity: 0; } 93%, 96% { opacity: 0.9; } 97%, 100% { opacity: 0; } }
 
+/* The /shows lineup's stage: every show's studio, one shown at a time behind the panels. It exists only while the studios
+   move; still, each panel carries its own studio. A switch plays --stu-holo from 0 to 1 (StudioPan): the next studio
+   resolves line by line under a scan bar in its colour while the last one breaks up the same way. */
+@property --stu-holo { syntax: "<number>"; inherits: true; initial-value: 0; }
+.lineup { display: none; }
+
 @media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
   .studio { position: fixed; }
   .strip { display: none; }
@@ -56,6 +62,30 @@
   .f2 { animation: pan2 60s ease-in-out infinite alternate; }
   .f3 { animation: pan3 60s ease-in-out infinite alternate; }
   .f4 { z-index: 2; animation: pan4 60s ease-in-out infinite alternate; }
+
+  .lineup { display: block; opacity: 0; transition: opacity 0.6s ease; }
+  .lineup[data-shown] { opacity: 1; }
+  .rooms { position: absolute; inset: 0; z-index: 0; }
+  .room { display: none; position: absolute; inset: 0; }
+  .room[data-role] { display: block; z-index: 1; }
+  .room[data-role="in"] { z-index: 2; }
+  .room[data-role="in"] > .pan {
+    mask-image: repeating-linear-gradient(180deg, #000 0 calc(var(--stu-holo) * 6px), transparent calc(var(--stu-holo) * 6px) 6px);
+    translate: calc(sin(var(--stu-holo) * 180deg) * -14px) 0; }
+  .room[data-role="out"] > .pan {
+    mask-image: repeating-linear-gradient(180deg, #000 0 calc((1 - var(--stu-holo)) * 6px), transparent calc((1 - var(--stu-holo)) * 6px) 6px);
+    translate: calc(sin(var(--stu-holo) * 180deg) * 14px) 0; }
+  .scan { display: none; }
+  .room[data-role="in"] > .scan { display: block; position: absolute; inset: 0; pointer-events: none;
+    opacity: calc(sin(var(--stu-holo) * 180deg) * 0.55);
+    background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px), color-mix(in srgb, var(--acc) 22%, transparent); }
+  .room[data-role="in"] > .scan::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--stu-holo) * 100%); height: 3px;
+    background: var(--acc); box-shadow: 0 0 18px 6px var(--acc), 0 0 60px 18px color-mix(in srgb, var(--acc) 45%, transparent); }
+  .count { position: absolute; z-index: 1; right: 24px; top: calc(var(--stu-head-view, 0px) + 16px); margin: 0; opacity: 0;
+    font: 600 13px/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.14em; color: var(--acc);
+    background: rgba(7, 11, 22, 0.85); border: 1px solid var(--acc); border-radius: 6px; padding: 8px 10px; }
+  .room[data-role="on"] > .count { opacity: 1; }
+  .room[data-role="in"] > .count { opacity: var(--stu-holo); }
 
   /* The crew stand on the floor's layer, just behind the front rail; becs has a layer in front of everything, so no prop
      ever covers her label. Both move with the floor. */

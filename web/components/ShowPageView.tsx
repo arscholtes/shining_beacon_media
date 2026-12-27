@@ -22,7 +22,7 @@ export type Signature =
 type Props = { show: Show; lineup: Show[]; rundown: Segment[]; episodes: Episode[]; signature: Signature; fonts?: string };
 
 /** The CSS font each display face is, as the show page loads it; Libre Caslon is the site's own display face. */
-const FACES: Record<ShowFace, string> = {
+export const FACES: Record<ShowFace, string> = {
   caslon: "var(--font-display)", barlow: "var(--font-barlow)", pinyon: "var(--font-pinyon)", cinzel: "var(--font-cinzel)",
   besley: "var(--font-besley)", marcellus: "var(--font-marcellus)", "old-standard": "var(--font-old-standard)",
 };
