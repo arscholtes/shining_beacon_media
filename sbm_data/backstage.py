@@ -22,7 +22,7 @@ SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "t
 MIN_LINES, MAX_LINES, MAX_CHARS = 5, 9, 160  # a strip's bubbles, and the longest line that fits one
 
 # Where a fact may come from: a page of the site, "/floor", or a federal government address when the site doesn't carry it.
-SOURCE = re.compile(r"/(?!/)|https://(?:[a-z0-9-]+\.)*[a-z0-9-]+\.gov(?:/|$)")
+SOURCE = re.compile(r"/(?![/\\])|https://(?:[a-z0-9-]+\.)*[a-z0-9-]+\.gov(?:/|$)")
 
 # Not joked about, whatever the day's news. The list is a net, not a judge: it stops the plain cases before a person reads.
 OFF_LIMITS = re.compile(r"\b(wars?|kill(s|ed|ing)?|dead|deaths?|die[ds]?|dying|murder\w*|shootings?|guns?|bomb\w*|attack\w*|terror\w*|"
