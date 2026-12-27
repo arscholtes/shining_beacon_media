@@ -84,9 +84,9 @@ describe("the sitting Congress", () => {
   test("is the one that began last, from the day it begins, and needs no later one on record", () => inRolledBackTransaction(async (tx) => {
     await tx`insert into public_record.congress (number, start_date, end_date) values
       (119, '2025-01-03', '2027-01-03'), (120, '2027-01-03', '2029-01-03')`;
-    expect(await sittingCongress("2027-01-02", tx)).toBe(119);
-    expect(await sittingCongress("2027-01-03", tx)).toBe(120);
-    expect(await sittingCongress("2028-07-04", tx)).toBe(120);
+    expect(await sittingCongress("2027-01-02", tx)).toEqual({ number: 119, startDate: "2025-01-03" });
+    expect(await sittingCongress("2027-01-03", tx)).toEqual({ number: 120, startDate: "2027-01-03" });
+    expect(await sittingCongress("2028-07-04", tx)).toEqual({ number: 120, startDate: "2027-01-03" });
   }));
 
   test("stops, naming the table, when the record holds none that has begun", () => inRolledBackTransaction(async (tx) => {
