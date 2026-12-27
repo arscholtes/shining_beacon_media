@@ -9,6 +9,10 @@ import { resultText, voteTone } from "../../../lib/member.ts";
 import { cardMetadata, votePreview } from "../../../lib/preview.ts";
 import { answerGroups, rollLabel, statedTotalsText } from "../../../lib/vote.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const NO_PARTY = "No party on record";
 // The page and its link card read the same row, once per request.

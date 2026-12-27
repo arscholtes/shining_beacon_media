@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { KNOWN_BROWSER_DAYS, rememberBrowser, SESSION_DAYS, sessionFor, type Session } from "./db/accounts.ts";
+import { SIGNED_IN_COOKIE } from "./signed-in.ts";
 
 export const SESSION_COOKIE = "sbm_session";
 /** Outlasts signing out: tells password sign-in that a reader has signed in on this browser before. */
@@ -31,8 +32,16 @@ export async function keepSession(token: string): Promise<void> {
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_DAYS * 86_400,
   });
+  jar.set(SIGNED_IN_COOKIE, "1", { httpOnly: false, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_DAYS * 86_400 });
   const reader = (await sessionFor(token))!;
   jar.set(BROWSER_COOKIE, await rememberBrowser(reader.userId, jar.get(BROWSER_COOKIE)?.value), browserCookie(KNOWN_BROWSER_DAYS * 86_400));
+}
+
+/** Takes the session token and its signed-in marker off this browser. */
+export async function forgetSession(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(SIGNED_IN_COOKIE);
 }
 
 /** Marks this browser for one offer of the passkey window, unless it asked not to be asked again. */

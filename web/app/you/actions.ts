@@ -8,14 +8,14 @@ import { endSession, eraseUser } from "../../lib/db/accounts.ts";
 import { removePasskey } from "../../lib/db/passkeys.ts";
 import { finishRegistration, registrationOptions } from "../../lib/passkey.ts";
 import { requestSite } from "../../lib/site.ts";
-import { endPasskeyOffer, requireViewer, SESSION_COOKIE } from "../../lib/viewer.ts";
+import { endPasskeyOffer, forgetSession, requireViewer, SESSION_COOKIE } from "../../lib/viewer.ts";
 
 /** Signs this browser out. */
 export async function signOut(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await endSession(token);
-  jar.delete(SESSION_COOKIE);
+  await forgetSession();
   await endPasskeyOffer(false);
   redirect("/");
 }
@@ -24,7 +24,7 @@ export async function signOut(): Promise<void> {
 export async function deleteAccount(): Promise<void> {
   const { userId } = await requireViewer();
   await eraseUser(userId);
-  (await cookies()).delete(SESSION_COOKIE);
+  await forgetSession();
   await endPasskeyOffer(false);
   redirect("/sign-in");
 }

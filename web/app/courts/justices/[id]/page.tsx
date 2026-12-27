@@ -7,6 +7,10 @@ import { initials } from "../../../../lib/member.ts";
 import styles from "../../courts.module.css";
 import { easternToday } from "../../../../lib/dates.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
 /** A justice's page, built to the Justice design board: their seat on the Court and their colleagues. Opinions and

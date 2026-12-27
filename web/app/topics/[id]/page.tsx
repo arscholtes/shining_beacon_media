@@ -6,6 +6,10 @@ import { topicPage } from "../../../lib/db/topic.ts";
 import { easternToday } from "../../../lib/dates.ts";
 import { keyDateLine } from "../../../lib/topic.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

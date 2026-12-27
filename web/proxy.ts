@@ -22,5 +22,8 @@ export function proxy(request: NextRequest) {
   const rule = hostRule(settings, request.headers.get("host"), path);
   if (rule === "to-admin") return NextResponse.redirect(`${settings.admin}/admin`);
   if (rule === "not-found") return new NextResponse("Not found", { status: 404 });
-  return NextResponse.next();
+  const response = NextResponse.next();
+  // A shared cache keeps no page from behind the password, or it could hand that page to someone without it.
+  if (accessSettings().mode === "password") response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
