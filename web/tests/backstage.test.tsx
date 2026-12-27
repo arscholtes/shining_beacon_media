@@ -10,6 +10,7 @@ import { isBuilt } from "../lib/routes.ts";
 
 const strip: Strip = {
   date: "2026-11-02", showId: "yea-or-nay", clock: "9:59 a.m.", today: "The House meets at 10 a.m.",
+  facts: [{ says: "The House meets at 10 a.m.", from: "/floor" }, { says: "Terms end at noon.", from: "https://constitution.congress.gov/x" }],
   lines: [
     { who: "dot", says: "In ten, nine, eight—" }, { who: "mags", says: "They can hear you." }, { who: "dot", says: "Good." },
     { who: "walt", does: "Walt crosses with a cable." }, { who: "kenji", says: "Is this on?" }, { who: "becs", says: "It is." },
@@ -43,6 +44,11 @@ describe("a strip on the page", () => {
     for (const said of ["Dot In ten, nine, eight—", "Mags They can hear you.", "Kenji Is this on?", "Becs It is."]) expect(words).toContain(said);
   });
 
+  test("links each fact it takes to where it is from", () => {
+    expect(html).toContain('<a href="/floor">The House meets at 10 a.m.</a>');
+    expect(html).toContain('<a href="https://constitution.congress.gov/x" rel="noreferrer">Terms end at noon. ↗</a>');
+  });
+
   test("sets a stage direction apart from speech", () => {
     expect(html).toMatch(/<p class="[^"]*action[^"]*">Walt crosses with a cable\.<\/p>/);
   });
@@ -55,7 +61,9 @@ describe("a strip on the page", () => {
 
   test("shows Kenji on a screen anywhere but New York, where he stands in the room", () => {
     expect(html).toContain('data-on-call="kenji"');
-    expect(renderToStaticMarkup(<StripView strip={{ ...strip, showId: "among-nations" }} />)).not.toContain("data-on-call");
+    const newYork = renderToStaticMarkup(<StripView strip={{ ...strip, showId: "among-nations" }} />);
+    expect(newYork).not.toContain("data-on-call");
+    expect(newYork).toContain('data-desk="kenji"');
   });
 });
 
