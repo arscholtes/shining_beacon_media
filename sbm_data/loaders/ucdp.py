@@ -1,5 +1,5 @@
-"""State-based armed conflicts, the parties on each side, and this year's events, from UCDP's downloads page (CC BY 4.0).
-Data: https://ucdp.uu.se/downloads/  ·  licence: https://creativecommons.org/licenses/by/4.0/  ·  codes: UCDP/PRIO Armed Conflict Dataset Codebook v26.1"""
+"""State-based armed conflicts, the parties on each side, and this year's events, from UCDP's downloads page (CC BY 4.0), with each state's flag from flag-icons (MIT).
+Data: https://ucdp.uu.se/downloads/  ·  licence: https://creativecommons.org/licenses/by/4.0/  ·  codes: UCDP/PRIO Armed Conflict Dataset Codebook v26.1  ·  flags: https://github.com/lipis/flag-icons"""
 import csv
 import html
 import re
@@ -31,6 +31,179 @@ EVENT_TEXT = ("code_status", "type_of_violence", "conflict_name", "dyad_name", "
 EVENT_IDS = {"conflict_id": "conflict_new_id", "dyad_id": "dyad_new_id", "side_a_id": "side_a_new_id", "side_b_id": "side_b_new_id"}
 EVENT_COUNTS = ("deaths_a", "deaths_b", "deaths_civilians", "deaths_unknown", "best", "low", "high", "number_of_sources")
 MIDNIGHT = " 00:00:00.000"  # UCDP writes every event date at midnight, so only the day is kept
+FLAG_SOURCE = ("flag-icons", "flag-icons 7.10.0", "https://github.com/lipis/flag-icons", "MIT", "Copyright (c) 2013 Panayiotis Lipiridis")
+# The flag file the website serves (/flags/<flag>.svg) for each state code in UCDP's dyadic file 26.1, which numbers states by the
+# Gleditsch–Ward list. Flag files are named as flag-icons 7.10.0's country.json names them (ISO 3166-1 alpha-2): matched to UCDP's
+# name for the state, by hand where the two names differ. None is a state that no longer exists. A state UCDP numbers across a
+# change of name, as "Russia (Soviet Union)", has today's flag.
+FLAGS = {
+    2: "us",  # United States of America
+    20: "ca",  # Canada
+    31: "bs",  # Bahamas
+    40: "cu",  # Cuba
+    41: "ht",  # Haiti
+    42: "do",  # Dominican Republic
+    51: "jm",  # Jamaica
+    52: "tt",  # Trinidad and Tobago
+    55: "gd",  # Grenada
+    70: "mx",  # Mexico
+    80: "bz",  # Belize
+    90: "gt",  # Guatemala
+    91: "hn",  # Honduras
+    92: "sv",  # El Salvador
+    93: "ni",  # Nicaragua
+    94: "cr",  # Costa Rica
+    95: "pa",  # Panama
+    100: "co",  # Colombia
+    101: "ve",  # Venezuela
+    115: "sr",  # Suriname
+    130: "ec",  # Ecuador
+    135: "pe",  # Peru
+    140: "br",  # Brazil
+    145: "bo",  # Bolivia
+    150: "py",  # Paraguay
+    155: "cl",  # Chile
+    160: "ar",  # Argentina
+    165: "uy",  # Uruguay
+    200: "gb",  # United Kingdom
+    205: "ie",  # Ireland
+    210: "nl",  # Netherlands
+    211: "be",  # Belgium
+    212: "lu",  # Luxembourg
+    220: "fr",  # France
+    225: "ch",  # Switzerland
+    230: "es",  # Spain
+    235: "pt",  # Portugal
+    260: "de",  # Germany
+    290: "pl",  # Poland
+    305: "at",  # Austria
+    310: "hu",  # Hungary
+    315: None,  # Czechoslovakia
+    316: "cz",  # Czech Republic
+    317: "sk",  # Slovakia
+    325: "it",  # Italy
+    339: "al",  # Albania
+    341: "me",  # Montenegro
+    343: "mk",  # North Macedonia
+    344: "hr",  # Croatia
+    345: "rs",  # Serbia (Yugoslavia)
+    346: "ba",  # Bosnia-Herzegovina
+    349: "si",  # Slovenia
+    350: "gr",  # Greece
+    352: "cy",  # Cyprus
+    355: "bg",  # Bulgaria
+    359: "md",  # Moldova
+    360: "ro",  # Romania
+    365: "ru",  # Russia (Soviet Union)
+    366: "ee",  # Estonia
+    367: "lv",  # Latvia
+    368: "lt",  # Lithuania
+    369: "ua",  # Ukraine
+    371: "am",  # Armenia
+    372: "ge",  # Georgia
+    373: "az",  # Azerbaijan
+    375: "fi",  # Finland
+    380: "se",  # Sweden
+    385: "no",  # Norway
+    390: "dk",  # Denmark
+    395: "is",  # Iceland
+    404: "gw",  # Guinea-Bissau
+    420: "gm",  # Gambia
+    432: "ml",  # Mali
+    433: "sn",  # Senegal
+    434: "bj",  # Benin
+    435: "mr",  # Mauritania
+    436: "ne",  # Niger
+    437: "ci",  # Ivory Coast
+    438: "gn",  # Guinea
+    439: "bf",  # Burkina Faso
+    450: "lr",  # Liberia
+    451: "sl",  # Sierra Leone
+    452: "gh",  # Ghana
+    461: "tg",  # Togo
+    471: "cm",  # Cameroon
+    475: "ng",  # Nigeria
+    481: "ga",  # Gabon
+    482: "cf",  # Central African Republic
+    483: "td",  # Chad
+    484: "cg",  # Congo
+    490: "cd",  # DR Congo (Zaire)
+    500: "ug",  # Uganda
+    501: "ke",  # Kenya
+    510: "tz",  # Tanzania
+    516: "bi",  # Burundi
+    517: "rw",  # Rwanda
+    520: "so",  # Somalia
+    522: "dj",  # Djibouti
+    530: "et",  # Ethiopia
+    531: "er",  # Eritrea
+    540: "ao",  # Angola
+    541: "mz",  # Mozambique
+    551: "zm",  # Zambia
+    552: "zw",  # Zimbabwe (Rhodesia)
+    553: "mw",  # Malawi
+    560: "za",  # South Africa
+    565: "na",  # Namibia
+    570: "ls",  # Lesotho
+    571: "bw",  # Botswana
+    580: "mg",  # Madagascar
+    581: "km",  # Comoros
+    600: "ma",  # Morocco
+    615: "dz",  # Algeria
+    616: "tn",  # Tunisia
+    620: "ly",  # Libya
+    625: "sd",  # Sudan
+    626: "ss",  # South Sudan
+    630: "ir",  # Iran
+    640: "tr",  # Turkey
+    645: "iq",  # Iraq
+    651: "eg",  # Egypt
+    652: "sy",  # Syria
+    660: "lb",  # Lebanon
+    663: "jo",  # Jordan
+    666: "il",  # Israel
+    670: "sa",  # Saudi Arabia
+    678: "ye",  # Yemen (North Yemen)
+    680: None,  # South Yemen
+    690: "kw",  # Kuwait
+    692: "bh",  # Bahrain
+    694: "qa",  # Qatar
+    696: "ae",  # United Arab Emirates
+    698: "om",  # Oman
+    700: "af",  # Afghanistan
+    701: "tm",  # Turkmenistan
+    702: "tj",  # Tajikistan
+    703: "kg",  # Kyrgyzstan
+    704: "uz",  # Uzbekistan
+    705: "kz",  # Kazakhstan
+    710: "cn",  # China
+    712: "mn",  # Mongolia
+    713: "tw",  # Taiwan
+    731: "kp",  # North Korea
+    732: "kr",  # South Korea
+    740: "jp",  # Japan
+    750: "in",  # India
+    751: None,  # Hyderabad
+    760: "bt",  # Bhutan
+    770: "pk",  # Pakistan
+    771: "bd",  # Bangladesh
+    775: "mm",  # Myanmar (Burma)
+    780: "lk",  # Sri Lanka
+    790: "np",  # Nepal
+    800: "th",  # Thailand
+    811: "kh",  # Cambodia (Kampuchea)
+    812: "la",  # Laos
+    816: "vn",  # Vietnam (North Vietnam)
+    817: None,  # South Vietnam
+    820: "my",  # Malaysia
+    830: "sg",  # Singapore
+    840: "ph",  # Philippines
+    850: "id",  # Indonesia
+    900: "au",  # Australia
+    910: "pg",  # Papua New Guinea
+    920: "nz",  # New Zealand
+    972: "to",  # Tonga
+}
 
 
 def _text(fragment):
@@ -155,11 +328,76 @@ def _events(con, files):
         upsert(con, "conflict_event", row, ("id",))
 
 
+def _numbers(cell):
+    """Returns the state codes in one cell of a dyadic row, in the order UCDP lists them."""
+    return [int(c) for c in cell.split(",") if c.strip()]
+
+
+def _codes(con, dyad_rows):
+    """Returns {name: state code} from UCDP's own pairings: a primary government list, whose codes come in the order of its names;
+    each stored event's country; then, until nothing changes, the one code a supporting list has left once every other state it
+    names has a code. Raises ValueError naming a name given two codes, a government list whose names and codes differ in number,
+    or a supporting list without the code of a state it names."""
+    seen = {}
+
+    def pair(name, code, where):
+        held = seen.setdefault(name, (code, where))
+        if held[0] != code:
+            low, high = sorted((held[0], code))
+            raise ValueError(f"UCDP gives {name} two state codes, {low} and {high}: in {held[1]} and in {where}")
+
+    supporting = []
+    for row in dyad_rows:
+        where = f"dyad {row['dyad_id']} in {row['year']}"
+        for side, names, counted_by, role in SIDES:
+            found = _names(row, names, counted_by)
+            if role == "secondary":
+                supporting.append((where, side, found, set(_numbers(row[counted_by]))))
+                continue
+            codes = _numbers(row[f"gwno_{side.lower()}"])
+            if codes and len(codes) != len(found):
+                raise ValueError(f"UCDP's {where} names {len(found)} parties in {names} but gives {len(codes)} codes in gwno_{side.lower()}")
+            for name, code in zip(found, codes):
+                pair(name, code, where)
+    for country, code in con.execute("SELECT DISTINCT country, country_id FROM conflict_event WHERE country_id IS NOT NULL ORDER BY country"):
+        pair(f"Government of {country}", int(code), f"its events in {country}")
+    codes = {name: code for name, (code, _) in seen.items()}
+    settled = True
+    while settled:
+        settled = False
+        for where, side, names, listed in supporting:
+            left = [n for n in names if n not in codes]
+            spare = listed - {codes[n] for n in names if n in codes}
+            if len(left) == 1 and len(spare) == 1:
+                codes[left[0]] = spare.pop()
+                settled = True
+    for where, side, names, listed in supporting:
+        for name in names:
+            if name in codes and codes[name] not in listed:
+                raise ValueError(f"UCDP's {where} names {name} on side {side}, whose state code is {codes[name]}, "
+                                 f"but lists the codes {', '.join(map(str, sorted(listed)))}")
+    return codes
+
+
+def _states(con, dyad_rows):
+    """Gives every stored party its state code and flag, or neither when it is an armed group or a state UCDP's files do not yet settle.
+    Raises ValueError naming a state code FLAGS does not hold."""
+    codes = _codes(con, dyad_rows)
+    for cid, year, side, name, role in con.execute("SELECT conflict_id, year, side, name, role FROM conflict_party").fetchall():
+        code = codes.get(name)
+        if code is not None and code not in FLAGS:
+            raise ValueError(f"UCDP's state code {code}, for {name}, has no entry in this loader's flag table")
+        upsert(con, "conflict_party", {"conflict_id": cid, "year": year, "side": side, "name": name, "role": role,
+                                       "state_code": code, "flag": FLAGS.get(code), "source_id": SOURCE},
+               ("conflict_id", "year", "side", "name"))
+
+
 def load(con, archive_dir, base_url=UCDP):
     """Fetch UCDP's downloads page and the conflict, dyadic and candidate events files it lists, and load the ones that changed.
 
     The yearly files load together, since the parties belong to the conflict-years; the candidate files load together, oldest
     release first. An event no listed file holds any longer stays as its last release gave it.
+    Every run then settles each party's state code and flag again.
     Returns {"conflicts", "conflict_years", "parties", "events"}: how many rows the store holds after the run.
     Raises ValueError naming what the page or a file says that this loader cannot store whole.
     """
@@ -174,14 +412,19 @@ def load(con, archive_dir, base_url=UCDP):
     ordered = sorted(event_urls, key=lambda url: _release(url)[1])
     candidate = [(_release(url)[0], fetch(con, SOURCE, url, archive_dir)) for url in ordered]
     add_source(con, SOURCE, NAME, f"{UCDP}{PAGE}", LICENCE, citation)
+    add_source(con, *FLAG_SOURCE)
+    dyad_rows = _zipped_csv(yearly[1].path)
     if not all(is_loaded(con, got.id) for got in yearly):
-        _conflicts(con, _zipped_csv(yearly[0].path), _zipped_csv(yearly[1].path))
+        _conflicts(con, _zipped_csv(yearly[0].path), dyad_rows)
         for got in yearly:
             mark_loaded(con, got.id)
     if not all(is_loaded(con, got.id) for _, got in candidate):
         _events(con, [(release, got.path) for release, got in candidate])
         for _, got in candidate:
             mark_loaded(con, got.id)
+    # The codes rest on this loader's flag table as well as on UCDP's files, so they are settled on every run; upsert
+    # writes only what differs, so an unchanged run still writes nothing.
+    _states(con, dyad_rows)
     count = lambda table: con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
     return {"conflicts": count("armed_conflict"), "conflict_years": count("armed_conflict_year"),
             "parties": count("conflict_party"), "events": count("conflict_event")}

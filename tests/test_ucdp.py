@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from conftest import FIXTURES
+from conftest import FIXTURES, ROOT
 
 UCDP = FIXTURES / "ucdp"
 ZIPS = (("ucdpprio/ucdp-prio-acd-261-csv.zip", "UcdpPrioConflict_v26_1.csv"), ("dyadic/ucdp-dyadic-261-csv.zip", "Dyadic_v26_1.csv"))
@@ -12,6 +12,8 @@ EVENT_FILES = ("GEDEvent_v26_01_26_09.csv", "GEDEvent_v26_0_10.csv", "GEDEvent_v
 DAVIES = ("Shawn Davies, Therése Pettersson, Magnus Öberg, Organized violence 1989–2025, and violent political protests,"
           " Journal of Peace Research, 2026. https://doi.org/10.1093/jopres/xjag046")
 DEMSCORE = "UCDP is part of and funded by DEMSCORE, national research infrastructure grant 2021-00162 from the Swedish Research Council."
+# One real event UCDP places in the United Arab Emirates (Iran's strike on Abu Dhabi, Feb. 28, 2026), cut from its January–September file.
+UAE_EVENT = (UCDP / "uae_event_622606.csv").read_text(encoding="utf-8")
 YEMEN_2025 = '14595,230,Yemen (North Yemen),Government of Yemen (North Yemen),123,"",Forces of the Presidential Leadership Council,6254,'
 
 
@@ -46,6 +48,16 @@ def load(con, web, tmp_path):
     from sbm_data.loaders import ucdp
 
     return ucdp.load(con, tmp_path / "archive", base_url=web[1])
+
+
+def with_uae_event(file):
+    """An edit for publish() that adds the UAE event to one candidate events file."""
+    return lambda name, text: text + UAE_EVENT if name == file else text
+
+
+def states(con, conflict, year):
+    return con.execute("SELECT side, name, role, state_code, flag FROM conflict_party WHERE conflict_id = %s AND year = %s"
+                       " ORDER BY side, role, name", (conflict, year)).fetchall()
 
 
 def parties(con, conflict, year):
@@ -206,3 +218,111 @@ def test_a_downloads_page_missing_one_of_the_three_datasets_fails_the_run_naming
 
     with pytest.raises(ValueError, match="dyadic"):
         load(con, web, tmp_path)
+
+
+def test_each_government_carries_its_state_code_and_flag_and_an_armed_group_neither(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+
+    assert states(con, "228", 1948) == [
+        ("A", "Government of Egypt", "primary", 651, "eg"), ("A", "Government of Iraq", "primary", 645, "iq"),
+        ("A", "Government of Jordan", "primary", 663, "jo"), ("A", "Government of Lebanon", "primary", 660, "lb"),
+        ("A", "Government of Syria", "primary", 652, "sy"), ("B", "Government of Israel", "primary", 666, "il")]
+    assert states(con, "410", 1998)[0] == ("A", "Government of Guinea-Bissau", "primary", 404, "gw")
+    assert states(con, "410", 1998)[-1] == ("B", "Military Junta for the Consolidation of Democracy, Peace and Justice", "primary", None, None)
+
+
+def test_a_supporting_state_takes_its_code_from_an_event_in_its_country_and_one_no_file_settles_has_none(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+
+    assert states(con, "230", 2025)[2:] == [
+        ("B", "Government of Bahrain", "secondary", None, None),
+        ("B", "Government of Saudi Arabia", "secondary", 670, "sa"),
+        ("B", "Government of United Arab Emirates", "secondary", None, None)]
+    assert states(con, "410", 1998)[1:3] == [
+        ("A", "Government of Guinea", "secondary", None, None), ("A", "Government of Senegal", "secondary", None, None)]
+
+
+def test_the_one_code_a_supporting_list_leaves_belongs_to_the_one_state_it_leaves_uncoded(con, web, tmp_path):
+    publish(web[0], with_uae_event("GEDEvent_v26_01_26_09.csv"))
+    load(con, web, tmp_path)
+
+    for year in (2024, 2025):
+        assert states(con, "230", year)[2:] == [
+            ("B", "Government of Bahrain", "secondary", 692, "bh"),
+            ("B", "Government of Saudi Arabia", "secondary", 670, "sa"),
+            ("B", "Government of United Arab Emirates", "secondary", 696, "ae")]
+
+
+def test_a_supporting_states_code_fills_in_when_a_later_release_places_an_event_in_its_country(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+    assert states(con, "230", 2025)[2][3:] == (None, None)
+    publish(web[0], with_uae_event("GEDEvent_v26_0_11.csv"), later=60)
+
+    load(con, web, tmp_path)
+
+    assert [s[3:] for s in states(con, "230", 2025)[2:]] == [(692, "bh"), (670, "sa"), (696, "ae")]
+
+
+def test_parties_stored_without_codes_get_them_on_the_next_run_though_no_file_changed(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+    con.execute("UPDATE conflict_party SET state_code = NULL, flag = NULL")
+    con.commit()
+
+    load(con, web, tmp_path)
+
+    statuses = [r[0] for r in con.execute("SELECT status FROM fetch_log ORDER BY id")]
+    assert statuses == [200] * 6 + [304] * 6
+    assert states(con, "228", 1948)[-1] == ("B", "Government of Israel", "primary", 666, "il")
+
+
+def test_a_name_ucdp_gives_two_state_codes_fails_the_run_naming_it(con, web, tmp_path):
+    publish(web[0], lambda name, text: replaced(text, '"651,  645,  663', '"651,  646,  663') if name == "Dyadic_v26_1.csv" else text)
+
+    with pytest.raises(ValueError, match="Government of Iraq two state codes, 645 and 646"):
+        load(con, web, tmp_path)
+
+
+def test_a_supporting_list_without_the_code_of_a_state_it_names_fails_the_run_naming_the_dyad(con, web, tmp_path):
+    def edit(name, text):
+        if name == "Dyadic_v26_1.csv":
+            return replaced(text, ',2025,1,4,2015-03-07,1,2015-03-24,1,678,"","","670, 692, 696"', ',2025,1,4,2015-03-07,1,2015-03-24,1,678,"","","670, 692, 697"')
+        return with_uae_event("GEDEvent_v26_01_26_09.csv")(name, text)
+    publish(web[0], edit)
+
+    with pytest.raises(ValueError, match="dyad 14595 in 2025.*United Arab Emirates.*696"):
+        load(con, web, tmp_path)
+
+
+def test_a_government_list_whose_names_and_codes_differ_in_number_fails_the_run_naming_the_dyad(con, web, tmp_path):
+    publish(web[0], lambda name, text: replaced(text, '"651,  645,  663,  660,  652"', '"651,  645,  663,  660"') if name == "Dyadic_v26_1.csv" else text)
+
+    with pytest.raises(ValueError, match="dyad 454 in 1948 names 5 parties in side_a but gives 4 codes in gwno_a"):
+        load(con, web, tmp_path)
+
+
+def test_a_state_code_the_flag_table_does_not_hold_fails_the_run_naming_it(con, web, tmp_path):
+    publish(web[0], lambda name, text: replaced(text, ',1,404,"433, 438"', ',1,999,"433, 438"') if name == "Dyadic_v26_1.csv" else text)
+
+    with pytest.raises(ValueError, match="state code 999, for Government of Guinea-Bissau, has no entry"):
+        load(con, web, tmp_path)
+
+
+def test_every_flag_the_table_names_is_served_by_the_website_beside_flag_icons_licence():
+    from sbm_data.loaders.ucdp import FLAGS
+
+    served = ROOT / "web" / "public" / "flags"
+    assert {p.stem for p in served.glob("*.svg")} == {f for f in FLAGS.values() if f}
+    licence = (served / "LICENSE").read_text(encoding="utf-8")
+    assert licence.startswith("The MIT License (MIT)") and "Copyright (c) 2013 Panayiotis Lipiridis" in licence
+
+
+def test_flag_icons_is_a_source_with_its_licence_and_the_notice_that_licence_asks_for(con, web, tmp_path):
+    publish(web[0])
+    load(con, web, tmp_path)
+
+    assert con.execute("SELECT name, url, license, citation FROM source WHERE id = 'flag-icons'").fetchone() == (
+        "flag-icons 7.10.0", "https://github.com/lipis/flag-icons", "MIT", "Copyright (c) 2013 Panayiotis Lipiridis")
