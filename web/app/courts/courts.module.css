@@ -1,7 +1,7 @@
 /* The Courts pages, from the Courts, Justice and Judiciary design boards. */
 .page { display: flex; flex-direction: column; gap: 48px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
-.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.page :global(.section-head) { border-top: 2px solid var(--tab); }
 .subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px;
   font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--body); text-decoration: none; }

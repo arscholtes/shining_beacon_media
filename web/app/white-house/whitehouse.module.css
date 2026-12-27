@@ -35,5 +35,5 @@
 .dept dt { font-size: 11px; color: var(--muted); } .dept dd { margin: 2px 0 0; font-size: 14px; color: var(--faint); }
 .leader { padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
-.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.page :global(.section-head) { border-top: 2px solid var(--tab); }
 .overrides li { font-family: var(--font-sans), sans-serif; font-size: 14px; line-height: 1.45; }

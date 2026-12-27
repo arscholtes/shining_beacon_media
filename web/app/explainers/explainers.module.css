@@ -1,7 +1,7 @@
 /* The Explainers page, from the Explainers design board. */
 .page { display: flex; flex-direction: column; gap: 48px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
-.page :global(.section-head) { border-top: 2px solid var(--accent); display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.page :global(.section-head) { border-top: 2px solid var(--tab); display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
 .lessons { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72);
   text-decoration: none; color: var(--text); font-family: var(--font-sans), sans-serif; box-sizing: border-box; }

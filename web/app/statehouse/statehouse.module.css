@@ -1,7 +1,7 @@
 /* The Statehouse page, from the Statehouse design board. */
 .page { display: flex; flex-direction: column; gap: 48px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
-.page :global(.section-head) { border-top: 2px solid var(--accent); }
+.page :global(.section-head) { border-top: 2px solid var(--tab); }
 .picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 16px; }
 .picker label { display: flex; flex-direction: column; gap: 6px; }
 .picker select { min-height: 44px; min-width: 240px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--ink); color: var(--text); font-size: 15px; }
