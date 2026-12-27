@@ -88,3 +88,9 @@ export function pickVisit(showId: string, day: string, rand: () => number, strip
   ];
   return { crew, walkers: [...here, ...shift].filter(crosses), becsAt: becsTalks ? together.at(-1)! : free.pop()!, rig };
 }
+
+/** @return [string[]] the first names of everyone in a studio on a day, becs last */
+export function peopleIn(showId: string, day: string, strip: Strip | null): string[] {
+  const { crew, walkers } = pickVisit(showId, day, () => 0, strip);
+  return [...crew.map((c) => c.person), ...walkers].map((p) => p.name).concat("Becs");
+}

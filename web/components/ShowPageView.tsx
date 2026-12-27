@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Strip } from "../lib/backstage.ts";
 import { benchSeats } from "../lib/courts.ts";
+import { easternToday } from "../lib/dates.ts";
 import type { Justice } from "../lib/db/courts.ts";
 import type { Episode, RollCall, Segment } from "../lib/db/onair.ts";
 import type { Show } from "../lib/db/record.ts";
@@ -9,6 +10,7 @@ import { AUTHORITIES, CLOCK, PLACES } from "../lib/war-monitor.ts";
 import styles from "./ShowPageView.module.css";
 import { ShowStatus } from "./ShowStatus.tsx";
 import { StudioBackdrop } from "./StudioBackdrop.tsx";
+import { StudioStretch } from "./StudioStretch.tsx";
 import { StudioDirectory } from "./StudioDirectory.tsx";
 import { VideoCard } from "./VideoCard.tsx";
 
@@ -24,6 +26,8 @@ type Props = {
   show: Show; lineup: Show[]; rundown: Segment[]; episodes: Episode[]; signature: Signature; fonts?: string;
   /** today's Backstage strip, whichever studio it is in; null when none is approved for today */
   strip?: Strip | null;
+  /** today in Eastern time, YYYY-MM-DD */
+  today?: string;
 };
 
 /** The CSS font each display face is, as the show page loads it; Libre Caslon is the site's own display face. */
@@ -36,7 +40,7 @@ const EPISODES_LISTED = 12;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 /** A show's page, built from its show board, in its studio: hero, latest episode, rundown, episodes, signature segment, about, house rules and the studio directory. */
-export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "", strip = null }: Props) {
+export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "", strip = null, today = easternToday() }: Props) {
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
   const [latest, ...older] = episodes;
@@ -68,6 +72,8 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
           <blockquote><p>{copy.founding.text}</p></blockquote>
         </figure>
       </header>
+
+      <StudioStretch showId={show.id} today={today} strip={strip} />
 
       <section id="latest" aria-labelledby="latest-h">
         <div className="section-head"><h2 id="latest-h">Latest episode</h2></div>

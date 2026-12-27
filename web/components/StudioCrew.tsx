@@ -1,6 +1,7 @@
 "use client";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
+import { cameraTime } from "../lib/camera.ts";
 import { type Figure, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
@@ -239,13 +240,14 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
   );
 }
 
-/** How long the studio is quiet after a strip before it plays again, and how soon to look again for someone out of shot. */
-const QUIET_MS = 25_000, LOOK_MS = 500;
+/** How long the studio is quiet after a strip before it plays again, and the longest the camera takes to reach someone. */
+const QUIET_MS = 25_000, GLIDE_MS = 1800;
 
 /**
  * Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. In
- * the day's strip's own studio it also plays the strip, a line at a time, the camera holding on the people talking and moving on
- * only to reach someone out of shot. Nothing while motion is off.
+ * the day's strip's own studio it also plays the strip while a reader is at the page's clear view of the studio
+ * (StudioStretch): the camera goes to the people talking and holds, or, where the window is too narrow for them all, to each
+ * as they speak. Nothing while motion is off.
  */
 export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | null }) {
   const [visit, setVisit] = useState<Visit | null>(null);
@@ -272,29 +274,52 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       const send = () => later(() => { cross(today.walkers[next % today.walkers.length]!); send(); }, 8000 + Math.random() * 30000);
       send();
     }
-    if (strip?.showId === showId) {
-      const pan = floor.current!.parentElement!, wide = () => window.innerWidth;
-      const where = (who: string) => { const r = floor.current!.querySelector(`[data-person="${who}"]`)?.getBoundingClientRect(); return r && r.left + r.width / 2; };
-      const wait = (turn: number) => { setLine(null); delete pan.dataset.hold; later(() => play(turn), LOOK_MS); };
-      const play = (turn: number) => {
-        const said = strip.lines[turn];
-        if (!said) { setLine(null); delete pan.dataset.hold; later(() => play(0), QUIET_MS); return; }
-        if (turn === 0) {
-          // The talk starts once the camera is on the middle of the group, so it can hold there to the end.
-          const all = strip.lines.map((l) => where(l.who)).filter((x) => x !== undefined);
-          if (Math.abs((Math.min(...all) + Math.max(...all)) / 2 - wide() / 2) > wide() * 0.12) { wait(0); return; }
-        }
-        const crossing = today.walkers.find((p) => p.id === said.who);
-        if (crossing) { setLine(null); cross(crossing); later(() => play(turn + 1), sayMs(said)); return; }
-        const at = where(said.who);
-        if (at === undefined || at < wide() * 0.06 || at > wide() * 0.94) { wait(turn); return; }
-        pan.dataset.hold = "";
-        setLine(said);
-        later(() => play(turn + 1), sayMs(said));
+    const clear = strip?.showId === showId ? document.querySelector("[data-stretch]") : null;
+    if (!strip || !clear) return () => timers.forEach(clearTimeout);
+
+    const pan = floor.current!.parentElement!;
+    const layers = () => pan.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && /pan\d/.test(a.animationName));
+    // framed: the camera has gone to the whole group and is holding there.
+    let turnTimer = 0, frame = 0, framed = false;
+    const then = (run: () => void, ms: number) => { turnTimer = window.setTimeout(run, ms); };
+    /** Where someone stands, in the floor's units, and how far across the window they are. */
+    const place = (who: string) => {
+      const r = floor.current!.querySelector(`[data-person="${who}"]`)?.getBoundingClientRect();
+      if (!r) return null;
+      const layer = floor.current!.querySelector(`.${styles.crew}`)!.getBoundingClientRect(), x = r.left + r.width / 2;
+      return { x, at: ((x - layer.left) / layer.width) * FLOOR };
+    };
+    const glide = (at: number, run: () => void) => {
+      const moving = layers(), from = Number(moving[0]!.currentTime), to = cameraTime(at, window.innerWidth, window.innerHeight, from);
+      const start = performance.now(), ms = Math.min(GLIDE_MS, 400 + Math.abs(to - from) / 10);
+      moving.forEach((a) => a.pause());
+      const step = () => {
+        const k = Math.min(1, (performance.now() - start) / ms), eased = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+        moving.forEach((a) => { a.currentTime = from + (to - from) * eased; });
+        if (k < 1) frame = requestAnimationFrame(step);
+        else run();
       };
-      later(() => play(0), 2500);
-    }
-    return () => timers.forEach(clearTimeout);
+      step();
+    };
+    const leave = () => { framed = false; clearTimeout(turnTimer); cancelAnimationFrame(frame); setLine(null); layers().forEach((a) => a.play()); };
+
+    const play = (turn: number) => {
+      const said = strip.lines[turn];
+      if (!said) { leave(); then(() => play(0), QUIET_MS); return; }
+      const crossing = today.walkers.find((p) => p.id === said.who);
+      if (crossing) { setLine(null); cross(crossing); then(() => play(turn + 1), sayMs(said)); return; }
+      const say = () => { setLine(said); then(() => play(turn + 1), sayMs(said)); };
+      const cast = strip.lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
+      const together = Math.max(...all) - Math.min(...all) < window.innerWidth - 2 * margin, here = place(said.who)!;
+      if (together ? framed : here.x > margin && here.x < window.innerWidth - margin) { say(); return; }
+      const spots = cast.map((c) => c.at);
+      setLine(null);
+      framed = together;
+      glide(together ? (Math.min(...spots) + Math.max(...spots)) / 2 : here.at, say);
+    };
+    const watch = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) then(() => play(0), 600); else leave(); }, { threshold: 0.55 });
+    watch.observe(clear);
+    return () => { watch.disconnect(); clearTimeout(turnTimer); cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
   }, [showId, strip]);
   return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} line={line} /></div>;
 }

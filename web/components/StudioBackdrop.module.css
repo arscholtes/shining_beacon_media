@@ -130,8 +130,6 @@
   .who[data-figure="ladder"] { --over: 103%; }
   .who[data-on-call] { --over: 102%; }
   .becs { --over: calc(100% + 1vh); }
-  /* While a strip is being talked through, the camera holds still on the people talking. */
-  .pan[data-hold] > img, .pan[data-hold] .crew, .pan[data-hold] .front { animation-play-state: paused; }
   /* Someone on a call from New York: head and shoulders on a screen on a stand. */
   .call { position: relative; width: 22vh; margin-bottom: 14vh; border: 0.9vh solid #1b2138; border-radius: 1.2vh; background: linear-gradient(#22345f, #101a35); }
   .call::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.4vh; height: 14.6vh; translate: -50% 0; background: #1b2138; }

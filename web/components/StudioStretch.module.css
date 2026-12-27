@@ -1,0 +1,8 @@
+/* The clear view of the studio on a show's page. The studio itself is behind the whole page (StudioBackdrop). */
+.stretch { display: flex; align-items: flex-start; min-height: 50svh; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 18px 0 0; padding: 0 14px; border-radius: 10px; background: rgba(7, 11, 22, 0.86);
+  font: 600 13.5px/1.5 var(--font-mono), ui-monospace, monospace; color: #e8ecf7; }
+.line > * { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
+  .stretch { min-height: 100svh; }
+}
