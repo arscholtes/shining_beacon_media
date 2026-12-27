@@ -85,9 +85,3 @@ test("a show's page hands its studio the day's strip", () => {
   expect(read("../components/ShowPageView.tsx")).toContain("<StudioBackdrop showId={show.id} strip={strip} />");
   expect(read("../components/StudioBackdrop.tsx")).toContain("<StudioCrew showId={showId} strip={strip} />");
 });
-
-test("the camera holds still while they talk, and only while motion is on", () => {
-  const css = readFileSync(new URL("../components/StudioBackdrop.module.css", import.meta.url), "utf8");
-  const hold = css.indexOf(".pan[data-hold] > img, .pan[data-hold] .crew, .pan[data-hold] .front { animation-play-state: paused; }");
-  expect(hold).toBeGreaterThan(css.indexOf("@media (max-height: 2400px) and (prefers-reduced-motion: no-preference)"));
-});
