@@ -1,0 +1,182 @@
+"""Backstage: a day's strip is checked, stored, approved under a name, and only then shown."""
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from sbm_data import backstage
+
+ROOT = Path(__file__).resolve().parent.parent
+STRIP = {
+    "date": "2026-11-02", "show": "yea-or-nay", "time": "9:59 a.m.", "today": "The House meets at 10 a.m.",
+    "facts": [{"says": "The House meets at 10 a.m.", "from": "/floor"}],
+    "lines": [
+        {"who": "dot", "says": "In ten, nine, eight—"},
+        {"who": "mags", "says": "Dot, the door is open. They can hear you."},
+        {"who": "walt", "does": "Walt crosses with a cable. Everyone watches him go."},
+        {"who": "becs", "says": "For the record, that is the third time today."},
+        {"who": "dot", "says": "—two. (mouths “one”)"},
+    ],
+}
+
+
+def strip(**changes):
+    return {**copy.deepcopy(STRIP), **changes}
+
+
+def week(*strips):
+    return {"writer": "backstage", "strips": list(strips)}
+
+
+def saying(text, who="mags"):
+    """A strip whose second line is `text`."""
+    changed = strip()
+    changed["lines"][1] = {"who": who, "says": text}
+    return changed
+
+
+# What the check refuses
+
+
+def test_a_clean_strip_passes():
+    assert backstage.check(strip()) == []
+
+
+@pytest.mark.parametrize("changes, said", [
+    ({"date": "Nov 2"}, "date"),
+    ({"show": "the-late-show"}, "the-late-show"),
+    ({"today": ""}, "today"),
+    ({"lines": STRIP["lines"][:4]}, "4 lines"),
+    ({"lines": STRIP["lines"] * 2}, "10 lines"),
+    ({"facts": [{"says": "The House meets at 10 a.m."}]}, "from"),
+])
+def test_a_strip_out_of_shape_is_refused_and_says_why(changes, said):
+    problems = backstage.check(strip(**changes))
+    assert len(problems) == 1 and said in problems[0]
+
+
+def test_only_the_cast_may_speak_and_a_line_must_fit_its_bubble():
+    assert "bob" in backstage.check(saying("Hello.", who="bob"))[0]
+    assert "160" in backstage.check(saying("word " * 40))[0]
+    both = strip()
+    both["lines"][0] = {"who": "dot", "says": "Ten.", "does": "Dot points."}
+    assert "says or does" in backstage.check(both)[0]
+
+
+@pytest.mark.parametrize("text", ["It feels like a war in here.", "That lamp is dead.", "Somebody call the police, a crime!", "He is so stupid."])
+def test_a_strip_that_touches_the_off_limits_list_is_refused(text):
+    assert "off limits" in backstage.check(saying(text))[0]
+
+
+@pytest.mark.parametrize("text", ["The Republicans are late.", "Ask a Democrat.", "How conservative of you."])
+def test_a_strip_that_names_a_party_is_refused(text):
+    assert "party" in backstage.check(saying(text))[0]
+
+
+def test_every_shot_is_cinema_and_a_deadline_is_not_a_death():
+    for text in ("Every shot is cinema.", "The deadline moved. So did the boom.", "Award that lamp a medal."):
+        assert backstage.check(saying(text)) == [], text
+
+
+def test_a_real_name_is_refused_unless_the_days_facts_give_it():
+    named = saying("Somebody tell Jane Placeholder the lights are on.")
+    assert "Jane Placeholder" in backstage.check(named)[0]
+    named["facts"].append({"says": "Jane Placeholder presides today.", "from": "/floor"})
+    assert backstage.check(named) == []
+
+
+def test_the_crews_own_names_rooms_and_days_are_not_real_names():
+    for text in ("Rigby, it’s Friday. In January we rehearse.", "Meet me under the dome, says Operation Gavel, tab one.",
+                 "The Speaker is elected first, so the Clerk presides.", "I hate that I’ve said it."):
+        assert backstage.check(saying(text)) == [], text
+
+
+# Storing, approving and withdrawing
+
+
+def shown(con, day):
+    return con.execute("SELECT approved_by FROM backstage_strip WHERE strip_date = %s", (day,)).fetchone()
+
+
+def test_a_week_is_stored_unapproved_with_its_draft_kept_whole(con):
+    assert backstage.store(con, week(strip(), strip(date="2026-11-03"))) == ["2026-11-02", "2026-11-03"]
+    assert shown(con, "2026-11-02") == (None,)
+    row = con.execute("SELECT show_id, clock, today, lines, facts, writer FROM backstage_strip WHERE strip_date = '2026-11-02'").fetchone()
+    assert row == ("yea-or-nay", "9:59 a.m.", "The House meets at 10 a.m.", STRIP["lines"], STRIP["facts"], "backstage")
+
+
+def test_one_bad_strip_keeps_the_whole_week_out(con):
+    with pytest.raises(backstage.Refused) as refused:
+        backstage.store(con, week(strip(), strip(date="2026-11-03", show="the-late-show")))
+    assert refused.value.problems == ["2026-11-03: the-late-show is not one of the seven shows."]
+    assert con.execute("SELECT count(*) FROM backstage_strip").fetchone() == (0,)
+
+
+def test_two_strips_for_one_day_are_refused(con):
+    with pytest.raises(backstage.Refused, match="2026-11-02"):
+        backstage.store(con, week(strip(), strip()))
+
+
+def test_a_draft_can_be_stored_again_but_an_approved_strip_cannot(con):
+    backstage.store(con, week(strip()))
+    backstage.store(con, week(strip(today="The House meets at noon.")))
+    assert con.execute("SELECT today FROM backstage_strip").fetchall() == [("The House meets at noon.",)]
+    backstage.approve(con, "2026-11-02", "An Editor")
+    with pytest.raises(ValueError, match="approved by An Editor"):
+        backstage.store(con, week(strip()))
+
+
+def test_approving_takes_the_week_from_its_monday_under_a_name(con):
+    backstage.store(con, week(strip(), strip(date="2026-11-08"), strip(date="2026-11-09")))
+    assert backstage.approve(con, "2026-11-02", "An Editor") == ["2026-11-02", "2026-11-08"]
+    assert shown(con, "2026-11-08") == ("An Editor",) and shown(con, "2026-11-09") == (None,)
+    with pytest.raises(ValueError, match="named editor"):
+        backstage.approve(con, "2026-11-09", "")
+    with pytest.raises(ValueError, match="Monday"):
+        backstage.approve(con, "2026-11-10", "An Editor")
+    with pytest.raises(LookupError, match="2026-11-16"):
+        backstage.approve(con, "2026-11-16", "An Editor")
+
+
+def test_a_strip_can_be_withdrawn_and_then_waits_for_approval_again(con):
+    backstage.store(con, week(strip()))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    backstage.withdraw(con, "2026-11-02")
+    assert shown(con, "2026-11-02") == (None,)
+    with pytest.raises(LookupError, match="2026-11-05"):
+        backstage.withdraw(con, "2026-11-05")
+
+
+# The command
+
+
+def run(*args, **env):
+    return subprocess.run([sys.executable, "scripts/backstage.py", *args], cwd=ROOT, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **env})
+
+
+def test_check_needs_no_database_and_changes_nothing(tmp_path):
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_text(json.dumps(week(strip())))
+    bad.write_text(json.dumps(week(saying("The Republicans are late."))))
+    passed, refused = run("check", str(good)), run("check", str(bad))
+    assert passed.returncode == 0 and passed.stdout == "1 strip passes the check\n"
+    assert refused.returncode == 1 and refused.stdout.startswith("2026-11-02: ")
+
+
+def test_the_command_stores_lists_approves_and_withdraws(tmp_path, con, database_url):
+    path = tmp_path / "week.json"
+    path.write_text(json.dumps(week(strip())))
+    env = {"SBM_DATABASE_URL": database_url, "SBM_EDITOR": "An Editor"}
+    assert run("store", str(path), **env).stdout == "stored 2026-11-02\n"
+    assert run("list", **env).stdout == "2026-11-02  yea-or-nay  |  draft by backstage\n"
+    assert run("approve", "2026-11-02", **env).stdout == "approved 2026-11-02\n"
+    assert run("list", **env).stdout == "2026-11-02  yea-or-nay  |  approved by An Editor\n"
+    assert run("withdraw", "2026-11-02", **env).returncode == 0
+    assert "draft" in run("list", **env).stdout
+
+
+def test_the_collectors_image_carries_the_cast_the_check_reads():
+    assert "web/lib/crew.json" in (ROOT / "Dockerfile.production").read_text()
