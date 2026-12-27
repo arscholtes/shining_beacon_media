@@ -1,5 +1,5 @@
 // Record pages are rendered once every ten minutes and served from the server's memory in between, the same to every reader.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import config from "../next.config.ts";
@@ -7,7 +7,7 @@ import config from "../next.config.ts";
 const WEB = new URL("..", import.meta.url).pathname;
 const RECORD_PAGES = [
   "app/votes/[id]/page.tsx", "app/bills/[id]/page.tsx", "app/committees/[id]/page.tsx", "app/articles/[id]/page.tsx",
-  "app/topics/[id]/page.tsx", "app/courts/justices/[id]/page.tsx", "app/world/war-monitor/page.tsx", "app/world/page.tsx",
+  "app/topics/[id]/page.tsx", "app/courts/justices/[id]/page.tsx",
 ];
 const IMPORT = /(?:from|import)\s+"(\.[^"]+)"/g;
 
@@ -34,6 +34,16 @@ describe("a record page", () => {
       const source = readFileSync(file, "utf8");
       expect(source, file).not.toContain('from "next/headers"');
       expect(source, file).not.toContain("searchParams");
+    }
+  });
+});
+
+describe("the production build", () => {
+  test("renders no page itself: every cached page waits for its first visit, since the image is built with no database", () => {
+    const pages = readdirSync(resolve(WEB, "app"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx"));
+    for (const page of pages) {
+      const source = readFileSync(resolve(WEB, "app", page), "utf8");
+      if (source.includes('export const dynamic = "force-static";')) expect(page, page).toMatch(/\[[^\]]+\]/);
     }
   });
 });
