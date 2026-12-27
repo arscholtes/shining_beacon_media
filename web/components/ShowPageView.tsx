@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Strip } from "../lib/backstage.ts";
 import { benchSeats } from "../lib/courts.ts";
 import type { Justice } from "../lib/db/courts.ts";
 import type { Episode, RollCall, Segment } from "../lib/db/onair.ts";
@@ -19,7 +20,11 @@ export type Signature =
   | { kind: "link" };
 
 /** `fonts` is the class that loads the shows' display faces; the page passes it so this stays the frame's direct child. */
-type Props = { show: Show; lineup: Show[]; rundown: Segment[]; episodes: Episode[]; signature: Signature; fonts?: string };
+type Props = {
+  show: Show; lineup: Show[]; rundown: Segment[]; episodes: Episode[]; signature: Signature; fonts?: string;
+  /** today's Backstage strip, whichever studio it is in; null when none is approved for today */
+  strip?: Strip | null;
+};
 
 /** The CSS font each display face is, as the show page loads it; Libre Caslon is the site's own display face. */
 export const FACES: Record<ShowFace, string> = {
@@ -31,7 +36,7 @@ const EPISODES_LISTED = 12;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 /** A show's page, built from its show board, in its studio: hero, latest episode, rundown, episodes, signature segment, about, house rules and the studio directory. */
-export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "" }: Props) {
+export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "", strip = null }: Props) {
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
   const [latest, ...older] = episodes;
@@ -40,7 +45,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
 
   return (
     <div className={`wide ${styles.page} ${fonts}`} style={theme}>
-      <StudioBackdrop showId={show.id} />
+      <StudioBackdrop showId={show.id} strip={strip} />
       <nav aria-label={`${show.name}: sections`} className={styles.menu}>
         <a href="/shows">All shows</a>
         <a href="#latest">Latest</a><a href="#how-it-runs">How it runs</a><a href="#episodes">Episodes</a>

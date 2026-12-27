@@ -27,3 +27,8 @@ export function panels(lines: Line[]): Line[][] {
   }
   return made;
 }
+
+/** @return [number] how long a line stays up over its speaker in the studio, in milliseconds: time to notice it, then to read it */
+export function sayMs(line: Line): number {
+  return Math.max(3000, 1200 + (line.says ?? line.does)!.split(/\s+/).length * 380);
+}
