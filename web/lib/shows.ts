@@ -28,6 +28,8 @@ export type ShowPageCopy = {
   deeper: NavLink[];
   /** the show's colour, and the deep ground its hero sits on */
   accent: string; ground: string;
+  /** the show's playlist on the channel, which its YouTube links open; a show without one links the channel */
+  playlist?: string;
 };
 
 export const SHOW_PAGES: Record<string, ShowPageCopy> = {
@@ -41,6 +43,7 @@ export const SHOW_PAGES: Record<string, ShowPageCopy> = {
       link: { label: "Read a bill page", href: "/floor#bills" } },
     deeper: [{ label: "Read a bill page", href: "/floor#bills" }, { label: "Preview the next vote", href: "/floor#votes" }, { label: "Find a member on The Floor", href: "/floor" }],
     accent: "#3A56C8", ground: "#101B4A",
+    playlist: "https://www.youtube.com/playlist?list=PLN4MhgQ1au6c",
   },
   "the-whip-count": {
     kicker: "Art. I · The vote, live",

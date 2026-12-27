@@ -35,6 +35,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
   const [latest, ...older] = episodes;
+  const youtube = copy.playlist ?? CHANNEL;
   const theme = { "--show-accent": copy.accent, "--show-ground": copy.ground } as CSSProperties;
 
   return (
@@ -55,7 +56,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
           <p className={styles.tagline}>{copy.tagline}</p>
           <p>{copy.about}</p>
           <ShowStatus show={show} />
-          <div className={styles.actions}>{latest && <a href="#latest" className="button primary">Watch the latest</a>}<a href={CHANNEL} rel="noreferrer">YouTube</a></div>
+          <div className={styles.actions}>{latest && <a href="#latest" className="button primary">Watch the latest</a>}<a href={youtube} rel="noreferrer">YouTube</a></div>
         </div>
         <figure className={styles.founding}>
           <figcaption className="eyebrow gold">{copy.founding.cite}</figcaption>
@@ -83,7 +84,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
         {older.length > 0
           ? <div className={styles.cards}>{older.slice(0, EPISODES_LISTED).map((e) => <VideoCard key={e.id} episode={e} />)}</div>
           : <p className="small">{latest ? "The latest episode is the only one so far." : "Episodes appear here once they are published."}</p>}
-        {older.length > EPISODES_LISTED && <a href={CHANNEL} className={styles.more} rel="noreferrer">More episodes on YouTube</a>}
+        {older.length > EPISODES_LISTED && <a href={youtube} className={styles.more} rel="noreferrer">More episodes on YouTube</a>}
       </section>
 
       <section id={copy.signature.id} aria-labelledby="signature-h" className={styles.signature}>
@@ -98,7 +99,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
         <div className={styles.about}>
           <p>{copy.about}</p>
           <nav aria-label="Go deeper"><span className="eyebrow">Go deeper</span>{copy.deeper.map((l) => <a key={l.href + l.label} href={l.href}>{l.label}</a>)}</nav>
-          <nav aria-label="Where to watch"><span className="eyebrow">Where to watch</span><a href="/live">Watch live, here</a><a href={CHANNEL} rel="noreferrer">YouTube</a></nav>
+          <nav aria-label="Where to watch"><span className="eyebrow">Where to watch</span><a href="/live">Watch live, here</a><a href={youtube} rel="noreferrer">YouTube</a></nav>
         </div>
       </section>
 
