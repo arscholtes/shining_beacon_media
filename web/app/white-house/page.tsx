@@ -1,7 +1,7 @@
 import { Epigraph } from "../../components/Epigraph.tsx";
 import { Sources } from "../../components/Sources.tsx";
 import { congressName } from "../../lib/bill.ts";
-import { nextCongress } from "../../lib/db/home.ts";
+import { sittingCongress } from "../../lib/db/home.ts";
 import { officeHolders, sentToPresident, vetoes } from "../../lib/db/whitehouse.ts";
 import { overrideTone } from "../../lib/whitehouse.ts";
 import styles from "./whitehouse.module.css";
@@ -14,9 +14,7 @@ const dated = (d: string | null) => (d ? DATE.format(new Date(d)) : "—");
  * every veto and override vote in the bills we hold, and the trackers still waiting for their data. */
 export default async function WhiteHousePage() {
   const today = easternToday();
-  const next = await nextCongress(today);
-  if (!next) throw new Error("public_record.congress holds no Congress that begins after today, so the current one is unknown");
-  const congress = next.number - 1;
+  const { number: congress } = await sittingCongress(today);
   const [offices, sent, vetoed] = await Promise.all([officeHolders(today), sentToPresident(congress), vetoes(25)]);
 
   return (

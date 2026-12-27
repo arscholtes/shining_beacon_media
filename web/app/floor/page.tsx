@@ -6,8 +6,8 @@ import { Sources } from "../../components/Sources.tsx";
 import { congressName } from "../../lib/bill.ts";
 import { chamberCommittees } from "../../lib/db/committee.ts";
 import { latestVote, seatedMembers, trackedBills, weekOnTheFloor } from "../../lib/db/floor.ts";
-import { latestVotes, nextCongress } from "../../lib/db/home.ts";
-import { chamberShape, FLOOR_CHAMBERS as CHAMBERS, floorSeating, hemicycle } from "../../lib/floor.ts";
+import { latestVotes, sittingCongress } from "../../lib/db/home.ts";
+import { chamberShape, FLOOR_CHAMBERS as CHAMBERS, floorSeating, hemicycle, noBillText, oldVoteText } from "../../lib/floor.ts";
 import { voteTone } from "../../lib/member.ts";
 import { committeeHref } from "../../lib/routes.ts";
 import { partyRing } from "../../lib/tone.ts";
@@ -34,9 +34,8 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
   if (!chamber || !mode || !view) notFound();
   const search = params.q?.trim() || null;
   const today = easternToday();
-  const next = await nextCongress(today);
-  if (!next) throw new Error("public_record.congress holds no Congress that begins after today, so the current one is unknown");
-  const congress = next.number - 1;
+  const sitting = await sittingCongress(today);
+  const congress = sitting.number;
 
   const [members, latest, week, bills, recent, committees] = await Promise.all([
     seatedMembers(chamber.id, today), latestVote(chamber.id), weekOnTheFloor(today),
@@ -99,6 +98,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
           <p className="small">Seats show each member’s answer on <a href={`/votes/${latest.id}`}>{latest.question ?? "the latest roll call"}</a>
             {latest.bill && <> on <a href={`/bills/${latest.bill.id}`}>{latest.bill.identifier}</a></>}, {dated(latest.date)}.</p>
         )}
+        {mode === "vote" && latest && chamber.level === "congress" && oldVoteText(latest.date, sitting) && <p className="small">{oldVoteText(latest.date, sitting)}</p>}
         {mode === "said" && <p className="small">No stated positions are on record yet, so no seat is marked. Each one needs a public source, our saved copy of it, and a named editor’s approval.</p>}
         {ordered.length === 0
           ? <p className="small">We hold no one seated in the {chamber.full} today.</p>
@@ -172,7 +172,7 @@ export default async function FloorPage({ searchParams }: { searchParams: Promis
               </tbody>
             </table>
           </div>
-        ) : <p className="small">No bill of the {congressName(congress)} matches “{search}”.</p>}
+        ) : <p className="small">{noBillText(congress, search)}</p>}
         <p className="small source-line">Our rule · five steps, read from the action codes in each bill’s history. The latest action is the source’s own words.</p>
       </section>
 
