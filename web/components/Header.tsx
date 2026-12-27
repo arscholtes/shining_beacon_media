@@ -4,6 +4,7 @@ import { openTopics } from "../lib/db/topic.ts";
 import { daysUntil, statusLine } from "../lib/floor.ts";
 import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { viewer } from "../lib/viewer.ts";
+import { AccountLinks } from "./AccountLinks.tsx";
 import { ShowStatus } from "./ShowStatus.tsx";
 import { easternToday } from "../lib/dates.ts";
 
@@ -31,7 +32,7 @@ export async function Header() {
           <span className="motto">MEDIA · E PLURIBUS UNUM</span>
         </a>
         <span className="account">
-          {reader ? <><a href="/">For you</a><a className="button" href="/you">Account</a></> : <a className="button" href="/sign-in">Sign in</a>}
+          <AccountLinks signedIn={reader !== null} />
         </span>
       </div>
       <nav aria-label="Sections" className="wrap sections">

@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { ArticleView } from "../../../components/ArticleView.tsx";
 import { articlePage } from "../../../lib/db/article.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const article = await articlePage((await params).id);
   return article ? { title: `${article.headline} · Shining Beacon Media`, description: article.summary } : {};

@@ -74,6 +74,16 @@ Two things to do by hand until an address can be proved:
 - Before turning on real mail, decide what a sign-in link does to an account that has a password nobody proved. Today
   the link signs its reader into that same account, beside whoever set the password.
 
+## Cached pages
+
+Roll calls, bills, committees, articles, topics and justices are the same for every reader, so each is rendered on its
+first visit and served from the server's memory for ten minutes (`dynamic = "force-static"`, `revalidate = 600`). Such a
+page never reads a cookie, a header or the query string: Next would hand it empty values without an error. The layout and
+header get those empty values too, so the header fills in a signed-in reader's links in the browser, from the
+`sbm_signed_in` cookie, which is set and cleared with the session and holds nothing but a 1. Only a page with a record's id
+in its address is cached this way. Next renders any other while building, and the production image is built with no
+database. The cache is never written to disk, and `next.config.ts` holds its size.
+
 ## The password in front of the site
 
 `SITE_ACCESS` is `open` or `password`, and has no default: `lib/access.ts` throws on anything else, so a copy of the

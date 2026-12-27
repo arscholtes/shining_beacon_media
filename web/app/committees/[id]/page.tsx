@@ -5,6 +5,10 @@ import { officers } from "../../../lib/committee.ts";
 import { committeeMembers, committeePage, type CommitteeMember } from "../../../lib/db/committee.ts";
 import { committeeHome, committeeHref } from "../../../lib/routes.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 const SIDES = [["majority", "Majority"], ["minority", "Minority"], [null, "Members"]] as const;
 
 /** A committee's page, built to the Committee design board with what the record holds: the committee as its source gives

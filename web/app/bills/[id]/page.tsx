@@ -6,6 +6,10 @@ import { Sources } from "../../../components/Sources.tsx";
 import { congressGovUrl, congressName, partySplit, summaryBlocks, type SummaryBlock } from "../../../lib/bill.ts";
 import { billActions, billPage, billVotes } from "../../../lib/db/bill.ts";
 
+// The same for every reader: rendered once every ten minutes and served from the server's memory in between.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 const STEPS = ["Introduced", "Passed one chamber", "Passed both chambers", "Sent to the President", "Became law"];
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dated = (date: string | null) => (date ? DATE.format(new Date(date)) : "—");
