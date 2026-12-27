@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { StepDiagram } from "../components/StepDiagram.tsx";
-import { twoThirds } from "../lib/explainers.ts";
-import { DIAGRAMS } from "../lib/sample/explainers.ts";
+import { DIAGRAMS, twoThirds } from "../lib/explainers.ts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const [bill, override] = DIAGRAMS;
@@ -50,10 +49,12 @@ describe("a step diagram", () => {
 });
 
 describe("on the Explainers page", () => {
-  test("they are marked as drafts and link to the words they rest on", () => {
+  test("they carry no SAMPLE tag, since an editor has read them, and link to the words they rest on", () => {
     const page = read("app/explainers/page.tsx");
     const section = page.slice(page.indexOf('aria-labelledby="see-h"'), page.indexOf('aria-labelledby="topics-h"'));
-    expect(section).toContain("<SampleTag />");
+    expect(section).not.toMatch(/SampleTag|[Dd]raft/);
+    expect(read("lib/sample/explainers.ts")).not.toContain("DIAGRAMS");
+    expect(page.match(/<SampleTag \/>/g)).toHaveLength(3);
     expect(section).toContain("https://www.archives.gov/founding-docs/constitution-transcript");
     expect(section).toContain("DIAGRAMS.map");
   });
