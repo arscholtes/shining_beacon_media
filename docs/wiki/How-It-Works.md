@@ -2,6 +2,7 @@
 
 Shining Beacon Media in twelve parts, from the public sources to a reader's screen and to air. Each part says what's
 built and what isn't. [How it's built](How-Its-Built.md) covers the tools and the hosting in more detail.
+[The information streams](Info-Streams.md) draws each stream from its source to the page or video where someone meets it.
 
 ```mermaid
 flowchart LR
@@ -116,9 +117,10 @@ reads; it doesn't write.
 
 ## 6. The shows
 
-The store holds six shows (`editorial.show`): Yea or Nay, The Whip Count, Faithfully Executed, So Ordered, The Several
-States and In Congress Assembled, each with what it covers and a proposed slot. Only Yea or Nay has a rundown so far:
-The Question, Bill Breakdown, The Ledger, For & Against, Where They Stand, Your Call.
+The store holds seven shows (`editorial.show`): Yea or Nay, The Whip Count, Faithfully Executed, So Ordered, The Several
+States, Among Nations and In Congress Assembled, each with what it covers and a proposed slot. Each has a rundown of five
+or six segments (`editorial.show_segment`); Yea or Nay's is The Question, Bill Breakdown, The Ledger, For & Against, Where
+They Stand, Your Call.
 
 An episode is drafted, given the documents it shows and up to three key facts per segment, and published by a named
 editor once its video is on YouTube (`scripts/episodes.py`). `scripts/rundown.py` writes the prep sheet for one bill.
