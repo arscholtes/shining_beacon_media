@@ -97,6 +97,59 @@ describe("a show's page", () => {
   });
 });
 
+/** Twenty episodes on YouTube, newest first: number 20 is the latest. */
+const MANY: Episode[] = Array.from({ length: 20 }, (_, i) => {
+  const n = 20 - i;
+  return { id: `ep-${n}`, title: `Episode number ${n}`, dek: null, segment: null, published: `2026-11-${String(n).padStart(2, "0")}`, url: null, youtubeId: `vid${String(n).padStart(8, "0")}`, edition: "house", sources: 2 };
+});
+/** The Episodes section of a show page, without the latest episode above it or the signature segment below. */
+const episodeList = (html: string) => html.slice(html.indexOf('id="episodes"'), html.indexOf('aria-labelledby="signature-h"'));
+/** What a card draws on its thumbnail: everything from the thumbnail panel to the line under it. */
+const thumbnailOf = (card: string) => {
+  const [start, end] = [card.search(/class="[^"]*_thumb_/), card.search(/class="[^"]*_meta_/)];
+  expect(start, "the card has a thumbnail panel").toBeGreaterThan(-1);
+  expect(end, "the card has a line under its thumbnail").toBeGreaterThan(start);
+  return card.slice(start, end);
+};
+
+describe("a show page's episode cards", () => {
+  test("list at most twelve episodes after the latest, and send the rest to YouTube", () => {
+    const list = episodeList(page("yea-or-nay", { episodes: MANY }));
+    expect(list.split("<article").length - 1).toBe(12);
+    expect(list).not.toContain(">Episode number 20<");
+    for (const n of [19, 8]) expect(list).toContain(`>Episode number ${n}<`);
+    expect(list).not.toContain(">Episode number 7<");
+    expect(list).toMatch(new RegExp(`<a href="${CHANNEL}"[^>]*>More episodes on YouTube</a>`));
+    expect(episodeList(page("yea-or-nay", { episodes: MANY.slice(0, 13) }))).not.toContain("More episodes on YouTube");
+  });
+
+  test("are each the episode's YouTube thumbnail, with its title, Like and Comment laid over it", () => {
+    const html = page("yea-or-nay", { episodes: MANY.slice(0, 2) });
+    const cards = html.split("<article").slice(1);
+    expect(cards).toHaveLength(2);
+    for (const [card, n] of [[cards[0]!, "20"], [cards[1]!, "19"]] as const) {
+      const id = `vid000000${n}`, watch = `https://www.youtube.com/watch?v=${id}`;
+      const thumbnail = thumbnailOf(card);
+      expect(thumbnail).toContain(`src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"`);
+      expect(thumbnail).toContain(`https://i.ytimg.com/vi/${id}/maxresdefault.jpg 1280w`);
+      expect(thumbnail).toMatch(/<img [^>]*referrerPolicy="no-referrer"/);
+      expect(thumbnail).toContain(`>Episode number ${n}<`);
+      expect(thumbnail).toMatch(new RegExp(`<a href="${watch.replace(/[?.]/g, "\\$&")}"[^>]*aria-label="Like this episode on YouTube"`));
+      expect(thumbnail).toMatch(new RegExp(`<a href="${watch.replace(/[?.]/g, "\\$&")}"[^>]*aria-label="Comment on this episode on YouTube"`));
+    }
+  });
+
+  test("draw the show's own panel for an episode with no YouTube video: its title, no picture, no Like or Comment", () => {
+    const card = page("yea-or-nay", { episodes: EPISODES }).split("<article").slice(1).find((c) => c.includes(">The older episode<"))!;
+    const panel = thumbnailOf(card);
+    expect(panel).toContain(">The older episode<");
+    expect(panel).not.toContain("<img");
+    expect(card).not.toContain("i.ytimg.com");
+    expect(card).not.toMatch(/Like this episode|Comment on this episode/);
+    expect(card).toContain('href="https://example.org/ep-1"');
+  });
+});
+
 describe("a signature segment from the record", () => {
   test("Among Nations' War Monitor lists the station's eight places and leads to it", () => {
     const html = page("among-nations");
