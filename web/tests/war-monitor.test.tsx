@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { WarMonitorView } from "../components/WarMonitorView.tsx";
 import type { VoteEntry } from "../lib/db/home.ts";
+import type { TopicPage } from "../lib/db/topic.ts";
 import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { isBuilt, plannedPage } from "../lib/routes.ts";
 import { AUTHORITIES, byAuthority, PLACES, REPORT, SOURCES, turnTo } from "../lib/war-monitor.ts";
@@ -46,7 +47,7 @@ describe("the report's eight places", () => {
 });
 
 describe("the War Monitor page", () => {
-  const page = renderToStaticMarkup(<WarMonitorView votes={null} />);
+  const page = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
 
   test("shows each place with its authority, and the report's opening sentence beside the count", () => {
     for (const p of PLACES) expect(page).toContain(p.name);
@@ -91,7 +92,7 @@ describe("the War Monitor page", () => {
   });
 
   test("shows the roll calls it is given, each linking to its page with the source's result", () => {
-    const withVotes = renderToStaticMarkup(<WarMonitorView votes={[vote]} />);
+    const withVotes = renderToStaticMarkup(<WarMonitorView votes={[vote]} now={[]} />);
     expect(withVotes).toContain('href="/votes/us-119-2-h-900"');
     expect(withVotes).toContain("Failed");
     expect(withVotes).not.toContain("No bills are followed here yet.");
@@ -112,7 +113,7 @@ describe("the globe", () => {
   });
 
   test("announces the place to a screen reader only when the reader moves the globe, not at every turn of the tour", () => {
-    const html = renderToStaticMarkup(<WarMonitorView votes={null} />);
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
     expect(html).toMatch(/<span aria-live="off" class="[^"]*position[^"]*">HS-01 · Iran · 1 of 8</);
   });
 
@@ -134,7 +135,7 @@ describe("the globe", () => {
     const phone = globeCss().split("@media (max-width: 700px)")[1];
     expect(rule(phone, ".globeArea")).toMatch(/order: -2/);
     expect(rule(phone, ".desk")).toMatch(/order: -1/);
-    const html = renderToStaticMarkup(<WarMonitorView votes={null} />);
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
     expect(html).toMatch(/<section aria-labelledby="wm-desk" class="[^"]*desk/);
   });
 });
@@ -160,5 +161,33 @@ describe("where readers find it", () => {
   test("is reached through the header's World tab, not a link of its own in the top strip", () => {
     expect(HEADER_NAV).toContainEqual({ kicker: "Art. VI", label: "World", href: "/world" });
     expect(HEADER_LINKS.map((l) => l.href)).not.toContain("/world/war-monitor");
+  });
+});
+
+describe("what is happening now, above the yearly report", () => {
+  const place: TopicPage = {
+    topic: { id: "made-up-place", name: "A made-up place", kicker: "Art. I, Sec. 8", line: "A made-up strike before dawn.", keyDate: null, keyDateLabel: null, keyDateSource: null, closed: false },
+    bills: [{ id: "us-119-sjres-900", identifier: "S.J.Res. 900", title: "A made-up resolution", lawNumber: null, statusText: "Placed on the calendar.", step: 2, stepName: "Out of committee", lastAction: "2026-04-28" }],
+    votes: [vote],
+    facts: [{ id: 1, day: "2026-12-28", clock: "01:57", says: "A made-up strike hits a made-up port.", saidBy: "Example News", source: "https://example.org/a", step: "hostilities" }],
+  };
+  const live = renderToStaticMarkup(<WarMonitorView votes={null} now={[place]} />);
+
+  test("comes first, with its facts, the bills and the roll calls on it, and a way to its own page", () => {
+    expect(live).toContain("Happening now");
+    expect(live.indexOf("A made-up strike hits a made-up port.")).toBeLessThan(live.indexOf("Where the United States used force"));
+    expect(live).toContain('href="/bills/us-119-sjres-900"');
+    expect(live).toContain('href="/votes/us-119-2-h-900"');
+    expect(live).toContain('href="/topics/made-up-place"');
+  });
+
+  test("says when the report to Congress is due, in words, before any script runs", () => {
+    expect(live).toContain("Wed, Dec 30 at 1:57 AM ET");
+    expect(live).toContain("Feb 28, 2027");
+    expect(live).toContain('href="https://www.law.cornell.edu/uscode/text/50/1543"');
+  });
+
+  test("is left out when nothing is", () => {
+    expect(renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />)).not.toContain("Happening now");
   });
 });
