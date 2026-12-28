@@ -2,7 +2,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
 import { cameraTime } from "../lib/camera.ts";
-import { nextAcross, type Figure, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
+import { type Figure, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
 import "./lamp.css";

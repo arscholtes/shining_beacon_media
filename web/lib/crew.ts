@@ -100,8 +100,8 @@ export function peopleIn(showId: string, day: string, strip: Strip | null): stri
  * @param people the shift's cable walkers
  * @param out the ids of those crossing now
  * @param turn how many crossings there have been
- * @return [Crew | null] null while every one of them is on the floor
+ * @return [Person | null] null while every one of them is on the floor
  */
-export function nextAcross(people: Crew[], out: ReadonlySet<string>, turn: number): Crew | null {
+export function nextAcross(people: Person[], out: ReadonlySet<string>, turn: number): Person | null {
   return people.map((_, i) => people[(turn + i) % people.length]!).find((p) => !out.has(p.id)) ?? null;
 }
