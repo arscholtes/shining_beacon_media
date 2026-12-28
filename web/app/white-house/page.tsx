@@ -1,3 +1,4 @@
+import { BillPath } from "../../components/BillPath.tsx";
 import { Epigraph } from "../../components/Epigraph.tsx";
 import { Sources } from "../../components/Sources.tsx";
 import { congressName } from "../../lib/bill.ts";
@@ -42,6 +43,7 @@ export default async function WhiteHousePage() {
       <section aria-labelledby="desk-h" className="member-section">
         <div className="section-head"><h2 id="desk-h">Sent to the President</h2></div>
         <p className="small">The President has ten days, Sundays excepted, to sign or return a bill; if Congress adjourns first, an unsigned bill can die by pocket veto. These are the {congressName(congress)}’s bills our bill-status rule puts at this step, each with the source’s latest action.</p>
+        <div className="progress"><BillPath step={4} /></div>
         {sent.length > 0 ? (
           <div className="table-wrap">
             <table className="record">

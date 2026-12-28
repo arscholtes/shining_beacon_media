@@ -235,6 +235,15 @@ td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap
 .progress li { display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; border-top: 4px solid var(--not-voting); background: var(--block);
   border-radius: 0 0 10px 10px; font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
 .progress li.done { border-top-color: var(--yea); color: var(--body); } .progress li.now { border-top-color: var(--yea); color: var(--text); font-weight: 600; }
+/* The path draws itself once, a step at a time, to where the bill stands. */
+@media (prefers-reduced-motion: no-preference) {
+  .progress li { position: relative; }
+  .progress li.done, .progress li.now { border-top-color: var(--not-voting); }
+  .progress li.done::before, .progress li.now::before { content: ""; position: absolute; inset: -4px 0 auto; height: 4px; background: var(--yea);
+    transform-origin: left; animation: path-draw 0.3s linear calc(var(--i) * 0.3s) backwards; }
+  .progress [data-play="waiting"] li::before { animation: none; transform: scaleX(0); }
+}
+@keyframes path-draw { from { transform: scaleX(0); } }
 @media (max-width: 720px) { .progress ol { grid-template-columns: 1fr; } }
 .bill-body { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
 .bill-main { flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 40px; }
