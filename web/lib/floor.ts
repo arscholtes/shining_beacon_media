@@ -1,7 +1,7 @@
 // The words for a chamber's floor status, and the floor's seat map. Whether a chamber is sitting is decided by
 // public_record.chamber_status; this only phrases it.
 import { congressName } from "./bill.ts";
-import { easternStamp } from "./dates.ts";
+import { easternInstant, easternStamp } from "./dates.ts";
 import { partyRing, type Ring } from "./tone.ts";
 
 export type ChamberStatus = {
@@ -18,6 +18,7 @@ const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short"
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
 const day = (stamp: string) => DAY.format(asWritten(stamp));
 const time = (stamp: string) => `${TIME.format(asWritten(stamp)).replace(/ /g, " ")} ET`;
+const returnsAt = (stamp: string, proForma: boolean | null) => `${day(stamp)} at ${time(stamp)}${proForma ? " (pro forma)" : ""}`;
 
 /**
  * @param now [Date] the moment the line is for
@@ -29,8 +30,28 @@ export function statusLine(s: ChamberStatus, now: Date = new Date()): string {
   if (s.inSession) return `In session since ${time(s.convenedAt)}, ${day(s.convenedAt)}.`;
   if (s.logAt && s.logSaid) return `Out since ${time(s.logAt)}: “${s.logSaid}”`;
   if (!s.nextConveneAt) return "Not in session. No return time published.";
-  const when = `${day(s.nextConveneAt)} at ${time(s.nextConveneAt)}${s.nextIsProForma ? " (pro forma)" : ""}`;
+  const when = returnsAt(s.nextConveneAt, s.nextIsProForma);
   return s.nextConveneAt <= easternStamp(now) ? `Due back ${when}; not yet confirmed.` : `Not in session. Returns ${when}.`;
+}
+
+/** A chamber's next return: its name, the moment in milliseconds, and that moment in the status line's words. */
+export type Gavel = { name: string; at: number; when: string };
+
+/** @return [Gavel | null] the soonest return still ahead among the chambers that are out; null when none has published one */
+export function nextGavel(chambers: (ChamberStatus & { name: string })[], now: Date): Gavel | null {
+  const ahead = chambers.flatMap((c) => {
+    if (c.inSession || !c.nextConveneAt || (c.logAt && c.logSaid)) return [];
+    const at = easternInstant(c.nextConveneAt);
+    return at > now.getTime() ? [{ name: c.name, at, when: returnsAt(c.nextConveneAt, c.nextIsProForma) }] : [];
+  });
+  return ahead.sort((a, b) => a.at - b.at)[0] ?? null;
+}
+
+/** @return [string] a length of time as a clock reads it: "2d 03h 04m 05s", without the days when there are none */
+export function clockText(ms: number, seconds: boolean): string {
+  const s = Math.floor(ms / 1000), two = (n: number) => String(n).padStart(2, "0");
+  const days = Math.floor(s / 86_400), hours = Math.floor(s / 3600) % 24;
+  return `${days ? `${days}d ${two(hours)}` : hours}h ${two(Math.floor(s / 60) % 60)}m${seconds ? ` ${two(s % 60)}s` : ""}`;
 }
 
 /** @return [string | null] the moment `statusLine` speaks of, as the source wrote it: the sitting under way, the Press Gallery's line, or the return; null when no return time is published */
