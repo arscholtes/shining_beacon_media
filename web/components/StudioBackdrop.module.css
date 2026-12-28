@@ -94,9 +94,9 @@
   .crew { z-index: 1; }
   .front { z-index: 3; }
   .who, .rig { position: absolute; bottom: 5.8%; animation: appear 1.2s ease both; }
-  /* --people is how big the room makes people (STUDIOS in lib/studios.ts). */
-  .who { height: calc(40.9% * var(--people, 1)); }
-  .rig { height: calc(34% * var(--people, 1)); }
+  /* --people is how big people are drawn (PEOPLE in lib/studios.ts). */
+  .who { height: calc(40.9% * var(--people)); }
+  .rig { height: calc(34% * var(--people)); }
   .who svg, .rig svg { height: 100%; width: auto; display: block; overflow: visible; }
   .cue { animation: cue 11s ease-in-out infinite; animation-delay: var(--d, 0s); transform-box: view-box; }
   .adjust { animation: adjust 14s ease-in-out infinite; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: 0% 100%; }
@@ -108,7 +108,7 @@
   .scroll { animation: scroll 12s linear infinite; }
   .mic { animation: mic 2.4s ease-in-out infinite; }
 
-  .walker { animation: walk calc(18s / var(--people, 1)) linear forwards; }
+  .walker { animation: walk calc(18s / var(--people)) linear forwards; }
   .walker .thigh, .walker .shin, .walker .arm { transform-box: view-box; animation-duration: 0.95s; animation-iteration-count: infinite; }
   .walker .thigh { animation-name: thigh; }
   .walker .shin { animation-name: shin; }
@@ -117,7 +117,7 @@
   .walker .body { animation: rise 0.475s ease-in-out infinite; }
 
   /* The floor director: a pool of the studio's light at their feet, and a lit headset mic. */
-  .star::before { content: ""; position: absolute; left: 50%; bottom: -1.2vh; width: calc(22vh * var(--people, 1)); height: calc(4vh * var(--people, 1)); translate: -50% 0; border-radius: 50%;
+  .star::before { content: ""; position: absolute; left: 50%; bottom: -1.2vh; width: calc(22vh * var(--people)); height: calc(4vh * var(--people)); translate: -50% 0; border-radius: 50%;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 55%, transparent), transparent); }
   .star svg { filter: drop-shadow(0 0 1.2vh color-mix(in srgb, var(--acc) 60%, transparent)); }
   /* A person's name and job, under their feet. */
@@ -132,8 +132,8 @@
   .who[data-on-call] { --over: 102%; }
   .becs { --over: calc(100% + 1vh); }
   /* Someone on a call from New York: head and shoulders on a screen on a stand. */
-  .call { position: relative; width: calc(22vh * var(--people, 1)); margin-bottom: calc(14vh * var(--people, 1)); border: calc(0.9vh * var(--people, 1)) solid #1b2138; border-radius: 1.2vh; background: linear-gradient(#22345f, #101a35); }
-  .call::after { content: ""; position: absolute; left: 50%; top: 100%; width: calc(1.4vh * var(--people, 1)); height: calc(14.6vh * var(--people, 1)); translate: -50% 0; background: #1b2138; }
+  .call { position: relative; width: calc(22vh * var(--people)); margin-bottom: calc(14vh * var(--people)); border: calc(0.9vh * var(--people)) solid #1b2138; border-radius: 1.2vh; background: linear-gradient(#22345f, #101a35); }
+  .call::after { content: ""; position: absolute; left: 50%; top: 100%; width: calc(1.4vh * var(--people)); height: calc(14.6vh * var(--people)); translate: -50% 0; background: #1b2138; }
   .who .call svg { width: 100%; height: auto; overflow: hidden; }
 
   .cross { animation: aim 6s ease-in-out infinite; transform-box: view-box; }
@@ -141,8 +141,8 @@
   .flash { animation: flash 3.2s steps(1) infinite; }
 
   /* becs: the site's own lamp, never a face, always labelled. */
-  .becs { position: absolute; bottom: calc(5.8% + 24.2% * var(--people, 1)); display: flex; flex-direction: column; align-items: center; gap: 0.9vh; animation: appear 1.6s ease both; }
-  .becs :global(.ca) { font-size: calc(0.14vh * var(--people, 1)); }
+  .becs { position: absolute; bottom: calc(5.8% + 24.2% * var(--people)); display: flex; flex-direction: column; align-items: center; gap: 0.9vh; animation: appear 1.6s ease both; }
+  .becs :global(.ca) { font-size: calc(0.14vh * var(--people)); }
   .float { position: relative; animation: float 5s ease-in-out infinite; }
   .float::before { content: ""; position: absolute; inset: -60%; border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 244, 214, 0.42) 0, rgba(232, 217, 168, 0.16) 38%, rgba(232, 217, 168, 0) 68%); }

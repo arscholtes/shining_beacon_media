@@ -1,6 +1,6 @@
 // Each show's studio, from the design canvas's seven Studio boards and the StudioDirectory board of Dec. 25. A studio is
 // five layers of one long drawing that pan at different speeds, back and forth on a loop; the drawings are files under
-// public/studios, cut from the boards. The day's shift (lib/crew.ts) works on its floor and becs stands on it, at places picked for each visit.
+// public/studios, made by scripts/draw-studios.ts. The day's shift (lib/crew.ts) works on its floor and becs stands on it, at places picked for each visit.
 // The boards' sixth layer, the After Hours lighting, is left out until there is a schedule.
 
 /** Where the studios are: the directory board's three floors, from the dome down, and the one outside Washington. */
@@ -10,17 +10,15 @@ export type Studio = {
   num: number; room: string;
   /** the directory card's ground, border, the glow it has when it is the reader's show, and its bar along the bottom */
   card: string; accent: string; line: string; glow: string; bar: string;
-  /** how big people are here, against the other rooms: about half in a room drawn at the scale of a cathedral (scripts/draw-studios.ts); 1 when left out */
-  people?: number;
 };
 
 export const STUDIOS: Record<string, Studio> = {
-  "yea-or-nay": { num: 1, room: "Under the dome", people: 0.52, card: "#0A1230", accent: "#4F7BFF", line: "#1D2E68", glow: "rgba(27,59,181,0.6)", bar: "linear-gradient(90deg, #4F7BFF 0 50%, #F28C38 50% 100%)" },
+  "yea-or-nay": { num: 1, room: "Under the dome", card: "#0A1230", accent: "#4F7BFF", line: "#1D2E68", glow: "rgba(27,59,181,0.6)", bar: "linear-gradient(90deg, #4F7BFF 0 50%, #F28C38 50% 100%)" },
   "the-whip-count": { num: 2, room: "The tally room", card: "#07161C", accent: "#56E0C2", line: "#1C4D49", glow: "rgba(14,85,96,0.6)", bar: "#56E0C2" },
   "faithfully-executed": { num: 3, room: "West wing", card: "#0D1220", accent: "#E6EAF4", line: "#484C59", glow: "rgba(64,82,124,0.6)", bar: "#E6EAF4" },
   "so-ordered": { num: 4, room: "The old court chamber", card: "#11101A", accent: "#E2B654", line: "#493D2A", glow: "rgba(74,58,26,0.6)", bar: "#E2B654" },
   "the-several-states": { num: 5, room: "The long gallery", card: "#110E24", accent: "#B49CFF", line: "#3D345F", glow: "rgba(74,58,154,0.6)", bar: "#B49CFF" },
-  "among-nations": { num: 6, room: "The great hall", people: 0.52, card: "#0B120C", accent: "#B7C96A", line: "#394325", glow: "rgba(85,102,43,0.6)", bar: "#B7C96A" },
+  "among-nations": { num: 6, room: "The great hall", card: "#0B120C", accent: "#B7C96A", line: "#394325", glow: "rgba(85,102,43,0.6)", bar: "#B7C96A" },
   "in-congress-assembled": { num: 7, room: "The library in the crypt", card: "#0A0C14", accent: "#EADFC0", line: "#464542", glow: "rgba(138,119,72,0.6)", bar: "#EADFC0" },
 };
 
@@ -93,6 +91,9 @@ export function showAt(middle: number, tops: number[]): number {
   const reached = tops.findLastIndex((top) => middle >= top);
   return Math.max(0, reached);
 }
+
+/** How big people are drawn against WALK's figure: about half, since the rooms are at the scale of a cathedral. */
+export const PEOPLE = 0.52;
 
 /** Where a person can stand, along the floor's layer (5856 wide at a height of 900). */
 export const FLOOR_SPOTS = [520, 1260, 2000, 2740, 3480, 4220, 4960];

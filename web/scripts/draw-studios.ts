@@ -1,38 +1,13 @@
-// Draws the studios built at the scale of a cathedral, five layers each, into public/studios. Change a room here, then run
+// Draws the seven studios, at the scale of a cathedral and five layers each, into public/studios. Two rooms are here and five
+// in studio-rooms.ts. Change one, then run
 //   node scripts/draw-studios.ts
 // A layer is as wide as LAYERS says and 900 tall; people standing on the floor are about 115 of that. The camera is on the
 // middle of the room when a layer's CENTRE is in the middle of a window 1600 wide.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LAYERS, SPAN } from "../lib/studios.ts";
-
-const CENTRE = LAYERS.map((l) => (SPAN / 2) * l.factor + 800);
-const n = (x: number) => String(Math.round(x * 10) / 10);
-const rect = (x: number, y: number, w: number, h: number, fill: string, more = "") => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${fill}"${more && ` ${more}`}/>`;
-const steps = (from: number, to: number, by: number) => Array.from({ length: Math.max(0, Math.ceil((to - from) / by)) }, (_, i) => from + i * by);
-const fade = (id: string, stops: [number, string, number?][], across = false) =>
-  `<linearGradient id="${id}" x1="0" y1="0" x2="${across ? 1 : 0}" y2="${across ? 0 : 1}">${stops.map(([at, c, o]) => `<stop offset="${at}" stop-color="${c}"${o === undefined ? "" : ` stop-opacity="${o}"`}/>`).join("")}</linearGradient>`;
-const glow = (id: string, colour: string, strength: number) => `<radialGradient id="${id}"><stop offset="0" stop-color="${colour}" stop-opacity="${strength}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>`;
-
-/** @return [() => number] the same numbers every time, so a redrawn room changes only where the drawing does */
-function dice(seed: number): () => number {
-  let s = seed;
-  return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
-}
-
-/** Buildings along a horizon, some of their windows lit. */
-function skyline(width: number, foot: number, tallest: number, fill: string, light: string, roll: () => number): string {
-  let out = "", x = 0;
-  while (x < width) {
-    const w = 30 + roll() * 60, h = tallest * (0.25 + roll() * 0.75);
-    out += rect(x, foot - h, w, h, fill);
-    for (let i = 0; i < h / 26; i++) out += rect(x + 5 + roll() * (w - 14), foot - h + 8 + roll() * (h - 18), 4, 5, light, `opacity="${n(0.35 + roll() * 0.5)}"`);
-    x += w + (roll() < 0.4 ? 10 : 0);
-  }
-  return out;
-}
-
-const camera = (x: number, h: number) => `<g fill="#04060c" transform="translate(${x} 900) scale(${h / 100})"><path d="M-3-50h6V-8l20 8h-46l20-8z"/><rect x="-26" y="-80" width="44" height="28" rx="3"/><rect x="18" y="-74" width="15" height="16"/><rect x="-14" y="-92" width="20" height="10" rx="2"/><circle cx="-20" cy="-74" r="2" fill="#e5484d"/></g>`;
+import { LAYERS } from "../lib/studios.ts";
+import { camera, CENTRE, dice, fade, glow, n, rect, skyline, steps } from "./studio-kit.ts";
+import { courtChamber, crypt, longGallery, tallyRoom, westWing } from "./studio-rooms.ts";
 
 /** Washington: a long nave of tall windows either side of a great arch that opens up into the dome. */
 function underTheDome(): string[] {
@@ -118,7 +93,10 @@ function greatHall(): string[] {
   return [dome, walls, set, light, near];
 }
 
-export const ROOMS: Record<string, () => string[]> = { "yea-or-nay": underTheDome, "among-nations": greatHall };
+export const ROOMS: Record<string, () => string[]> = {
+  "yea-or-nay": underTheDome, "the-whip-count": tallyRoom, "faithfully-executed": westWing, "so-ordered": courtChamber,
+  "the-several-states": longGallery, "among-nations": greatHall, "in-congress-assembled": crypt,
+};
 
 /** @return [string[]] a room's five drawings, back to front, each a whole SVG file */
 export function drawRoom(show: string): string[] {

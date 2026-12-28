@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Strip } from "../lib/backstage.ts";
-import { cameraAt, LAYERS, layerHref, shotCameras, STUDIOS } from "../lib/studios.ts";
+import { cameraAt, LAYERS, layerHref, PEOPLE, shotCameras, STUDIOS } from "../lib/studios.ts";
 import styles from "./StudioBackdrop.module.css";
 import { StudioCrew } from "./StudioCrew.tsx";
 import { StudioPan } from "./StudioPan.tsx";
@@ -28,9 +28,9 @@ function Layers({ showId }: { showId: string }) {
 export function StudioBackdrop(props: { showId: string; strip?: Strip | null } | { lineup: string[] }) {
   if ("lineup" in props) return <LineupStage lineup={props.lineup} />;
   const { showId, strip = null } = props;
-  const { people } = studioOf(showId);
+  studioOf(showId);
   return (
-    <div className={styles.studio} aria-hidden="true" style={people ? { "--people": people } as CSSProperties : undefined}>
+    <div className={styles.studio} aria-hidden="true" style={{ "--people": PEOPLE } as CSSProperties}>
       <div className={styles.pan}>
         <Layers showId={showId} />
         <StudioCrew showId={showId} strip={strip} />
