@@ -68,6 +68,10 @@ def test_fly_sends_visitors_to_the_port_the_site_listens_on_and_only_over_https(
     assert fly()["http_service"]["force_https"] is True
 
 
+def test_every_deploy_gives_the_site_the_same_machine():
+    assert fly()["vm"] == [{"size": "shared-cpu-2x", "memory": "2gb"}]
+
+
 def test_fly_holds_no_setting_that_belongs_in_its_secrets():
     assert not set(fly().get("env", {})) & {"DATABASE_URL", "SITE_PASSWORD"}
 
