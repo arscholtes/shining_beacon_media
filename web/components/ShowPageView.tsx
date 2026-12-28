@@ -11,6 +11,7 @@ import { AUTHORITIES, CLOCK, PLACES } from "../lib/war-monitor.ts";
 import styles from "./ShowPageView.module.css";
 import { ShowStatus } from "./ShowStatus.tsx";
 import { StudioBackdrop } from "./StudioBackdrop.tsx";
+import { StudioStory } from "./StudioStory.tsx";
 import { StudioStretch } from "./StudioStretch.tsx";
 import { StudioDirectory } from "./StudioDirectory.tsx";
 import { VideoCard } from "./VideoCard.tsx";
@@ -27,6 +28,8 @@ type Props = {
   show: Show; lineup: Show[]; rundown: Segment[]; episodes: Episode[]; signature: Signature; fonts?: string;
   /** the week's Backstage strips up to today, from every studio */
   week?: Strip[];
+  /** every strip set in this studio up to today, newest first, and the words on what has happened there so far */
+  story?: Strip[]; soFar?: string | null;
   /** today in Eastern time, YYYY-MM-DD */
   today?: string;
 };
@@ -41,7 +44,7 @@ const EPISODES_LISTED = 12;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 
 /** A show's page, built from its show board, in its studio: hero, the studio with the latest episode on its screen, rundown, episodes, signature segment, about, house rules and the studio directory. */
-export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "", week = [], today = easternToday() }: Props) {
+export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts = "", week = [], story = [], soFar = null, today = easternToday() }: Props) {
   const copy = SHOW_PAGES[show.id];
   if (!copy) throw new Error(`No show board words for "${show.id}": add them to SHOW_PAGES in lib/shows.ts`);
   const [latest, ...older] = episodes, strip = week.find((s) => s.date === today) ?? null;
@@ -53,7 +56,7 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
       <StudioBackdrop showId={show.id} strip={strip} />
       <nav aria-label={`${show.name}: sections`} className={styles.menu}>
         <a href="/shows">All shows</a>
-        <a href="#latest">Watch</a><a href="#how-it-runs">How it runs</a><a href="#episodes">Episodes</a>
+        <a href="#latest">Watch</a>{story.length > 0 && <a href="#story">Story</a>}<a href="#how-it-runs">How it runs</a><a href="#episodes">Episodes</a>
         <a href={`#${copy.signature.id}`}>{copy.signature.name}</a><a href="#about">About</a>
       </nav>
 
@@ -75,6 +78,8 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
       </header>
 
       <StudioStretch showId={show.id} showName={show.name} today={today} strip={strip} episode={latest ?? null} skits={skitsOf(show.id, today, week)} />
+
+      <StudioStory strips={story} soFar={soFar} />
 
       <section id="how-it-runs" aria-labelledby="rundown-h">
         <div className="section-head"><div><span className="eyebrow">How an episode runs</span><h2 id="rundown-h">The rundown</h2></div></div>

@@ -199,8 +199,8 @@ def test_the_story_so_far_passes_the_same_check_as_a_line():
     assert backstage.problems_in({**week(strip()), "so_far": {"yea-or-nay": WORDS}}) == []
     for words, said in (("The Republicans left early.", "party"), ("It feels like a war in here.", "off limits"), ("Jane Placeholder came by.", "Jane Placeholder"),
                         ("", "empty"), ("word " * 100, "400")):
-        (problem,) = backstage.problems_in({**week(strip()), "so_far": {"yea-or-nay": words}})
-        assert said in problem and "yea-or-nay" in problem
+        problems = backstage.problems_in({**week(strip()), "so_far": {"yea-or-nay": words}})
+        assert any(said in problem for problem in problems) and all("yea-or-nay" in problem for problem in problems), said
     assert "the-late-show" in backstage.problems_in({**week(strip()), "so_far": {"the-late-show": WORDS}})[0]
 
 

@@ -138,6 +138,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `passage` | `id` (`constitution-1-7-2`) | One quotation, word for word, from our saved copy of an official document (the Constitution, the House or Senate rules, the U.S. Code) that a lesson may rest on: its label, its words, the official link at its nearest anchor, the `fetch_log` row of the copy the words were found in, and the editor who added it. Read by the lessons and, through them, the web app. |
 | `lesson` | `media_id` (its `media_item`) | A lesson on the Explainers page: its place in the course, the lesson writer, its body, and the writer's draft as stored, whose source lines name the passages each fact rests on; and the editor who published it. Its title and published date are its `media_item`, an `explainer`. Read by the web app. |
 | `backstage_strip` | `strip_date` | One day of Backstage, the studio crew's story: the show whose studio it is in, the day's facts in a line, each line and who says or does it, the facts it takes from the record, each with the page of the site it is on or an official (.gov) one off it, its writer, and the editor who approved it. The people are the cast in `web/lib/crew.json`; only their ids are here. Read by the web app. |
+| `backstage_so_far` | `show_id`, `week` (its Monday) | What has happened in a show's studio before a week's strips, in two or three sentences: its words, their writer, and the editor who approved them. The show's page opens its story with the newest approved ones whose Monday has come. Read by the web app. |
 
 ### An article
 
@@ -190,6 +191,11 @@ Written through `sbm_data/backstage.py` (`scripts/backstage.py`). Each rule is a
 2. The check cannot tell whether a joke is mean or a time in dialogue is right, so nothing shows without a named editor. A
    strip nobody approved is never shown, on its date or after.
 3. An approved strip shows from its own date, Eastern, and stays. It is not replaced; it is withdrawn first.
+4. A file with a strip for every day of a week has one in every studio. A show covering a war or a death may sit the week out, and
+   the file says why; the check says it back to whoever approves. A file with fewer days adds or replaces days, and the check
+   says it could not look for a show left out.
+5. The story so far in a studio is written with a week, passes the same check on names, parties and the off-limits list, and is
+   approved with that week. Approved words are withdrawn before they are replaced, and the page goes back to the week before's.
 
 ### An episode
 

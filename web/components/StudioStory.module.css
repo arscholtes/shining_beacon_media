@@ -1,0 +1,23 @@
+/* The story in a show's studio, on its page: what has happened and what is real on one side, the dialogue on the other. */
+.story { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 18px; }
+.strips { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.card { padding: 18px 22px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(13, 19, 34, 0.8); }
+.card h3 { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 21px; font-weight: 600; color: var(--text); }
+.card p { margin: 8px 0 0; }
+.card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--font-serif), Georgia, serif; font-size: 18px; color: var(--text); }
+.card summary::before { content: "+"; width: 22px; font-family: var(--font-mono), monospace; color: var(--accent-soft); }
+.card[open] summary::before { content: "–"; }
+.facts { list-style: none; margin: 6px 0 0; padding: 0; }
+.facts a { display: inline-flex; align-items: center; min-height: 44px; }
+.dialogue { margin: 0; font-family: var(--font-sans), sans-serif; font-size: 16px; line-height: 1.5; }
+.dialogue div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.dialogue dt { font-weight: 600; color: var(--accent-soft); }
+.dialogue dd { margin: 0; color: var(--text); }
+.dialogue .action { font-style: italic; color: var(--muted); }
+.play { display: none; }
+@media (max-width: 520px) { .dialogue div { grid-template-columns: 1fr; gap: 0; } .dialogue dt:empty { display: none; } }
+@media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
+  .play { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #fff; font: 600 15px/1 var(--font-sans), sans-serif; cursor: pointer; }
+}
