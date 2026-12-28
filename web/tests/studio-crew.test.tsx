@@ -1,5 +1,6 @@
 // The studio's pan on a loop, the crew at work on its floor, each labelled with a name and a job, and becs among them.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { CrewFloor } from "../components/StudioCrew.tsx";

@@ -147,24 +147,25 @@ function WalkerFigure({ c, ltr }: { c: Look; ltr: boolean }) {
   );
 }
 
-/** Among Nations' desk computer, running a hero shooter with no game's name or marks: a payload, a crosshair, ammo and abilities. */
+/** Among Nations' desk computer, with a document open: two pages of ruled lines, the near one scrolling as it is read. */
 export function Rig() {
   const id = useId();
+  const page = (x: number, lines: number[]) => (
+    <g>
+      <rect x={x} y="56" width="66" height="150" rx="2" fill="#EEF1F8" />
+      <rect x={x + 16} y="63" width="34" height="4" rx="1" fill="#4A5578" />
+      {lines.map((w, i) => <rect key={i} x={x + 8} y={74 + i * 7} width={w} height="2.6" rx="1" fill="#9AA6C3" />)}
+    </g>
+  );
   return (
     <svg viewBox="0 0 220 250">
-      <defs><linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7EC8F0" /><stop offset=".7" stopColor="#F6D9A8" /></linearGradient>
-        <clipPath id={`${id}scr`}><rect x="32" y="50" width="156" height="96" rx="2" /></clipPath></defs>
+      <defs><clipPath id={`${id}scr`}><rect x="32" y="50" width="156" height="96" rx="2" /></clipPath></defs>
       <rect x="10" y="168" width="200" height="12" rx="3" fill="#3B4466" /><rect x="22" y="180" width="8" height="70" fill="#2A3150" /><rect x="190" y="180" width="8" height="70" fill="#2A3150" />
       <rect x="96" y="150" width="28" height="18" fill="#3B4466" /><rect x="26" y="44" width="168" height="108" rx="6" fill="#10152A" stroke="#3B4466" strokeWidth="3" />
-      <g clipPath={`url(#${id}scr)`}>
-        <rect x="32" y="50" width="156" height="96" fill={`url(#${id}sky)`} />
-        <path d="M32 118 h18 v-22 h10 v14 h14 v-26 h12 v20 h16 v-12 h14 v24 h20 v-16 h12 v18 h26 v28 h-156z" fill="#5A6C9E" opacity=".55" />
-        <rect x="32" y="128" width="156" height="18" fill="#8C7A5A" /><path d="M98 118 h30 l4 10 h-38z" fill="#4A5578" /><circle cx="102" cy="130" r="3" fill="#1B2138" /><circle cx="124" cy="130" r="3" fill="#1B2138" />
-        <rect x="76" y="56" width="68" height="5" rx="2" fill="rgba(16,21,42,.55)" /><rect className={styles.push} x="76" y="56" width="68" height="5" rx="2" fill="#F99E1A" />
-        <g fill="#F4F6FB">{Array.from({ length: 6 }, (_, i) => <rect key={i} x={38 + i * 7} y="136" width="5" height="4" rx="1" />)}</g>
-        <circle cx="164" cy="136" r="5" fill="none" stroke="#F4F6FB" strokeWidth="2" /><circle cx="178" cy="136" r="5" fill="#F99E1A" />
-        <g className={styles.cross} stroke="#F4F6FB" strokeWidth="1.6"><line x1="110" y1="92" x2="110" y2="96" /><line x1="110" y1="102" x2="110" y2="106" /><line x1="103" y1="99" x2="107" y2="99" /><line x1="113" y1="99" x2="117" y2="99" /></g>
-        <circle className={styles.flash} cx="150" cy="118" r="7" fill="#FFF3C4" />
+      <g clipPath={`url(#${id}scr)`} data-screen="document">
+        <rect x="32" y="50" width="156" height="96" fill="#1A2340" />
+        {page(40, [50, 46, 50, 32, 0, 50, 48, 44, 50, 26])}
+        <g className={styles.read}>{page(114, [50, 44, 50, 50, 38, 0, 50, 46, 50, 30, 0, 50, 48, 50, 42, 50, 24])}</g>
       </g>
       <rect x="80" y="182" width="60" height="6" rx="2" fill="#2A3150" />
     </svg>
