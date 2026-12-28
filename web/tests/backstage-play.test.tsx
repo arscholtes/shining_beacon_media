@@ -35,7 +35,7 @@ describe("the play button", () => {
 
 describe("a week playing", () => {
   test("says whose day it is and which studio it is in, and can be stopped", () => {
-    const html = renderToStaticMarkup(<WeekPlaying strips={ORDER} at={1} />);
+    const html = renderToStaticMarkup(<WeekPlaying strips={ORDER} at={1} onStop={() => {}} />);
     expect(words(html)).toContain(`Tuesday, December 29 Studio ${STUDIOS["so-ordered"]!.num} · ${STUDIOS["so-ordered"]!.room} · 9:59 a.m.`);
     expect(html).toMatch(/<button [^>]*>Stop<\/button>/);
     expect(html).toMatch(/^<section [^>]*data-stretch/);

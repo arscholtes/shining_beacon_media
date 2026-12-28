@@ -2,11 +2,11 @@
 import type { Strip } from "../lib/backstage.ts";
 import { peopleIn } from "../lib/crew.ts";
 import type { Episode } from "../lib/db/onair.ts";
-import { NOTHING, type skitsOf, stage } from "../lib/stage.ts";
+import { type skitsOf, stage } from "../lib/stage.ts";
 import { markHref } from "../lib/studios.ts";
 import { StudioScreen } from "./StudioScreen.tsx";
 import styles from "./StudioStretch.module.css";
-import { useStage } from "./useStage.ts";
+import { stopSkit, useStage } from "./useStage.ts";
 import { DATE, EDITIONS } from "./VideoCard.tsx";
 
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -22,7 +22,7 @@ type Props = {
   skits: ReturnType<typeof skitsOf>;
 };
 
-/** Plays a skit, with the studio brought to fill the window so the crew stand where the page expects them. */
+/** Plays skits, with the studio brought to fill the window so the crew stand where the page expects them. */
 function play(strips: Strip[], pressed: HTMLElement) {
   pressed.closest("[data-stretch]")!.scrollIntoView({ behavior: "smooth" });
   stage.set({ on: "skit", strips, at: 0 });
@@ -57,7 +57,7 @@ export function StudioStretch({ showId, showName, today, strip, episode, skits }
         {skits.length > 0 && (
           <div className={styles.skits}>
             {on === "skit"
-              ? <button type="button" onClick={() => stage.set(NOTHING)}>Stop the skit</button>
+              ? <button type="button" autoFocus onClick={(e) => stopSkit(e.currentTarget.parentElement!)}>Stop the skit</button>
               : skits.map((s) => <button key={s.label} type="button" onClick={(e) => play(s.strips, e.currentTarget)}>{s.label}</button>)}
           </div>
         )}

@@ -5,7 +5,7 @@ import { cameraAt, LAYERS, layerHref, SPAN, STUDIOS } from "../lib/studios.ts";
 import styles from "./BackstageStrip.module.css";
 import { CrewFigure, Lamp, Portrait, Rig } from "./StudioCrew.tsx";
 
-const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+export const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 const BECS = { name: "Becs", job: "Host" };
 
 /** @return the cast member an id names; throws for one the roster does not hold */

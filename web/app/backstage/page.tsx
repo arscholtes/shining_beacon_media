@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BackstagePlay } from "../../components/BackstagePlay.tsx";
 import { BackstageCast, StripView } from "../../components/BackstageStrip.tsx";
 import { mondayOf, shiftWeek } from "../../lib/calendar.ts";
 import { stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
@@ -25,6 +26,7 @@ export default async function BackstagePage({ searchParams }: { searchParams: Pr
         <p className="lead">The studio crew’s story, one strip a day.</p>
         <p className="small">The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts. Becs is our AI host.</p>
       </header>
+      <BackstagePlay strips={strips} thisWeek={monday === mondayOf(today)} />
       {strips.map((s) => <StripView key={s.date} strip={s} />)}
       {strips.length === 0 && <p className="lead">{span ? "No strip was posted this week." : "The first strip has not been posted yet."}</p>}
       {(earlier || later) && (
