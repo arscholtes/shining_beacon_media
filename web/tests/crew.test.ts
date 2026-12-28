@@ -31,6 +31,12 @@ describe("a day's shifts", () => {
     }
   });
 
+  test("have Rigby as a scientist, at a bench with a screen", () => {
+    const rigby = CREW.find((p) => p.id === "rigby")!;
+    expect([rigby.job, rigby.figure]).toEqual(["Scientist", "producer"]);
+    expect(rigby.about).toBe("Tends to becs and studies her, because nobody knows how she got here. Fills a notebook a day. Still only afraid of heights on Fridays.");
+  });
+
   test("give a studio about two people a day", () => {
     const each = DAYS.flatMap((day) => IDS.map((id) => shiftOn(id, day).length));
     expect(each.reduce((a, b) => a + b) / each.length).toBeGreaterThan(1.8);
