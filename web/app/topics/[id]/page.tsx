@@ -10,7 +10,7 @@ const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short",
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const page = await topicPage((await params).id);
-  return page ? { title: `${page.topic.name} · Shining Beacon Media` } : {};
+  return page ? { title: page.topic.name } : {};
 }
 
 /** A topic's page: where it stands, the board of its bills, and every roll call on them, all read from the record.

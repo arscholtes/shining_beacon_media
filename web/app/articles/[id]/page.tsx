@@ -5,7 +5,7 @@ import { articlePage } from "../../../lib/db/article.ts";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const article = await articlePage((await params).id);
-  return article ? { title: `${article.headline} · Shining Beacon Media`, description: article.summary } : {};
+  return article ? { title: article.headline, description: article.summary } : {};
 }
 
 /** A published article's page. A draft has none. There is no artboard for it yet. */
