@@ -1,0 +1,15 @@
+/* A topic's timed facts and the War Powers clock. Colours come from the page around them: the site's, or the War Monitor's teal. */
+.facts { list-style: none; margin: 0; padding: 0; }
+.facts li { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; font-size: 16px; line-height: 1.5; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.facts li:first-child { border-top: 0; padding-top: 0; }
+.when { padding-top: 3px; font-family: var(--font-mono), monospace; font-size: 13px; }
+.who { display: block; font-size: 13.5px; }
+.who a, .law p.counted { font-size: 13.5px; }
+.law a { display: inline-flex; align-items: center; min-height: 24px; }
+
+.law { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.law p { margin: 0; font-size: 15.5px; line-height: 1.5; }
+.law a { margin-bottom: 8px; font-family: var(--font-mono), monospace; font-size: 12px; }
+.digits { font-family: var(--font-mono), monospace; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) { .facts li { grid-template-columns: 1fr; } }

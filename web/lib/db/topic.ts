@@ -1,5 +1,5 @@
-// What a topic's tab and page read: the topics an editor has opened, and for one topic its bills and their roll calls
-// as the record has them. Which bills belong to a topic is editorial.topic_bill's; everything else is the record's.
+// What a topic's tab and page read: the topics an editor has opened, and for one topic what is known about it, its bills
+// and their roll calls. Which bills belong to a topic and what is known are the editor's; everything else is the record's.
 import { sql } from "./client.ts";
 import type { VoteEntry } from "./home.ts";
 
@@ -20,7 +20,17 @@ export type TopicBill = {
   /** the day of its newest step */
   lastAction: string | null;
 };
-export type TopicPage = { topic: Topic; bills: TopicBill[]; votes: VoteEntry[] };
+export type TopicFact = {
+  id: number;
+  /** when it happened, Eastern: the day, and the time (HH:MM) when it is known. A fact with no day says what is not known. */
+  day: string | null; clock: string | null;
+  says: string;
+  /** who says so and the link; both null for what is not known */
+  saidBy: string | null; source: string | null;
+  /** the moment the War Powers Resolution counts from, when the fact is one */
+  step: "hostilities" | "report" | null;
+};
+export type TopicPage = { topic: Topic; bills: TopicBill[]; votes: VoteEntry[]; facts: TopicFact[] };
 
 /** @return [Promise<TopicTab[]>] the topics that are open, in the order they were opened */
 export async function openTopics(q: Sql = sql): Promise<TopicTab[]> {
@@ -29,8 +39,8 @@ export async function openTopics(q: Sql = sql): Promise<TopicTab[]> {
 
 /**
  * @param id [string] a topic's id
- * @return [Promise<TopicPage | null>] the topic, its bills with the newest step first, and the roll calls on those bills
- *   with the newest first; null for a topic that was never opened
+ * @return [Promise<TopicPage | null>] the topic, its bills with the newest step first, the roll calls on those bills with
+ *   the newest first, and its standing facts in the order they happened; null for a topic that was never opened
  */
 export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | null> {
   const [topic] = await q<Topic[]>`
@@ -57,5 +67,9 @@ export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | n
     join public_record.body bd on bd.id = v.body_id
     where v.bill_id = any(${ids})
     order by v.date desc nulls last, v.time desc nulls last, v.id desc`;
-  return { topic, bills, votes };
+  const facts = await q<TopicFact[]>`
+    select id::int, day, clock, says, said_by as "saidBy", source_url as source, war_powers_step as step
+    from editorial.topic_fact where topic_id = ${id} and withdrawn_at is null
+    order by day nulls last, clock nulls last, id`;
+  return { topic, bills, votes, facts };
 }

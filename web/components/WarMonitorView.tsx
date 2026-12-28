@@ -1,8 +1,13 @@
-// The War Monitor as the canvas's WarMonitor board lays it out: where the United States used force in 2025 by the White
+// The War Monitor: first, where U.S. forces have entered hostilities now, as an editor has recorded it. Then the canvas's
+// WarMonitor board as it lays it out: where the United States used force in 2025 by the White
 // House's own report, the War Powers Resolution's deadlines, Congress's record on the war power, the roll calls on the
 // war-powers resolutions, and every source. The parts the board marks as simulated are left out.
 import type { VoteEntry } from "../lib/db/home.ts";
+import type { TopicPage } from "../lib/db/topic.ts";
+import { warPowersClock } from "../lib/topic.ts";
 import { AUTHORITIES, byAuthority, CLOCK, MILESTONES, PLACES, REMOVAL, REPORT, SOURCES, WAR_POWERS_TOPIC } from "../lib/war-monitor.ts";
+import { ReportClock } from "./ReportClock.tsx";
+import { TopicFacts } from "./TopicFacts.tsx";
 import { WarGlobe } from "./WarGlobe.tsx";
 import styles from "./WarMonitorView.module.css";
 
@@ -10,9 +15,10 @@ const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short",
 
 /**
  * @param votes [VoteEntry[] | null] the roll calls on the war-powers topic's bills, newest first; null until the topic is opened
+ * @param now [TopicPage[]] the topics where U.S. forces have entered hostilities, the newest first
  * @return [JSX.Element] the whole War Monitor
  */
-export function WarMonitorView({ votes }: { votes: VoteEntry[] | null }) {
+export function WarMonitorView({ votes, now }: { votes: VoteEntry[] | null; now: TopicPage[] }) {
   return (
     <div className={`wide ${styles.monitor}`}>
       <header className={styles.bar}>
@@ -23,6 +29,8 @@ export function WarMonitorView({ votes }: { votes: VoteEntry[] | null }) {
         <span className={styles.tag}>Record: the 2025 report</span>
         <a className={styles.exit} href="/world">← Exit to the World desk</a>
       </header>
+
+      {now.map((page) => <HappeningNow key={page.topic.id} page={page} />)}
 
       <div className={styles.intro}>
         <div className={styles.introText}>
@@ -89,22 +97,7 @@ export function WarMonitorView({ votes }: { votes: VoteEntry[] | null }) {
         {votes === null || votes.length === 0 ? (
           <p className={styles.empty}>{votes === null ? "No bills are followed here yet." : "The record holds no roll call on these bills yet."}</p>
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.votes}>
-              <thead><tr><th scope="col">Date</th><th scope="col">Bill</th><th scope="col">The question</th><th scope="col">Result</th><th scope="col">Yea–nay</th></tr></thead>
-              <tbody>
-                {votes.map((v) => (
-                  <tr key={v.id}>
-                    <td className={styles.mono}>{v.date ? DATE.format(new Date(v.date)) : ""}</td>
-                    <td>{v.bill && <a href={`/bills/${v.bill.id}`}><span className={styles.mono}>{v.bill.identifier}</span></a>}<span className={styles.chamber}>{v.chamber}</span></td>
-                    <td><a href={`/votes/${v.id}`}>{v.question}</a></td>
-                    <td>{v.result}</td>
-                    <td className={styles.mono}>{v.yea !== null && v.nay !== null ? <><span className={styles.yea}>{v.yea}</span>–<span className={styles.nay}>{v.nay}</span></> : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <RollCalls votes={votes} />
         )}
       </section>
 
@@ -122,6 +115,54 @@ export function WarMonitorView({ votes }: { votes: VoteEntry[] | null }) {
       </section>
 
       <p className={styles.motto}>The station shows what the government has put on the record. It does not predict, and it does not track troops.</p>
+    </div>
+  );
+}
+
+/** One place where U.S. forces have entered hostilities: what is known and who says it, the law's clock, and what Congress has done. */
+function HappeningNow({ page: { topic, bills, votes, facts } }: { page: TopicPage }) {
+  const heading = `now-${topic.id}`;
+  return (
+    <section aria-labelledby={heading} className={styles.now}>
+      <span className={styles.live}>Happening now</span>
+      <h2 id={heading}>{topic.name}</h2>
+      {topic.line && <p className={styles.dek}>{topic.line}</p>}
+      <div className={styles.nowGrid}>
+        <div className={styles.panel}><h3>What’s known, and who says it</h3><TopicFacts facts={facts} /></div>
+        <div className={styles.panel}><h3>The law’s clock</h3><ReportClock clock={warPowersClock(facts)!} /></div>
+      </div>
+      <div className={styles.panel}>
+        <h3>What Congress has done about it</h3>
+        {votes.length > 0 ? <RollCalls votes={votes} /> : <p className={styles.note}>The record holds no roll call on this yet.</p>}
+        {bills.length > 0 && (
+          <ul className={styles.bills}>
+            {bills.map((b) => <li key={b.id}><a href={`/bills/${b.id}`}><span className={styles.mono}>{b.identifier}</span></a><span>{b.title}</span><span className={styles.step}>{b.stepName}</span></li>)}
+          </ul>
+        )}
+        <a className={styles.exit} href={`/topics/${topic.id}`}>{topic.name}: the full page</a>
+      </div>
+    </section>
+  );
+}
+
+/** Roll calls in a table, each with its result in its source's words. */
+function RollCalls({ votes }: { votes: VoteEntry[] }) {
+  return (
+    <div className={styles.tableWrap}>
+      <table className={styles.votes}>
+        <thead><tr><th scope="col">Date</th><th scope="col">Bill</th><th scope="col">The question</th><th scope="col">Result</th><th scope="col">Yea–nay</th></tr></thead>
+        <tbody>
+          {votes.map((v) => (
+            <tr key={v.id}>
+              <td className={styles.mono}>{v.date ? DATE.format(new Date(v.date)) : ""}</td>
+              <td>{v.bill && <a href={`/bills/${v.bill.id}`}><span className={styles.mono}>{v.bill.identifier}</span></a>}<span className={styles.chamber}>{v.chamber}</span></td>
+              <td><a href={`/votes/${v.id}`}>{v.question}</a></td>
+              <td>{v.result}</td>
+              <td className={styles.mono}>{v.yea !== null && v.nay !== null ? <><span className={styles.yea}>{v.yea}</span>–<span className={styles.nay}>{v.nay}</span></> : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

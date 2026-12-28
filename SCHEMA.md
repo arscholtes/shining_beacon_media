@@ -130,6 +130,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `show_segment` | `show_id`, `position` | Each show's rundown, in order: a segment's name, its minutes and what it is. Seeded for all seven shows from their show boards. Read by the web app. |
 | `topic` | `id` (`budget`) | A sustained story we follow, such as a funding fight: its name, the kicker and line shown with it, one dated fact (the date, what it is, and the link it comes from), the editor who opened it, and when it was closed. Read by the web app, which gives each open topic a tab. Read by becs. |
 | `topic_bill` | `topic_id`, `bill_id` | The bills an editor has said belong to a topic, and who added each. Everything a topic's page shows about a bill is read from `public_record`; nothing about the bill is copied here. Read by the web app. Read by becs. |
+| `topic_fact` | `id` | What is known about a topic, one timed fact a row: its day and Eastern time, what happened, who says so and the link. A row with none of those three says what is not known. A fact can mark the moment U.S. forces entered hostilities or the president's written report, which the War Powers clock counts from. Holds who added each and who withdrew it. Read by the web app, on the topic's page and, for a topic with a hostilities fact, on the War Monitor. |
 | `episode` | `media_id` (its `media_item`) | An episode's own fields: its show and edition, the bill it is about, its question, the thumbnail's hook and stake, the ticker line, and the editor who published it |
 | `episode_source` | `media_id`, `position` | Every document an episode shows, and the segment it is shown in. Listed under the episode's video, in rundown order. |
 | `episode_fact` | `media_id`, `position` | The key facts an episode puts on screen beside a document: up to three per segment, each tied to one of the episode's sources |
@@ -213,7 +214,12 @@ Written through `sbm_data/editorial.py` (`scripts/topics.py`). Each rule is a te
    closing it each need a named editor.
 2. A topic holds only bills the record holds.
 3. Its dated fact is a real date with a label and the link it comes from, or it is absent.
-4. A closed topic gains no bills and has no tab. Its page stays.
+4. A closed topic gains no bills and no facts, and has no tab. Its page stays.
+5. A fact has a real day, who says it and the link; its time is given only when it is known. What is not known is a row
+   of its own, with none of those.
+6. One standing fact at most starts a topic's War Powers clock, and one at most is the report. Each has its time.
+7. A list of facts is stored whole or not at all, and a fact already standing is not added again.
+8. A fact that was wrong is withdrawn, never rewritten: it leaves the page and enters `correction` with what is right.
 
 ### When `said_not_voted` shows a row
 

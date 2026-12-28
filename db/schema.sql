@@ -675,6 +675,24 @@ CREATE TABLE IF NOT EXISTS editorial.topic_bill (
   added_by TEXT NOT NULL, added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (topic_id, bill_id)
 );
+-- What is known about a topic, one fact a row: when it happened (Eastern; the time only when it is known), who says so and
+-- the link. A row with no day, name or link says what is not known. war_powers_step marks the two moments the War Powers
+-- Resolution counts from: forces entering hostilities, and the president's written report to Congress.
+CREATE TABLE IF NOT EXISTS editorial.topic_fact (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  topic_id TEXT NOT NULL REFERENCES editorial.topic(id),
+  day TEXT, clock TEXT,           -- 2026-11-20, 01:57
+  says TEXT NOT NULL CHECK (says <> ''),
+  said_by TEXT CHECK (said_by <> ''), source_url TEXT,
+  war_powers_step TEXT CHECK (war_powers_step IN ('hostilities', 'report')),
+  added_by TEXT NOT NULL CHECK (added_by <> ''), added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  withdrawn_by TEXT CHECK (withdrawn_by <> ''), withdrawn_at TIMESTAMPTZ,  -- a withdrawn fact is off the page and in `correction`
+  CHECK ((day IS NULL) = (said_by IS NULL) AND (day IS NULL) = (source_url IS NULL)),
+  CHECK (clock IS NULL OR day IS NOT NULL),
+  CHECK (war_powers_step IS NULL OR clock IS NOT NULL),
+  CHECK ((withdrawn_by IS NULL) = (withdrawn_at IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_topic_fact_step ON editorial.topic_fact(topic_id, war_powers_step) WHERE withdrawn_at IS NULL;
 
 -- Each show's rundown, segment by segment, as its show board gives it.
 CREATE TABLE IF NOT EXISTS editorial.show_segment (
