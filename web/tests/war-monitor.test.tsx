@@ -170,6 +170,7 @@ describe("what is happening now, above the yearly report", () => {
     bills: [{ id: "us-119-sjres-900", identifier: "S.J.Res. 900", title: "A made-up resolution", lawNumber: null, statusText: "Placed on the calendar.", step: 2, stepName: "Out of committee", lastAction: "2026-04-28" }],
     votes: [vote],
     facts: [{ id: 1, day: "2026-12-28", clock: "01:57", says: "A made-up strike hits a made-up port.", saidBy: "Example News", source: "https://example.org/a", step: "hostilities" }],
+    official: { notices: [{ url: "https://example.org/n", title: "A made-up fact sheet", office: "A made-up office", day: "2026-12-28", clock: "13:54" }], offices: [{ name: "A made-up office", answered: Date.parse("2026-12-28T20:15:00Z") }] },
   };
   const live = renderToStaticMarkup(<WarMonitorView votes={null} now={[place]} />);
 
@@ -185,6 +186,11 @@ describe("what is happening now, above the yearly report", () => {
     expect(live).toContain("Wed, Dec 30 at 1:57 AM ET");
     expect(live).toContain("Feb 28, 2027");
     expect(live).toContain('href="https://www.law.cornell.edu/uscode/text/50/1543"');
+  });
+
+  test("lists the government's own notices under a heading that says whose they are", () => {
+    expect(live).toContain("From the U.S. government");
+    expect(live).toContain('<a href="https://example.org/n" rel="noreferrer">A made-up fact sheet</a>');
   });
 
   test("is left out when nothing is", () => {
