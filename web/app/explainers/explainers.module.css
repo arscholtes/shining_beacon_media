@@ -7,6 +7,7 @@
   text-decoration: none; color: var(--text); font-family: var(--font-sans), sans-serif; box-sizing: border-box; }
 .card strong { font-family: var(--font-serif), Georgia, serif; font-size: 21px; font-weight: 600; line-height: 1.2; }
 .card span { font-size: 14px; color: var(--body); }
+.diagrams { display: flex; flex-direction: column; gap: 16px; }
 .letters { display: flex; flex-wrap: wrap; gap: 6px; }
 .letters a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 10px;
   font-family: var(--font-mono), monospace; text-decoration: none; color: var(--text); }
