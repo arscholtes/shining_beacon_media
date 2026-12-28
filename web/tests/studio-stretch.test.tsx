@@ -42,9 +42,9 @@ describe("who is in", () => {
 describe("the clear view on the page", () => {
   test("says in words who is in, and links the strip only in its own studio", () => {
     const here = renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={strip} />);
-    expect(words(here)).toBe("In Studio 1 today: Dot, Kenji, Nadia, Walt and Becs Read today’s strip");
+    expect(words(here)).toBe("On set today: Dot, Kenji, Nadia, Walt and Becs Read today’s strip");
     expect(here).toContain('<a href="/backstage">Read today’s strip</a>');
-    expect(words(renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={null} />))).toBe("In Studio 1 today: Dot, Nadia and Becs");
+    expect(words(renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={null} />))).toBe("On set today: Dot, Nadia and Becs");
     expect(renderToStaticMarkup(<StudioStretch showId="the-whip-count" today={DAY} strip={strip} />)).not.toContain("/backstage");
   });
 
