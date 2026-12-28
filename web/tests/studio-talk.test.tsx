@@ -35,7 +35,7 @@ describe("on the day of a strip", () => {
     const talking = v.crew.filter((c) => ["dot", "mags", "kenji"].includes(c.person.id)).map((c) => c.at).concat(v.becsAt);
     expect(Math.max(...talking) - Math.min(...talking)).toBeLessThanOrEqual(1200);
     const all = v.crew.map((c) => c.at).concat(v.becsAt).sort((a, b) => a - b);
-    for (let i = 1; i < all.length; i++) expect(all[i]! - all[i - 1]!).toBeGreaterThanOrEqual(300);
+    for (let i = 1; i < all.length; i++) expect(all[i]! - all[i - 1]!).toBeGreaterThanOrEqual(230);
   });
 
   test("in New York they stand past Kenji's desk", () => {

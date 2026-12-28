@@ -24,14 +24,14 @@ describe("the seven studios", () => {
     expect(Object.keys(STUDIOS).sort()).toEqual([...IDS].sort());
     expect(Object.fromEntries(IDS.map((id) => [id, [STUDIOS[id]!.num, STUDIOS[id]!.room]]))).toEqual({
       "yea-or-nay": [1, "Under the dome"], "the-whip-count": [2, "The tally room"], "faithfully-executed": [3, "West wing"],
-      "so-ordered": [4, "The old court chamber"], "the-several-states": [5, "The long gallery"], "among-nations": [6, "The treaty room"],
+      "so-ordered": [4, "The old court chamber"], "the-several-states": [5, "The long gallery"], "among-nations": [6, "The great hall"],
       "in-congress-assembled": [7, "The library in the crypt"],
     });
   });
 
   test("the directory lists the floors from the dome down, with every studio once", () => {
-    expect(FLOORS.map((f) => f.name)).toEqual(["Under the dome", "Main floor", "Ground floor"]);
-    expect(FLOORS.flatMap((f) => f.shows)).toEqual(["yea-or-nay", "the-whip-count", "the-several-states", "among-nations", "faithfully-executed", "so-ordered", "in-congress-assembled"]);
+    expect(FLOORS.map((f) => f.name)).toEqual(["Under the dome", "Main floor", "Ground floor", "New York"]);
+    expect(FLOORS.flatMap((f) => f.shows)).toEqual(["yea-or-nay", "the-whip-count", "the-several-states", "faithfully-executed", "so-ordered", "in-congress-assembled", "among-nations"]);
   });
 
   test("each studio's five layers are drawings on our own server, at the widths the pan expects", () => {

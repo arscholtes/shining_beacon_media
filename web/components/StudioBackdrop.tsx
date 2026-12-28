@@ -28,9 +28,9 @@ function Layers({ showId }: { showId: string }) {
 export function StudioBackdrop(props: { showId: string; strip?: Strip | null } | { lineup: string[] }) {
   if ("lineup" in props) return <LineupStage lineup={props.lineup} />;
   const { showId, strip = null } = props;
-  studioOf(showId);
+  const { people } = studioOf(showId);
   return (
-    <div className={styles.studio} aria-hidden="true">
+    <div className={styles.studio} aria-hidden="true" style={people ? { "--people": people } as CSSProperties : undefined}>
       <div className={styles.pan}>
         <Layers showId={showId} />
         <StudioCrew showId={showId} strip={strip} />
