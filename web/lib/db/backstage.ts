@@ -1,0 +1,25 @@
+// The Backstage strips a reader may see: approved by a named editor, and never before their day.
+import type { Strip } from "../backstage.ts";
+import { weekDays } from "../calendar.ts";
+import { sql } from "./client.ts";
+
+type Sql = typeof sql;
+
+/**
+ * @param monday [string] the week, by its Monday, YYYY-MM-DD
+ * @param today [string] today in Eastern time, YYYY-MM-DD
+ * @return [Promise<Strip[]>] the week's approved strips up to today, newest first
+ */
+export async function stripsOfWeek(monday: string, today: string, q: Sql = sql): Promise<Strip[]> {
+  return q<Strip[]>`
+    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    where strip_date between ${monday} and ${weekDays(monday)[6]!} and strip_date <= ${today} and approved_by is not null
+    order by strip_date desc`;
+}
+
+/** @return [Promise<{ first: string; newest: string } | null>] the days of the story's first strip and its newest one shown so far; null before the first */
+export async function stripSpan(today: string, q: Sql = sql): Promise<{ first: string; newest: string } | null> {
+  const [span] = await q<{ first: string | null; newest: string | null }[]>`
+    select min(strip_date) as first, max(strip_date) as newest from editorial.backstage_strip where strip_date <= ${today} and approved_by is not null`;
+  return span!.first === null ? null : (span as { first: string; newest: string });
+}

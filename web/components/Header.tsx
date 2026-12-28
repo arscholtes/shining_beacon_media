@@ -43,6 +43,7 @@ export async function Header() {
                 <a key={s.id} href={`/shows/${s.id}`}><strong>{s.name}</strong><span>{s.covers}</span><ShowStatus show={s} /></a>
               ))}
               <a href="/shows">All shows</a>
+              <a href="/backstage">Backstage</a>
             </div>
           </details>
         ) : (

@@ -13,7 +13,7 @@ export default async function ShowsPage() {
         <span className="eyebrow blue">On air · Shining Beacon Media</span>
         <h1>{lineup.length} shows. Three branches. One record.</h1>
         <p className="lead">Every show reads from the source and puts it on screen: the bill text, the roll call, the order, the opinion. If we get something wrong, we correct it on air.</p>
-        <nav aria-label="Watch" className={styles.actions}><a href="/live">Watch live</a><a href="/capitol-live">Capitol live: raw feeds</a><a href="/settings">Get show alerts</a></nav>
+        <nav aria-label="Watch" className={styles.actions}><a href="/live">Watch live</a><a href="/backstage">Backstage</a><a href="/capitol-live">Capitol live: raw feeds</a><a href="/settings">Get show alerts</a></nav>
       </header>
       <section aria-labelledby="lineup-h" className="member-section">
         <div className="section-head"><h2 id="lineup-h">The lineup</h2></div>
