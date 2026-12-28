@@ -123,6 +123,18 @@
   .tag { position: absolute; left: 50%; bottom: -3.6vh; translate: -50% 0; white-space: nowrap; font: 600 1.4vh/1 var(--font-mono), ui-monospace, monospace;
     letter-spacing: 0.04em; color: #e8ecf7; background: rgba(7, 11, 22, 0.85); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); padding: 0.5vh 0.8vh; border-radius: 0.4vh; }
 
+  /* The line someone is saying, over their head; a stage direction is set apart. */
+  .bubble { position: absolute; z-index: 2; left: 50%; bottom: var(--over, 64%); translate: -50% 0; width: max-content; max-width: 30vh; margin: 0; padding: 1.1vh 1.5vh; border-radius: 1.8vh;
+    background: #f4f1e8; color: #101423; font: 500 1.85vh/1.32 var(--font-sans), sans-serif; box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.45); animation: appear 0.3s ease both; }
+  .bubble[data-bubble="does"] { border-radius: 0.4vh; background: rgba(7, 11, 22, 0.88); color: #e8ecf7; font-style: italic; }
+  .who[data-figure="ladder"] { --over: 103%; }
+  .who[data-on-call] { --over: 102%; }
+  .becs { --over: calc(100% + 1vh); }
+  /* Someone on a call from New York: head and shoulders on a screen on a stand. */
+  .call { position: relative; width: 22vh; margin-bottom: 14vh; border: 0.9vh solid #1b2138; border-radius: 1.2vh; background: linear-gradient(#22345f, #101a35); }
+  .call::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.4vh; height: 14.6vh; translate: -50% 0; background: #1b2138; }
+  .who .call svg { width: 100%; height: auto; overflow: hidden; }
+
   .cross { animation: aim 6s ease-in-out infinite; transform-box: view-box; }
   .push { animation: push 24s linear infinite; transform-box: view-box; transform-origin: 88px 120px; }
   .flash { animation: flash 3.2s steps(1) infinite; }

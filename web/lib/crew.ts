@@ -1,5 +1,6 @@
 // The studios' crew, from crew.json: made-up characters, each with a name, a job and one look, who work in one studio at a
 // time and take days off. The Backstage strips cast the same people.
+import type { Strip } from "./backstage.ts";
 import roster from "./crew.json";
 import { DESK_SPOT, FLOOR_SPOTS, type Look, RIG_SPOT, STUDIOS } from "./studios.ts";
 
@@ -45,7 +46,8 @@ export function shiftOn(showId: string, day: string): Person[] {
   return CREW.filter((p) => studioOn(p, day) === showId);
 }
 
-export type CrewMember = { person: Person; at: number };
+/** Someone on the floor and where they stand; `onCall` when they are there on a screen, from New York. */
+export type CrewMember = { person: Person; at: number; onCall?: boolean };
 /** One visit to a studio: who is working there and where they stand, who crosses it, where becs is, and whether it has the desk computer. */
 export type Visit = { crew: CrewMember[]; walkers: Person[]; becsAt: number; rig: boolean };
 
@@ -56,13 +58,39 @@ function shuffled<T>(list: readonly T[], rand: () => number): T[] {
   return out;
 }
 
+/** How far apart two people talking stand, and the middle of the floor, where they do. */
+const APART = 340, MIDDLE = 2740;
+
 /**
  * @param day [string] the date in Eastern time, YYYY-MM-DD
- * @return [Visit] the studio's shift for the day, each at a different free place, and becs at another
+ * @param strip [Strip | null] the day's Backstage strip, whichever studio it is in: its cast stand together there, whoever's
+ *   shift it was, and are in no other studio
+ * @return [Visit] who is on the studio's floor, each at a different place, and where becs is
  */
-export function pickVisit(showId: string, day: string, rand: () => number): Visit {
-  const shift = shiftOn(showId, day), rig = showId === "among-nations";
-  const spots = shuffled(FLOOR_SPOTS.filter((x) => !rig || x !== RIG_SPOT), rand);
-  const crew = shift.filter((p) => p.figure !== "walker").map((person) => ({ person, at: person.figure === "desk" ? DESK_SPOT : spots.pop()! }));
-  return { crew, walkers: shift.filter((p) => p.figure === "walker"), becsAt: spots.pop()!, rig };
+export function pickVisit(showId: string, day: string, rand: () => number, strip: Strip | null = null): Visit {
+  const rig = showId === "among-nations";
+  const cast = [...new Set(strip?.lines.map((l) => l.who))].filter((id) => id !== "becs").map((id) => CREW.find((p) => p.id === id)!);
+  const away = (p: Person) => p.figure === "desk" && !rig;
+  const here = strip?.showId === showId ? cast : [];
+  const shift = shiftOn(showId, day).filter((p) => !cast.includes(p) || (p.figure === "desk" && rig && !here.includes(p)));
+  // Someone with the cable who only crosses in the strip is sent across; one with something to say stands and says it.
+  const crosses = (p: Person) => p.figure === "walker" && !(here.includes(p) && strip!.lines.some((l) => l.who === p.id && l.says));
+
+  const talking = here.filter((p) => !crosses(p) && !(p.figure === "desk" && rig)), becsTalks = here.length > 0;
+  const places = talking.length + (becsTalks ? 1 : 0), first = rig ? DESK_SPOT + APART + 80 : MIDDLE - ((places - 1) * APART) / 2;
+  const together = Array.from({ length: places }, (_, i) => first + i * APART);
+  const free = shuffled(FLOOR_SPOTS.filter((x) => (!rig || x !== RIG_SPOT) && together.every((t) => Math.abs(t - x) >= APART)), rand);
+
+  const crew: CrewMember[] = [
+    ...here.filter((p) => p.figure === "desk" && rig).map((person) => ({ person, at: DESK_SPOT })),
+    ...talking.map((person, i) => ({ person, at: together[i]!, ...(away(person) && { onCall: true }) })),
+    ...shift.filter((p) => !crosses(p)).map((person) => ({ person, at: person.figure === "desk" ? DESK_SPOT : free.pop()! })),
+  ];
+  return { crew, walkers: [...here, ...shift].filter(crosses), becsAt: becsTalks ? together.at(-1)! : free.pop()!, rig };
+}
+
+/** @return [string[]] the first names of everyone in a studio on a day, becs last */
+export function peopleIn(showId: string, day: string, strip: Strip | null): string[] {
+  const { crew, walkers } = pickVisit(showId, day, () => 0, strip);
+  return [...crew.map((c) => c.person), ...walkers].map((p) => p.name).concat("Becs");
 }

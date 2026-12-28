@@ -1,5 +1,7 @@
 "use client";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
+import { cameraTime } from "../lib/camera.ts";
 import { type Figure, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
@@ -193,28 +195,35 @@ export function Lamp() {
   );
 }
 
+/** What someone is saying, or doing, over their head. */
+function Bubble({ line }: { line: Line }) {
+  return <p className={styles.bubble} data-bubble={line.does ? "does" : "says"}>{line.does ?? line.says}</p>;
+}
+
 /** becs: the site's lamp, listening, with her label under her wherever she stands. */
-function Becs({ at }: { at: number }) {
+function Becs({ at, line }: { at: number; line: Line | null }) {
   return (
-    <div className={styles.becs} style={{ left: `calc(${pct(at)} - 6vh)` }}>
+    <div className={styles.becs} data-person="becs" style={{ left: `calc(${pct(at)} - 6vh)` }}>
+      {line && <Bubble line={line} />}
       <div className={styles.float}><Lamp /></div>
       <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
     </div>
   );
 }
 
-/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, and becs in front of it all. Nothing before the visit is picked. */
-export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: Visit | null; walkers: Walker[] }) {
+/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said. Nothing before the visit is picked. */
+export function CrewFloor({ showId, visit, walkers, line = null }: { showId: string; visit: Visit | null; walkers: Walker[]; line?: Line | null }) {
   const accent = STUDIOS[showId]!.accent;
   return (
     <>
       <div className={styles.crew}>
         {visit?.rig && <div className={styles.rig} data-figure="rig" style={{ left: pct(RIG_SPOT) }}><Rig /></div>}
-        {visit?.crew.map(({ person, at }, i) => {
+        {visit?.crew.map(({ person, at, onCall }, i) => {
           return (
-            <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure}
+            <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure} data-person={person.id} data-on-call={onCall || undefined}
               style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
-              <CrewFigure person={person} />
+              {line?.who === person.id && <Bubble line={line} />}
+              {onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />}
               <span className={styles.tag}>{tag(person)}</span>
             </div>
           );
@@ -226,37 +235,91 @@ export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: V
           </div>
         ))}
       </div>
-      <div className={styles.front}>{visit && <Becs at={visit.becsAt} />}</div>
+      <div className={styles.front}>{visit && <Becs at={visit.becsAt} line={line?.who === "becs" ? line : null} />}</div>
     </>
   );
 }
 
-/** Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. Nothing while motion is off. */
-export function StudioCrew({ showId }: { showId: string }) {
+/** How long the studio is quiet after a strip before it plays again, and the longest the camera takes to reach someone. */
+const QUIET_MS = 25_000, GLIDE_MS = 1800;
+
+/**
+ * Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. In
+ * the day's strip's own studio it also plays the strip while a reader is at the page's clear view of the studio
+ * (StudioStretch): the camera goes to the people talking and holds, or, where the window is too narrow for them all, to each
+ * as they speak. Nothing while motion is off.
+ */
+export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | null }) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const [walkers, setWalkers] = useState<Walker[]>([]);
+  const [line, setLine] = useState<Line | null>(null);
   const floor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!window.matchMedia(MOVING).matches) return;
-    const today = pickVisit(showId, easternToday(), Math.random);
+    const today = pickVisit(showId, easternToday(), Math.random, strip);
     setVisit(today);
-    if (!today.walkers.length) return;
-    const timers: number[] = [];
+    const timers = new Set<number>();
+    const later = (run: () => void, ms: number) => { const t = window.setTimeout(() => { timers.delete(t); run(); }, ms); timers.add(t); };
     let next = 0;
-    const send = () => {
-      timers.push(window.setTimeout(() => {
-        const layer = floor.current?.querySelector(`.${styles.crew}`);
-        if (!layer) throw new Error("The studio's crew layer is missing");
-        // Start just out of shot and cross the part of the floor the camera shows now.
-        const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
-        const ltr = Math.random() < 0.5, id = ++next;
-        setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person: today.walkers[id % today.walkers.length]! }]);
-        timers.push(window.setTimeout(() => setWalkers((all) => all.filter((w) => w.id !== id)), (WALK.seconds + 1) * 1000));
-        send();
-      }, 8000 + Math.random() * 30000));
+    const cross = (person: Crew) => {
+      const layer = floor.current?.querySelector(`.${styles.crew}`);
+      if (!layer) throw new Error("The studio's crew layer is missing");
+      // Start just out of shot and cross the part of the floor the camera shows now.
+      const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
+      const ltr = Math.random() < 0.5, id = ++next;
+      setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person }]);
+      later(() => setWalkers((all) => all.filter((w) => w.id !== id)), (WALK.seconds + 1) * 1000);
     };
-    send();
-    return () => timers.forEach(clearTimeout);
-  }, [showId]);
-  return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} /></div>;
+    if (today.walkers.length) {
+      const send = () => later(() => { cross(today.walkers[next % today.walkers.length]!); send(); }, 8000 + Math.random() * 30000);
+      send();
+    }
+    const clear = strip?.showId === showId ? document.querySelector("[data-stretch]") : null;
+    if (!strip || !clear) return () => timers.forEach(clearTimeout);
+
+    const pan = floor.current!.parentElement!;
+    const layers = () => pan.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && /pan\d/.test(a.animationName));
+    // framed: the camera has gone to the whole group and is holding there.
+    let turnTimer = 0, frame = 0, framed = false;
+    const then = (run: () => void, ms: number) => { turnTimer = window.setTimeout(run, ms); };
+    /** Where someone stands, in the floor's units, and how far across the window they are. */
+    const place = (who: string) => {
+      const r = floor.current!.querySelector(`[data-person="${who}"]`)?.getBoundingClientRect();
+      if (!r) return null;
+      const layer = floor.current!.querySelector(`.${styles.crew}`)!.getBoundingClientRect(), x = r.left + r.width / 2;
+      return { x, at: ((x - layer.left) / layer.width) * FLOOR };
+    };
+    const glide = (at: number, run: () => void) => {
+      const moving = layers(), from = Number(moving[0]!.currentTime), to = cameraTime(at, window.innerWidth, window.innerHeight, from);
+      const start = performance.now(), ms = Math.min(GLIDE_MS, 400 + Math.abs(to - from) / 10);
+      moving.forEach((a) => a.pause());
+      const step = () => {
+        const k = Math.min(1, (performance.now() - start) / ms), eased = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+        moving.forEach((a) => { a.currentTime = from + (to - from) * eased; });
+        if (k < 1) frame = requestAnimationFrame(step);
+        else run();
+      };
+      step();
+    };
+    const leave = () => { framed = false; clearTimeout(turnTimer); cancelAnimationFrame(frame); setLine(null); layers().forEach((a) => a.play()); };
+
+    const play = (turn: number) => {
+      const said = strip.lines[turn];
+      if (!said) { leave(); then(() => play(0), QUIET_MS); return; }
+      const crossing = today.walkers.find((p) => p.id === said.who);
+      if (crossing) { setLine(null); cross(crossing); then(() => play(turn + 1), sayMs(said)); return; }
+      const say = () => { setLine(said); then(() => play(turn + 1), sayMs(said)); };
+      const cast = strip.lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
+      const together = Math.max(...all) - Math.min(...all) < window.innerWidth - 2 * margin, here = place(said.who)!;
+      if (together ? framed : here.x > margin && here.x < window.innerWidth - margin) { say(); return; }
+      const spots = cast.map((c) => c.at);
+      setLine(null);
+      framed = together;
+      glide(together ? (Math.min(...spots) + Math.max(...spots)) / 2 : here.at, say);
+    };
+    const watch = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) then(() => play(0), 600); else leave(); }, { threshold: 0.55 });
+    watch.observe(clear);
+    return () => { watch.disconnect(); clearTimeout(turnTimer); cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+  }, [showId, strip]);
+  return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} line={line} /></div>;
 }

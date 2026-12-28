@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { ShowPageView, type Signature } from "../../../components/ShowPageView.tsx";
+import { mondayOf } from "../../../lib/calendar.ts";
 import { easternToday } from "../../../lib/dates.ts";
+import { stripsOfWeek } from "../../../lib/db/backstage.ts";
 import { bench } from "../../../lib/db/courts.ts";
 import { episodes, rollCalls, rundown } from "../../../lib/db/onair.ts";
 import { shows } from "../../../lib/db/record.ts";
@@ -21,6 +23,7 @@ export default async function ShowPage({ params }: { params: Promise<{ id: strin
   const lineup = await shows();
   const show = lineup.find((s) => s.id === id);
   if (!show) notFound();
-  const [segments, published, signature] = await Promise.all([rundown(show.id), episodes(show.name), signatureFor(show.id)]);
-  return <ShowPageView show={show} lineup={lineup} rundown={segments} episodes={published} signature={signature} fonts={SHOW_FONTS} />;
+  const today = easternToday();
+  const [segments, published, signature, strips] = await Promise.all([rundown(show.id), episodes(show.name), signatureFor(show.id), stripsOfWeek(mondayOf(today), today)]);
+  return <ShowPageView show={show} lineup={lineup} rundown={segments} episodes={published} signature={signature} fonts={SHOW_FONTS} strip={strips.find((s) => s.date === today) ?? null} today={today} />;
 }

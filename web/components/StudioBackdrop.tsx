@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Strip } from "../lib/backstage.ts";
 import { cameraAt, LAYERS, layerHref, shotCameras, STUDIOS } from "../lib/studios.ts";
 import styles from "./StudioBackdrop.module.css";
 import { StudioCrew } from "./StudioCrew.tsx";
@@ -20,19 +21,19 @@ function Layers({ showId }: { showId: string }) {
 
 /**
  * A show's studio behind its whole page, from its Studio board: five layers panning on a loop with a crew and becs on the
- * floor, or eight still shots down the page when motion is off. Given the whole lineup instead, it holds every show's
+ * floor, playing the day's Backstage strip when it is set there, or eight still shots down the page when motion is off. Given the whole lineup instead, it holds every show's
  * studio behind the /shows panels and shows one at a time, switching as the reader crosses into the next show; with motion
  * off it draws nothing, since each panel carries its own still studio.
  */
-export function StudioBackdrop(props: { showId: string } | { lineup: string[] }) {
+export function StudioBackdrop(props: { showId: string; strip?: Strip | null } | { lineup: string[] }) {
   if ("lineup" in props) return <LineupStage lineup={props.lineup} />;
-  const { showId } = props;
+  const { showId, strip = null } = props;
   studioOf(showId);
   return (
     <div className={styles.studio} aria-hidden="true">
       <div className={styles.pan}>
         <Layers showId={showId} />
-        <StudioCrew showId={showId} />
+        <StudioCrew showId={showId} strip={strip} />
       </div>
       <div className={styles.strip}>
         {shotCameras().map((camera) => (
