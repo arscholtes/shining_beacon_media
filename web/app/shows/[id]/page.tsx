@@ -25,5 +25,5 @@ export default async function ShowPage({ params }: { params: Promise<{ id: strin
   if (!show) notFound();
   const today = easternToday();
   const [segments, published, signature, strips] = await Promise.all([rundown(show.id), episodes(show.name), signatureFor(show.id), stripsOfWeek(mondayOf(today), today)]);
-  return <ShowPageView show={show} lineup={lineup} rundown={segments} episodes={published} signature={signature} fonts={SHOW_FONTS} strip={strips.find((s) => s.date === today) ?? null} today={today} />;
+  return <ShowPageView show={show} lineup={lineup} rundown={segments} episodes={published} signature={signature} fonts={SHOW_FONTS} week={strips} today={today} />;
 }

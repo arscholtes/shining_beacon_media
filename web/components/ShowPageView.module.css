@@ -26,9 +26,6 @@
 .founding blockquote { border-left-color: var(--show-accent); margin: 8px 0 0; }
 .founding p { font-size: 17px; font-style: italic; }
 
-.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; max-width: 760px; }
-.empty p { margin: 0; }
-
 .rundown { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
 .rundown li { display: grid; grid-template-columns: 40px minmax(0, 220px) minmax(0, 1fr) auto; gap: 6px 18px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); font-family: var(--font-sans), sans-serif; }
 .rundown strong { font-family: var(--font-serif), Georgia, serif; font-size: 20px; color: var(--text); }

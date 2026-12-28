@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { StudioStretch } from "../components/StudioStretch.tsx";
 import type { Strip } from "../lib/backstage.ts";
+import { peopleIn } from "../lib/crew.ts";
 import type { Episode } from "../lib/db/onair.ts";
 import { afterPlayer, nextStrip, NOTHING, skitsOf, stage, type Stage } from "../lib/stage.ts";
 
@@ -90,7 +91,7 @@ describe("the studio's screen", () => {
     const html = stretch();
     expect(html).toMatch(/<section [^>]*id="latest"[^>]*aria-labelledby="latest-h"/);
     expect(html).toMatch(/<h2 [^>]*id="latest-h"[^>]*>The newer episode<\/h2>/);
-    for (const part of ["What it covers", "Senate edition", "Dec 18, 2026", "Sources: 3 documents", "On set today: Dot"]) expect(words(html)).toContain(part);
+    for (const part of ["What it covers", "Senate edition", "Dec 18, 2026", "Sources: 3 documents", `On set today: ${peopleIn("yea-or-nay", DAY, null)[0]}`]) expect(words(html)).toContain(part);
     expect(html).toContain('href="https://www.youtube.com/watch?v=abc123XYZ_-"');
     expect(html).not.toContain("Latest episode");
   });

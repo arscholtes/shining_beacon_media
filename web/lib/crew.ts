@@ -59,7 +59,8 @@ function shuffled<T>(list: readonly T[], rand: () => number): T[] {
 }
 
 /** The middle of the floor, where people talking stand, and how far apart they do: closer in a great room, where they are smaller. */
-const MIDDLE = 2740, apart = (showId: string) => (STUDIOS[showId]!.people ? 240 : 340);
+export const MIDDLE = 2740;
+const apart = (showId: string) => (STUDIOS[showId]!.people ? 240 : 340);
 
 /**
  * @param day [string] the date in Eastern time, YYYY-MM-DD

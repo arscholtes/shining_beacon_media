@@ -1,8 +1,42 @@
-/* The clear view of the studio on a show's page. The studio itself is behind the whole page (StudioBackdrop). */
-.stretch { display: flex; align-items: flex-start; min-height: 50svh; }
-.line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 18px 0 0; padding: 0 14px; border-radius: 10px; background: rgba(7, 11, 22, 0.86);
-  font: 600 13.5px/1.5 var(--font-mono), ui-monospace, monospace; color: #e8ecf7; }
-.line > * { display: inline-flex; align-items: center; min-height: 44px; }
+/* The studio on a show's page, one window of it. The studio itself is behind the whole page (StudioBackdrop), so nothing in it can
+   cover the player: YouTube allows nothing in front of any part of its player, and none smaller than 200 by 200. */
+.stretch { display: flex; flex-direction: column; gap: 14px; min-height: 50svh; padding: 18px 0; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.bar { flex: 0 1 620px; min-width: 0; padding: 12px 18px; border-radius: 12px; background: rgba(7, 11, 22, 0.86); }
+.bar h2 { font-size: 24px; line-height: 1.2; }
+.bar p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--text); }
+.bar .meta, .bar .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; }
+.bar .meta { font-family: var(--font-sans), sans-serif; font-size: 14px; color: var(--muted); }
+.bar .line { font: 600 13.5px/1.5 var(--font-mono), ui-monospace, monospace; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.skits { display: none; }
+.skits button { min-height: 44px; padding: 0 20px; border: 1px solid var(--accent); border-radius: 999px; background: rgba(7, 11, 22, 0.9); color: var(--text); font: 600 15px/1 var(--font-sans), sans-serif; cursor: pointer; }
+.skits button:first-child { background: var(--accent); color: #fff; }
+
+/* The screen, and the ON AIR sign beside it. The screen is as wide as fits above the crew, whose heads reach a third of the way up. */
+.set { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px; }
+.screen { position: relative; box-sizing: content-box; width: min(100% - 12px, 47svh * 16 / 9, 960px); aspect-ratio: 16 / 9; min-height: 200px; overflow: hidden; border: 6px solid #0a0f1f; border-radius: 10px;
+  background: #0a0f1f; outline: 2px solid var(--show-accent); }
+.screen > iframe { display: block; width: 100%; height: 100%; border: 0; }
+.press { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.press img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.press:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: -5px; }
+.play { position: absolute; top: 50%; left: 50%; width: 76px; height: 76px; translate: -50% -50%; border-radius: 50%; background: rgba(232, 236, 247, 0.94); }
+.play::after { content: ""; position: absolute; top: 50%; left: 50%; translate: -38% -50%; border-style: solid; border-width: 15px 0 15px 25px; border-color: transparent transparent transparent #101423; }
+.failed { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px 16px; background: rgba(7, 11, 22, 0.94); font-size: 15px; color: var(--text); }
+.failed a { display: inline-flex; align-items: center; min-height: 44px; }
+.sign { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.sign img { width: 84px; height: 84px; }
+.sign p { margin: 0; padding: 0 16px; color: var(--text); }
+.onair { padding: 9px 16px; border: 2px solid #5a2430; border-radius: 6px; background: #1d0f18; color: #8d6470; font: 700 17px/1 var(--font-serif), Georgia, serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.stretch[data-stage="episode"] .onair { border-color: #ffb3b3; background: #a3161d; color: #fff; box-shadow: 0 0 26px rgba(230, 40, 48, 0.6); }
+
 @media (max-height: 2400px) and (prefers-reduced-motion: no-preference) {
   .stretch { min-height: 100svh; }
+  .skits { display: flex; flex-wrap: wrap; gap: 10px; }
+  .bar, .screen { transition: opacity 0.4s ease, visibility 0.4s; }
+  /* A skit has the room to itself: the bar and the screen, whose video is paused, are put away until it is over. */
+  .stretch[data-stage="skit"] .bar, .stretch[data-stage="skit"] .set { opacity: 0; visibility: hidden; }
+  .stretch[data-stage="skit"] .screen { visibility: hidden; }
 }
