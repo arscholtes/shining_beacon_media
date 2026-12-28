@@ -158,6 +158,87 @@ def test_a_strip_can_be_withdrawn_and_then_waits_for_approval_again(con):
         backstage.withdraw(con, "2026-11-05")
 
 
+# Every show, every week
+
+
+WEEK_DAYS = [f"2026-11-{day:02}" for day in range(2, 9)]
+
+
+def whole_week(shows=backstage.SHOWS, **more):
+    """A week file with a strip for each day, in the studios given, and anything else a week file may say."""
+    return {**week(*[strip(date=day, show=show) for day, show in zip(WEEK_DAYS, shows)]), **more}
+
+
+WITHOUT_AMONG_NATIONS = ["so-ordered" if show == "among-nations" else show for show in backstage.SHOWS]
+
+
+def test_a_whole_week_has_a_strip_in_every_studio():
+    assert backstage.problems_in(whole_week()) == []
+    (problem,) = backstage.problems_in(whole_week(WITHOUT_AMONG_NATIONS))
+    assert "among-nations" in problem and "sits_out" in problem
+
+
+def test_a_show_may_sit_a_week_out_when_the_week_says_why():
+    assert backstage.problems_in(whole_week(WITHOUT_AMONG_NATIONS, sits_out={"among-nations": "It is covering a strike this week."})) == []
+    for sits_out, said in (({"among-nations": ""}, "why"), ({"among-nations": "A strike.", "the-late-show": "A strike."}, "the-late-show"),
+                           ({"among-nations": "A strike.", "so-ordered": "A death."}, "so-ordered")):
+        assert any(said in problem for problem in backstage.problems_in(whole_week(WITHOUT_AMONG_NATIONS, sits_out=sits_out))), said
+
+
+def test_a_few_days_are_not_held_to_every_show():
+    assert backstage.problems_in(week(strip(), strip(date="2026-11-03"))) == []
+
+
+# The story so far
+
+
+WORDS = "Dot has counted down to the same rehearsal for six days. Nobody has seen who keeps changing the clock."
+
+
+def test_the_story_so_far_passes_the_same_check_as_a_line():
+    assert backstage.problems_in({**week(strip()), "so_far": {"yea-or-nay": WORDS}}) == []
+    for words, said in (("The Republicans left early.", "party"), ("It feels like a war in here.", "off limits"), ("Jane Placeholder came by.", "Jane Placeholder"),
+                        ("", "empty"), ("word " * 100, "400")):
+        (problem,) = backstage.problems_in({**week(strip()), "so_far": {"yea-or-nay": words}})
+        assert said in problem and "yea-or-nay" in problem
+    assert "the-late-show" in backstage.problems_in({**week(strip()), "so_far": {"the-late-show": WORDS}})[0]
+
+
+def test_the_story_so_far_belongs_to_one_week():
+    assert "one week" in backstage.problems_in({**week(strip(), strip(date="2026-11-09")), "so_far": {"yea-or-nay": WORDS}})[0]
+
+
+def test_the_words_are_stored_and_approved_with_their_week(con):
+    backstage.store(con, {**week(strip(date="2026-11-04")), "so_far": {"yea-or-nay": WORDS}})
+    assert backstage.so_far(con, "2026-11-02") == [("yea-or-nay", WORDS, None)]
+    backstage.approve(con, "2026-11-02", "An Editor")
+    assert backstage.so_far(con, "2026-11-02") == [("yea-or-nay", WORDS, "An Editor")]
+
+
+def test_approved_words_are_withdrawn_before_they_are_replaced(con):
+    file = {**week(strip()), "so_far": {"yea-or-nay": WORDS}}
+    backstage.store(con, file)
+    backstage.store(con, {**file, "so_far": {"yea-or-nay": "A shorter story."}})
+    assert backstage.so_far(con, "2026-11-02")[0][1] == "A shorter story."
+    backstage.approve(con, "2026-11-02", "An Editor")
+    with pytest.raises(ValueError, match="approved by An Editor"):
+        backstage.store(con, {**week(strip(date="2026-11-03")), "so_far": {"yea-or-nay": WORDS}})
+    con.rollback()
+    assert shown(con, "2026-11-03") is None
+    backstage.withdraw_so_far(con, "2026-11-02", "yea-or-nay")
+    assert backstage.so_far(con, "2026-11-02")[0][2] is None
+    with pytest.raises(LookupError, match="so-ordered"):
+        backstage.withdraw_so_far(con, "2026-11-02", "so-ordered")
+
+
+def test_words_alone_can_be_approved(con):
+    backstage.store(con, {**week(strip()), "so_far": {"yea-or-nay": WORDS}})
+    backstage.approve(con, "2026-11-02", "An Editor")
+    backstage.withdraw_so_far(con, "2026-11-02", "yea-or-nay")
+    assert backstage.approve(con, "2026-11-02", "Another Editor") == []
+    assert backstage.so_far(con, "2026-11-02") == [("yea-or-nay", WORDS, "Another Editor")]
+
+
 # The command
 
 
@@ -184,6 +265,24 @@ def test_the_command_stores_lists_approves_and_withdraws(tmp_path, con, database
     assert run("list", **env).stdout == "2026-11-02  yea-or-nay  |  approved by An Editor\n"
     assert run("withdraw", "2026-11-02", **env).returncode == 0
     assert "draft" in run("list", **env).stdout
+
+
+def test_check_says_who_sits_out_and_when_the_file_is_not_a_whole_week(tmp_path):
+    path = tmp_path / "week.json"
+    path.write_text(json.dumps(whole_week(WITHOUT_AMONG_NATIONS, sits_out={"among-nations": "It is covering a strike this week."})))
+    assert run("check", str(path)).stdout == "7 strips pass the check\namong-nations sits this week out: It is covering a strike this week.\n"
+    path.write_text(json.dumps(week(strip(), strip(date="2026-11-03"))))
+    assert run("check", str(path)).stdout == "2 strips pass the check\nNot a whole week, so a show left out was not checked for\n"
+
+
+def test_the_command_carries_the_story_so_far(tmp_path, con, database_url):
+    path = tmp_path / "week.json"
+    path.write_text(json.dumps({**week(strip()), "so_far": {"yea-or-nay": WORDS}}))
+    env = {"SBM_DATABASE_URL": database_url, "SBM_EDITOR": "An Editor"}
+    assert run("store", str(path), **env).stdout == "stored 2026-11-02\nstored the story so far in yea-or-nay\n"
+    assert run("approve", "2026-11-02", **env).stdout == "approved 2026-11-02\napproved the story so far in yea-or-nay\n"
+    assert run("withdraw-so-far", "2026-11-02", "yea-or-nay", **env).returncode == 0
+    assert backstage.so_far(con, "2026-11-02")[0][2] is None
 
 
 def test_the_collectors_image_carries_the_cast_the_check_reads():
