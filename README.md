@@ -219,6 +219,7 @@ neither until a later release does; a code the flag table in `sbm_data/loaders/u
 
 ## Portraits
 ```bash
+python3 scripts/collect.py official   # titles of U.S. government notices, from six RSS feeds
 python3 scripts/collect.py portraits  # official photos from unitedstates/images, then Commons images found through Wikidata
 ```
 Portraits are linked from where their sources serve them, never downloaded: the run reads the photo project's
@@ -242,6 +243,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, loads the current Congress's bills, then records every event the store shows. The store ends up holding what its sources say that morning. Other runs look for events only in the tables they wrote |
 | 5 minutes | `collect.py floor` | four requests that mostly answer "unchanged": the House's day and week, the Senate's session days, and its Press Gallery's floor log |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
+| 15 minutes | `collect.py official` | six requests for U.S. government notices; a topic that watches for a word lists the ones that hold it |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week, Monday 7:00 a.m. | `collect.py ucdp` | UCDP publishes its candidate events monthly on no fixed day; six requests that mostly answer "unchanged" |

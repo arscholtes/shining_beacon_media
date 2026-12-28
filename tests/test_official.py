@@ -1,4 +1,5 @@
 """U.S. government notices: the titles of each office's own feed, and which of them a topic lists (sbm_data/loaders/official.py)."""
+import os
 import shutil
 
 import pytest
@@ -63,6 +64,7 @@ def test_a_title_its_office_changes_is_changed_here_and_one_that_leaves_the_feed
     first = text.index("<item>")
     path.write_text(text[:first] + text[text.index("<item>", first + 1):]
                     .replace("Level 2: Exercise Increased Caution", "Level 4: Do Not Travel").replace("Wed, 07 May 2025", "Mon, 28 Dec 2026"))
+    os.utime(path, (4_000_000_000, 4_000_000_000))  # the server tells a changed file by its whole-second date
     load(con, tmp_path, feeds)
     assert notice(con, "Cuba - Level%")[1:3] == ("Cuba - Level 4: Do Not Travel", "2026-12-28")
     assert notice(con, "United Arab Emirates%") is not None

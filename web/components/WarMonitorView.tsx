@@ -6,6 +6,7 @@ import type { VoteEntry } from "../lib/db/home.ts";
 import type { TopicPage } from "../lib/db/topic.ts";
 import { warPowersClock } from "../lib/topic.ts";
 import { AUTHORITIES, byAuthority, CLOCK, MILESTONES, PLACES, REMOVAL, REPORT, SOURCES, WAR_POWERS_TOPIC } from "../lib/war-monitor.ts";
+import { OfficialWord } from "./OfficialWord.tsx";
 import { ReportClock } from "./ReportClock.tsx";
 import { TopicFacts } from "./TopicFacts.tsx";
 import { WarGlobe } from "./WarGlobe.tsx";
@@ -119,8 +120,9 @@ export function WarMonitorView({ votes, now }: { votes: VoteEntry[] | null; now:
   );
 }
 
-/** One place where U.S. forces have entered hostilities: what is known and who says it, the law's clock, and what Congress has done. */
-function HappeningNow({ page: { topic, bills, votes, facts } }: { page: TopicPage }) {
+/** One place where U.S. forces have entered hostilities: what is known and who says it, the law's clock, what the government has
+ * published, and what Congress has done. */
+function HappeningNow({ page: { topic, bills, votes, facts, official } }: { page: TopicPage }) {
   const heading = `now-${topic.id}`;
   return (
     <section aria-labelledby={heading} className={styles.now}>
@@ -129,7 +131,10 @@ function HappeningNow({ page: { topic, bills, votes, facts } }: { page: TopicPag
       {topic.line && <p className={styles.dek}>{topic.line}</p>}
       <div className={styles.nowGrid}>
         <div className={styles.panel}><h3>What’s known, and who says it</h3><TopicFacts facts={facts} /></div>
-        <div className={styles.panel}><h3>The law’s clock</h3><ReportClock clock={warPowersClock(facts)!} /></div>
+        <div className={styles.side}>
+          <div className={styles.panel}><h3>The law’s clock</h3><ReportClock clock={warPowersClock(facts)!} /></div>
+          {official && <div className={styles.panel}><h3>From the U.S. government</h3><OfficialWord official={official} /></div>}
+        </div>
       </div>
       <div className={styles.panel}>
         <h3>What Congress has done about it</h3>

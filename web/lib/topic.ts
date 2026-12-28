@@ -19,8 +19,8 @@ export function keyDateLine(label: string, date: string, today: string): string 
 
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
-/** @return [string | null] a fact's day, and its Eastern time when that is known; null for what is not known */
-export function factWhen(fact: TopicFact): string | null {
+/** @return [string | null] a fact's or a notice's day, and its Eastern time when that is known; null for what is not known */
+export function factWhen(fact: Pick<TopicFact, "day" | "clock">): string | null {
   if (!fact.day) return null;
   const day = DAY.format(new Date(fact.day));
   return fact.clock ? `${day}, ${time(`${fact.day}T${fact.clock}:00`)}` : day;

@@ -62,7 +62,7 @@ def test_the_schedule_says_its_times_are_eastern():
 def test_every_scheduled_job_is_one_the_runner_knows_and_runs_the_command_the_readme_lists():
     from sbm_data import jobs
 
-    assert set(jobs.JOBS) == set(HERALD) | {"ucdp"}
+    assert set(jobs.JOBS) == set(HERALD) | {"official", "ucdp"}
     assert {name: job.command for name, job in jobs.JOBS.items()} == {
         "floor": ("scripts/collect.py", "floor"),
         "votes-sitting": ("scripts/collect.py", "votes", "--only-if-in-session"),
@@ -70,6 +70,7 @@ def test_every_scheduled_job_is_one_the_runner_knows_and_runs_the_command_the_re
         "history": ("scripts/collect.py", "history", "--minutes", "50"),
         "daily": ("scripts/daily.sh",),
         "portraits": ("scripts/collect.py", "portraits"),
+        "official": ("scripts/collect.py", "official"),
         "ucdp": ("scripts/collect.py", "ucdp"),
     }
 
