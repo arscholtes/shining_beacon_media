@@ -80,9 +80,11 @@ describe("the crew drawn on the floor", () => {
     expect(html).toContain(STUDIOS["among-nations"]!.accent);
   });
 
-  test("the desk computer runs a hero shooter with no game's name or marks", () => {
+  test("the desk computer shows a document being read, and no game", () => {
     expect(html).toContain('data-figure="rig"');
-    expect(html).not.toMatch(/overwatch|blizzard/i);
+    expect(html).toContain('data-screen="document"');
+    const styles = readFileSync(fileURLToPath(new URL("../components/StudioBackdrop.module.css", import.meta.url)), "utf8");
+    for (const move of ["aim", "push", "flash"]) expect(styles).not.toContain(`@keyframes ${move} `);
   });
 
   test("nothing is drawn before the visit is picked", () => {
