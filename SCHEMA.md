@@ -137,6 +137,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `article` | `media_id` (its `media_item`) | An article's own fields: the writer, the roll call it was written from, its body, the writer's draft as first stored, the record's fact sheet for that roll call as it stood when the text last passed the checker (kept whole, so a reader can always see what the article rested on), the editor who changed the text if one did, and the editor who published it. Its headline, summary and published date are its `media_item`; what it is about is `media_link`. Read by the web app. |
 | `passage` | `id` (`constitution-1-7-2`) | One quotation, word for word, from our saved copy of an official document (the Constitution, the House or Senate rules, the U.S. Code) that a lesson may rest on: its label, its words, the official link at its nearest anchor, the `fetch_log` row of the copy the words were found in, and the editor who added it. Read by the lessons and, through them, the web app. |
 | `lesson` | `media_id` (its `media_item`) | A lesson on the Explainers page: its place in the course, the lesson writer, its body, and the writer's draft as stored, whose source lines name the passages each fact rests on; and the editor who published it. Its title and published date are its `media_item`, an `explainer`. Read by the web app. |
+| `backstage_strip` | `strip_date` | One day of Backstage, the studio crew's story: the show whose studio it is in, the day's facts in a line, each line and who says or does it, the facts it takes from the record, each with the page of the site it is on or an official (.gov) one off it, its writer, and the editor who approved it. The people are the cast in `web/lib/crew.json`; only their ids are here. Read by the web app. |
 
 ### An article
 
@@ -179,6 +180,16 @@ Written through `sbm_data/lessons.py` (`scripts/lessons.py`). Each rule is a tes
 3. Storing a draft again replaces one not yet published. A published lesson is never rewritten or published again.
 4. Publishing needs a named editor and a date. Each document the lesson cites is saved again through `fetch.py` first,
    and the lesson is published only if every passage it cites is still in that newest copy.
+
+### A Backstage strip
+
+Written through `sbm_data/backstage.py` (`scripts/backstage.py`). Each rule is a test in `tests/test_backstage.py`.
+
+1. A week is stored whole or not at all, and only if every strip passes the check: the cast and the seven studios, five to
+   nine lines that fit a bubble, no real name that is not in the day's facts, no party, and nothing on the off-limits list.
+2. The check cannot tell whether a joke is mean or a time in dialogue is right, so nothing shows without a named editor. A
+   strip nobody approved is never shown, on its date or after.
+3. An approved strip shows from its own date, Eastern, and stays. It is not replaced; it is withdrawn first.
 
 ### An episode
 
