@@ -1,6 +1,8 @@
 "use client";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type CrewKind, type Look, MOVING, pickVisit, randomLook, RIG_SPOT, STUDIOS, type Visit, WALK } from "../lib/studios.ts";
+import { type Figure, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
+import { easternToday } from "../lib/dates.ts";
+import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
 
@@ -9,7 +11,7 @@ const pct = (x: number) => `${(x / FLOOR) * 100}%`;
 /** A floor-layer unit per vh: the layer is 900 units tall and fills the window's height. */
 const UNITS_PER_VH = 9;
 
-export type Walker = { id: number; from: number; ltr: boolean; look: Look };
+export type Walker = { id: number; from: number; ltr: boolean; person: Crew };
 
 type Arm = string;
 /** A standing person facing the viewer, feet at y=318, centred on cx; arms are point lists from each shoulder. */
@@ -50,7 +52,7 @@ function Camera({ c }: { c: Look }) {
   );
 }
 
-/** The director: drawn like the floor director, in the studio's colour, with a lit headset mic. */
+/** The floor director, giving a cue, with a lit headset mic. */
 function Director({ c }: { c: Look }) {
   return (
     <svg viewBox="0 0 240 320">
@@ -162,19 +164,24 @@ function Rig() {
   );
 }
 
-const DRAW: Record<CrewKind, (p: { c: Look }) => ReactNode> = { camera: Camera, director: Director, boom: Boom, ladder: Ladder, producer: Producer };
+/** The one who works at the desk computer, standing at its side with a hand on the desk. */
+function Desk({ c }: { c: Look }) {
+  return <svg viewBox="0 0 240 320"><Person cx={120} c={c} headset armL="102,190 84,212 66,226" armR="138,190 146,214 142,234" /></svg>;
+}
 
-/** becs: the site's lamp, listening, with her label, Host, under her wherever she stands. */
+const DRAW: Record<Exclude<Figure, "walker">, (p: { c: Look }) => ReactNode> = { camera: Camera, director: Director, boom: Boom, ladder: Ladder, producer: Producer, desk: Desk };
+
+/** becs: the site's lamp, listening, with her label under her wherever she stands. */
 function Becs({ at }: { at: number }) {
   return (
     <div className={styles.becs} style={{ left: `calc(${pct(at)} - 6vh)` }}>
       <div className={styles.float}>
-        <span className="ca ca-listen ca-sm" role="img" aria-label="The host">
+        <span className="ca ca-listen ca-sm" role="img" aria-label="Becs, the host">
           <span className="ca-bezel" /><span className="ca-orbit" /><span className="ca-ring ca-r1" /><span className="ca-ring ca-r2" />
           <span className="ca-ring ca-r3" /><span className="ca-emit" /><span className="ca-core" /><span className="ca-pause"><i /><i /></span>
         </span>
       </div>
-      <span className={styles.label}>HOST</span>
+      <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
     </div>
   );
 }
@@ -186,20 +193,20 @@ export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: V
     <>
       <div className={styles.crew}>
         {visit?.rig && <div className={styles.rig} data-figure="rig" style={{ left: pct(RIG_SPOT) }}><Rig /></div>}
-        {visit?.crew.map((m, i) => {
-          const Draw = DRAW[m.kind];
-          const director = m.kind === "director";
+        {visit?.crew.map(({ person, at }, i) => {
+          const Draw = DRAW[person.figure as Exclude<Figure, "walker">];
           return (
-            <div key={`${m.kind}-${m.at}`} className={`${styles.who} ${director ? styles.star : ""}`} data-figure={m.kind}
-              style={{ left: pct(m.at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
-              <Draw c={director ? { ...m.look, shirt: accent } : m.look} />
-              {director && <div className={styles.tag}>DIRECTOR</div>}
+            <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure}
+              style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
+              <Draw c={person.look} />
+              <span className={styles.tag}>{tag(person)}</span>
             </div>
           );
         })}
         {walkers.map((w) => (
-          <div key={w.id} className={`${styles.who} ${styles.walker}`} data-figure="walker" style={{ left: pct(w.from), "--dist": `${(w.ltr ? 1 : -1) * WALK.travel}vh` } as CSSProperties}>
-            <WalkerFigure c={w.look} ltr={w.ltr} />
+          <div key={w.id} className={`${styles.who} ${styles.walker}`} data-figure="walker" style={{ left: pct(w.from), "--acc": accent, "--dist": `${(w.ltr ? 1 : -1) * WALK.travel}vh` } as CSSProperties}>
+            <WalkerFigure c={w.person.look} ltr={w.ltr} />
+            <span className={styles.tag}>{tag(w.person)}</span>
           </div>
         ))}
       </div>
@@ -208,14 +215,16 @@ export function CrewFloor({ showId, visit, walkers }: { showId: string; visit: V
   );
 }
 
-/** Picks who is on the studio floor after the page loads, and now and then sends someone across with a cable. Nothing while motion is off. */
+/** Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. Nothing while motion is off. */
 export function StudioCrew({ showId }: { showId: string }) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const [walkers, setWalkers] = useState<Walker[]>([]);
   const floor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!window.matchMedia(MOVING).matches) return;
-    setVisit(pickVisit(showId, Math.random));
+    const today = pickVisit(showId, easternToday(), Math.random);
+    setVisit(today);
+    if (!today.walkers.length) return;
     const timers: number[] = [];
     let next = 0;
     const send = () => {
@@ -225,7 +234,7 @@ export function StudioCrew({ showId }: { showId: string }) {
         // Start just out of shot and cross the part of the floor the camera shows now.
         const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
         const ltr = Math.random() < 0.5, id = ++next;
-        setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, look: randomLook(Math.random) }]);
+        setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person: today.walkers[id % today.walkers.length]! }]);
         timers.push(window.setTimeout(() => setWalkers((all) => all.filter((w) => w.id !== id)), (WALK.seconds + 1) * 1000));
         send();
       }, 8000 + Math.random() * 30000));

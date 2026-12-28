@@ -115,12 +115,13 @@
   .walker .arm { animation-name: arm; animation-timing-function: ease-in-out; }
   .walker .body { animation: rise 0.475s ease-in-out infinite; }
 
-  /* The director, when on the floor: the studio's colour, a pool of light at their feet, a lit headset mic and a tag. */
+  /* The floor director: a pool of the studio's light at their feet, and a lit headset mic. */
   .star::before { content: ""; position: absolute; left: 50%; bottom: -1.2vh; width: 22vh; height: 4vh; translate: -50% 0; border-radius: 50%;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 55%, transparent), transparent); }
   .star svg { filter: drop-shadow(0 0 1.2vh color-mix(in srgb, var(--acc) 60%, transparent)); }
-  .tag { position: absolute; left: 50%; top: 31%; translate: -50% 0; white-space: nowrap; font: 600 1.15vh/1 var(--font-mono), ui-monospace, monospace;
-    letter-spacing: 0.16em; color: #e8ecf7; background: rgba(7, 11, 22, 0.85); border: 1px solid var(--acc); padding: 0.5vh 0.8vh; border-radius: 0.4vh; }
+  /* A person's name and job, under their feet. */
+  .tag { position: absolute; left: 50%; bottom: -3.6vh; translate: -50% 0; white-space: nowrap; font: 600 1.4vh/1 var(--font-mono), ui-monospace, monospace;
+    letter-spacing: 0.04em; color: #e8ecf7; background: rgba(7, 11, 22, 0.85); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); padding: 0.5vh 0.8vh; border-radius: 0.4vh; }
 
   .cross { animation: aim 6s ease-in-out infinite; transform-box: view-box; }
   .push { animation: push 24s linear infinite; transform-box: view-box; transform-origin: 88px 120px; }
@@ -132,6 +133,6 @@
   .float { position: relative; animation: float 5s ease-in-out infinite; }
   .float::before { content: ""; position: absolute; inset: -60%; border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 244, 214, 0.42) 0, rgba(232, 217, 168, 0.16) 38%, rgba(232, 217, 168, 0) 68%); }
-  .label { font: 600 1.25vh/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.18em; color: #e8ecf7; background: rgba(7, 11, 22, 0.82);
+  .label { font: 600 1.4vh/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.04em; color: #e8ecf7; background: rgba(7, 11, 22, 0.82);
     border: 1px solid rgba(157, 178, 255, 0.45); padding: 0.55vh 0.9vh; border-radius: 0.4vh; white-space: nowrap; }
 }
