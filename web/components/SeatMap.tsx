@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { seatFinder } from "../lib/floor.ts";
+import { PlayInView } from "./PlayInView.tsx";
 
 export type MapSeat = {
   personId: string; name: string; party: string | null; place: string | null;
@@ -45,6 +46,8 @@ export function SeatMap({ title, seats, size, legendTitle, legend, idle, view, d
   const shown = hover !== null ? seats[hover] : null;
   const readout: Readout = shown ? { kicker: `SEAT ${hover! + 1}${shown.place ? ` · ${shown.place}` : ""}`, big: shown.name, small: small(shown) } : idle;
   const member = open !== null ? seats[open] : null;
+  // The latest vote sweeps in across the room by where each seat is: the record has no order for the answers.
+  const fills = detail === "answer";
   const step = (by: number) => setOpen((i) => (i === null ? null : (i + by + seats.length) % seats.length));
 
   return (
@@ -65,10 +68,10 @@ export function SeatMap({ title, seats, size, legendTitle, legend, idle, view, d
       <div className="map-stage">
         <div className="map-head"><span>{title}</span><span className="mono small">{seats.length} SEATS · {view === "map" ? "CHOOSE A SEAT TO OPEN" : "CHOOSE A MEMBER TO OPEN"}</span></div>
         {view === "map" ? (
-          <div className="hemicycle" onMouseLeave={() => setHover(null)}>
+          <PlayInView><div className={fills ? "hemicycle fills" : "hemicycle"} onMouseLeave={() => setHover(null)}>
             {seats.map((s, i) => (
               <button key={s.personId} type="button" className={`seat k-${s.key}${found(s) ? "" : " dim"}`}
-                style={{ left: `${s.left}%`, top: `${s.top}%`, width: `${size}%` }}
+                style={{ left: `${s.left}%`, top: `${s.top}%`, width: `${size}%`, ...(fills && { "--x": s.left / 100 }) } as CSSProperties}
                 aria-label={`${s.name}${s.place ? `, ${s.place}` : ""}, ${small(s)}. Open member.`}
                 onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setOpen(i)}>
                 {s.initials && <span className="initials" aria-hidden="true">{s.initials}</span>}
@@ -77,7 +80,7 @@ export function SeatMap({ title, seats, size, legendTitle, legend, idle, view, d
             <div className="readout" aria-live="polite">
               <span className="mono eyebrow">{readout.kicker}</span><span className="big">{readout.big}</span><span className="small">{readout.small}</span>
             </div>
-          </div>
+          </div></PlayInView>
         ) : (
           <ul className="member-list">
             {seats.map((s, i) => found(s) && (

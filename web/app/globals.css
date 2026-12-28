@@ -305,6 +305,13 @@ td.flag { font-size: 12px; font-weight: 600; color: #5a6684; white-space: nowrap
 .k-dem { background: #3d6df2; } .k-rep { background: #e04848; } .k-other { background: #9a7bf0; }
 .k-yea { background: var(--yea); } .k-nay { background: var(--nay); } .k-nv { background: var(--not-voting); }
 .k-answer { background: #9aa6c3; } .k-none { background: #2e3756; }
+/* The latest vote: every seat starts as one with no answer and takes its colour in a sweep across the room. */
+@media (prefers-reduced-motion: no-preference) {
+  .fills .seat { animation: seat-fill 0.4s ease-out calc(var(--x) * 1.6s) backwards; }
+  [data-play="waiting"] .fills .seat { animation: none; background: #2e3756; }
+}
+@keyframes seat-fill { from { background: #2e3756; } }
+@media (prefers-reduced-motion: reduce) { .fill-note { display: none; } }
 /* A seat's state initials grow with the seat. Black reaches 4.5:1 on every bright seat colour (Democrat blue is the lowest, 4.69); light text on the two dark ones. */
 .seat { display: grid; place-items: center; container-type: inline-size; }
 .seat .initials { font: 600 48cqw/1 var(--font-mono), ui-monospace, monospace; letter-spacing: -0.02em; color: #000; pointer-events: none; }
