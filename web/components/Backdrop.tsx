@@ -12,7 +12,7 @@ export function Backdrop() {
     <>
       {/* Built only from lib/backdrops.ts's constants; the path picks an entry and is never written into the CSS. */}
       <style dangerouslySetInnerHTML={{ __html: `:root{--tab:${b.accent}}${underline}` }} />
-      <div className="backdrop" aria-hidden="true"><img src={b.photo} alt="" /><div className="tint" style={{ background: b.tint }} /><div className="fade" /></div>
+      <div className={b === HOME ? "backdrop" : "backdrop full"} aria-hidden="true"><img src={b.photo} alt="" /><div className="tint" style={{ background: b.tint }} /><div className="fade" /></div>
     </>
   );
 }

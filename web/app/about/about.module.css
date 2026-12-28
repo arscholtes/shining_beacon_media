@@ -7,7 +7,7 @@
 .empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 18px; max-width: 760px; }
 .empty p { margin: 0; }
 .sources { display: flex; flex-direction: column; gap: 12px; }
-.source { border: 1px solid var(--line); border-radius: 16px; background: rgba(13, 19, 34, 0.72); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.source { border: 1px solid var(--line); border-radius: 16px; background: var(--block); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
 .source strong { font-family: var(--font-serif), Georgia, serif; font-size: 22px; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--muted); }
 .gave { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
