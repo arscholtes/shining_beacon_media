@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "War Monitor" };
  * record through the war-powers topic. */
 export default async function WarMonitorPage() {
   const [votes, now] = await Promise.all([warPowersVotes(), happeningNow()]);
-  return <WarMonitorView votes={votes} now={now} />;
+  return <WarMonitorView votes={votes} now={now} asOf={Date.now()} />;
 }

@@ -4,7 +4,7 @@ import { useNow } from "./useNow.ts";
 
 /** Counts down to the next time a chamber is due back. The time itself is in words; the ticking digits are for the eye only. */
 export function NextGavel({ gavel }: { gavel: Gavel }) {
-  const { now, still } = useNow(gavel.at);
+  const { now, still } = useNow(gavel.at, null);
 
   return (
     <p className="next-gavel">

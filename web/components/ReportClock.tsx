@@ -8,17 +8,18 @@ const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short",
 const LAW = "https://www.law.cornell.edu/uscode/text/50";
 
 /** The War Powers Resolution's clock for one use of force: the time left to report to Congress, and the day force must end by.
- * Both moments are in words; the ticking digits are for the eye only. */
-export function ReportClock({ clock }: { clock: WarPowersClock }) {
-  const { now, still } = useNow(clock.reportDue);
+ * Both moments are in words; the ticking digits are for the eye only. `asOf` is the server's time, so the page is right before any
+ * script runs. */
+export function ReportClock({ clock, asOf }: { clock: WarPowersClock; asOf: number }) {
+  const { now, still } = useNow(clock.reportDue, asOf);
   const { start, reportDue, reported } = clock;
   return (
     <div className={styles.law}>
-      {reported !== null ? <p><b>Reported to Congress</b> {momentText(reported)}.</p> : now !== null && now >= reportDue ? (
+      {reported !== null ? <p><b>Reported to Congress</b> {momentText(reported)}.</p> : now >= reportDue ? (
         <p><b>The 48 hours are up.</b> The president’s written report to Congress was due {momentText(reportDue)}. We have not confirmed that it was made.</p>
       ) : (
         <>
-          <span className={styles.digits} aria-hidden="true">{now === null ? "\u00a0" : clockText(reportDue - now, !still)}</span>
+          <span className={styles.digits} aria-hidden="true">{clockText(reportDue - now, !still)}</span>
           <p>left for the president to report to Congress in writing. Due <b>{momentText(reportDue)}</b>.</p>
         </>
       )}

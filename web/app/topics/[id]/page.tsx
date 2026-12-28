@@ -49,7 +49,7 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
       {clock && (
         <section aria-labelledby="clock-h" className="member-section">
           <div className="section-head"><h2 id="clock-h">The law’s clock</h2></div>
-          <ReportClock clock={clock} />
+          <ReportClock clock={clock} asOf={Date.now()} />
         </section>
       )}
 
