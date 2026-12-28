@@ -7,7 +7,7 @@ import { StudioStretch } from "../components/StudioStretch.tsx";
 import type { Strip } from "../lib/backstage.ts";
 import { peopleIn } from "../lib/crew.ts";
 import type { Episode } from "../lib/db/onair.ts";
-import { afterPlayer, nextStrip, NOTHING, skitsOf, stage, type Stage } from "../lib/stage.ts";
+import { afterPlayer, nextStrip, NOTHING, skitsOf, stage, type Stage, whileSeen } from "../lib/stage.ts";
 
 const DAY = "2026-12-30";
 const strip = (date: string, showId = "yea-or-nay"): Strip => ({ date, showId, clock: null, today: "A day.", facts: [], lines: [{ who: "dot", says: "Ten." }] });
@@ -57,6 +57,32 @@ describe("the stage", () => {
     stop();
     stage.set(NOTHING);
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a skit and whether its studio is in the window", () => {
+  const watched = () => { const arrive = vi.fn(), leave = vi.fn(); return { arrive, leave, seen: whileSeen(arrive, leave) }; };
+
+  test("waits for a studio the page is still scrolling to, rather than taking it for one the reader has left", () => {
+    const { arrive, leave, seen } = watched();
+    seen(false);
+    expect(leave).not.toHaveBeenCalled();
+    expect(arrive).not.toHaveBeenCalled();
+    seen(true);
+    expect(arrive).toHaveBeenCalledTimes(1);
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  test("starts at once where the studio is already in the window, and stops when the reader leaves it", () => {
+    const { arrive, leave, seen } = watched();
+    seen(true);
+    expect(arrive).toHaveBeenCalledTimes(1);
+    seen(false);
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  test("is what the crew follow", () => {
+    expect(read("components/StudioCrew.tsx")).toMatch(/whileSeen\(/);
   });
 });
 
