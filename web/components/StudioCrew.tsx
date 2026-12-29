@@ -2,7 +2,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
 import { cameraTime } from "../lib/camera.ts";
-import { type Figure, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
+import { type Figure, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
@@ -262,17 +262,20 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
     const timers = new Set<number>();
     const later = (run: () => void, ms: number) => { const t = window.setTimeout(() => { timers.delete(t); run(); }, ms); timers.add(t); };
     let next = 0;
-    const cross = (person: Crew) => {
+    const out = new Set<string>();
+    const cross = (person: Crew | null) => {
+      if (!person || out.has(person.id)) return;
       const layer = floor.current?.querySelector(`.${styles.crew}`);
       if (!layer) throw new Error("The studio's crew layer is missing");
       // Start just out of shot and cross the part of the floor the camera shows now.
       const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
       const ltr = Math.random() < 0.5, id = ++next;
+      out.add(person.id);
       setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person }]);
-      later(() => setWalkers((all) => all.filter((w) => w.id !== id)), (WALK.seconds / (STUDIOS[showId]!.people ?? 1) + 1) * 1000);
+      later(() => { out.delete(person.id); setWalkers((all) => all.filter((w) => w.id !== id)); }, (WALK.seconds / (STUDIOS[showId]!.people ?? 1) + 1) * 1000);
     };
     if (today.walkers.length) {
-      const send = () => later(() => { cross(today.walkers[next % today.walkers.length]!); send(); }, 8000 + Math.random() * 30000);
+      const send = () => later(() => { cross(nextAcross(today.walkers, out, next)); send(); }, 8000 + Math.random() * 30000);
       send();
     }
     const clear = strip?.showId === showId ? document.querySelector("[data-stretch]") : null;
