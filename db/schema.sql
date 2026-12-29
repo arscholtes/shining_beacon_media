@@ -766,13 +766,16 @@ ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS editorial.episode (
   media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),
   show_id TEXT NOT NULL REFERENCES editorial.show(id),
-  edition TEXT NOT NULL CHECK (edition IN ('house','senate')),   -- Yea or Nay's two editions
+  edition TEXT CHECK (edition IN ('house','senate')),   -- Yea or Nay's two editions; no other show has one
   bill_id TEXT NOT NULL REFERENCES public_record.bill(id),
   question TEXT NOT NULL,         -- the bill as one question the Clerk could read
   hook TEXT, stake TEXT,          -- the thumbnail's four-word hook and its one line on what is at stake
   ticker TEXT,                    -- the host overlay's NOW line
   published_by TEXT               -- the editor who published it
 );
+ALTER TABLE editorial.episode ALTER COLUMN edition DROP NOT NULL;
+ALTER TABLE editorial.episode DROP CONSTRAINT IF EXISTS episode_yea_or_nay_edition;
+ALTER TABLE editorial.episode ADD CONSTRAINT episode_yea_or_nay_edition CHECK (edition IS NOT NULL OR show_id <> 'yea-or-nay');
 -- An article's own fields; its headline, summary and published date are its media_item. A draft has no published date.
 CREATE TABLE IF NOT EXISTS editorial.article (
   media_id TEXT PRIMARY KEY REFERENCES editorial.media_item(id),
