@@ -131,6 +131,9 @@
   /* The speaker again, in the front layer: unseen but for what they say, so no camera or crane covers it. */
   .saying { visibility: hidden; animation: none; }
   .saying .bubble { visibility: visible; }
+  /* A line about someone crossing the floor: held in the middle of the shot while they do. */
+  .caption { position: absolute; z-index: 3; left: 0; right: 0; bottom: 47%; display: flex; justify-content: center; padding: 0 16px; }
+  .caption .bubble { position: static; translate: none; max-width: min(90vh, 100%); text-align: center; }
   .bubble[data-bubble="does"] { border-radius: 0.4vh; background: rgba(7, 11, 22, 0.88); color: #e8ecf7; font-style: italic; }
   .who[data-figure="ladder"] { --over: 103%; }
   .who[data-on-call] { --over: 102%; }
