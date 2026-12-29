@@ -8,3 +8,8 @@ export const FEEDS: Feed[] = [
   { name: "Senate floor", by: "Senate Recording Studio", what: "The Senate’s own floor webcast", url: "https://www.senate.gov" },
   { name: "C-SPAN", by: "C-SPAN", what: "C-SPAN, C-SPAN2 and C-SPAN3: the House, the Senate, hearings and events", url: "https://www.c-span.org" },
 ];
+
+/** The House Clerk's own YouTube channel, which live.house.gov links to. */
+export const HOUSE_CHANNEL = "https://www.youtube.com/USHouseClerk";
+/** Its floor sessions as YouTube lists them, newest first: the channel's id with UULV in place of UC. */
+export const HOUSE_SESSIONS = "UULVqU8qiVHYmLsF0JIMByCTvw";
