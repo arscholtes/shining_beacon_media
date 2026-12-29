@@ -7,7 +7,7 @@ import type { Official } from "../lib/db/topic.ts";
 const at = (time: string) => Date.parse(`2026-12-28T${time}:00-05:00`);
 const official: Official = {
   notices: [{ url: "https://example.org/n", title: "A made-up fact sheet", office: "Made-up Office", day: "2026-12-28", clock: "13:54" }],
-  offices: [{ name: "Made-up Office", answered: at("15:15") }, { name: "Second Office", answered: at("15:15") }],
+  offices: [{ name: "Made-up Office", answered: at("15:15"), page: "https://example.org/made-up" }, { name: "Second Office", answered: at("15:15"), page: "https://example.org/second" }],
 };
 const show = (over: Partial<Official> = {}) => renderToStaticMarkup(<OfficialWord official={{ ...official, ...over }} />);
 
@@ -24,11 +24,12 @@ describe("the government's notices", () => {
     expect(show()).toContain("Checked Mon, Dec 28 at 3:15 PM ET, every 15 minutes.");
   });
 
-  test("name an office that has stopped answering, or never has", () => {
+  test("name an office that has stopped answering, or never has, and link its own page", () => {
     expect(show()).not.toContain("No answer");
-    const html = show({ offices: [...official.offices, { name: "Slow Office", answered: at("13:02") }, { name: "Silent Office", answered: null }] });
-    expect(html).toContain("No answer from Slow Office since Mon, Dec 28 at 1:02 PM ET.");
-    expect(html).toContain("No answer from Silent Office yet.");
+    const html = show({ offices: [...official.offices, { name: "Slow Office", answered: at("13:02"), page: "https://example.org/slow" }, { name: "Silent Office", answered: null, page: "https://example.org/silent" }] });
+    expect(html).toContain('No answer from Slow Office since Mon, Dec 28 at 1:02 PM ET. <a href="https://example.org/slow" rel="noreferrer">Read Slow Office’s own page</a>');
+    expect(html).toContain('No answer from Silent Office yet. <a href="https://example.org/silent" rel="noreferrer">Read Silent Office’s own page</a>');
+    expect(html).not.toContain("https://example.org/made-up");
   });
 
   test("say so when no notice mentions the topic, or nothing has been checked", () => {
