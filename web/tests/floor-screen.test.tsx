@@ -32,6 +32,12 @@ describe("the House floor on Capitol live", () => {
     expect(read("components/FloorScreen.tsx")).toMatch(/failed && <p role="alert"/);
   });
 
+  test("is never under YouTube's 200 pixels inside its border, and its button is only as wide as its words", () => {
+    const css = read("components/FloorScreen.module.css");
+    expect(Number(css.match(/\.screen \{[^}]*min-height: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(202);
+    expect(css).toMatch(/\.waiting button \{[^}]*width: auto/);
+  });
+
   test("puts nothing in front of the player", () => {
     expect(read("components/FloorScreen.tsx")).toMatch(/if \(asked\) return <div ref=\{place\} className=\{styles\.screen\} \/>;/);
   });
