@@ -39,10 +39,8 @@
 @keyframes shin { 0%, 40% { transform: rotate(0deg); } 50% { transform: rotate(10deg); } 66% { transform: rotate(48deg); } 86% { transform: rotate(10deg); } 100% { transform: rotate(0deg); } }
 @keyframes arm { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
 @keyframes rise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
-/* The desk computer's game: the crosshair drifts, the payload bar fills, and now and then a muzzle flashes. */
-@keyframes aim { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(6px, -2px); } 60% { transform: translate(-4px, 3px); } }
-@keyframes push { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
-@keyframes flash { 0%, 92% { opacity: 0; } 93%, 96% { opacity: 0.9; } 97%, 100% { opacity: 0; } }
+/* The page on the desk computer scrolls as it is read. */
+@keyframes read { 0%, 12% { transform: translateY(0); } 45%, 60% { transform: translateY(-34px); } 92%, 100% { transform: translateY(-56px); } }
 
 /* The /shows lineup's stage: every show's studio, one shown at a time behind the panels. It exists only while the studios
    move; still, each panel carries its own studio. A switch plays --stu-holo from 0 to 1 (StudioPan): the next studio
@@ -136,9 +134,7 @@
   .call::after { content: ""; position: absolute; left: 50%; top: 100%; width: calc(1.4vh * var(--people, 1)); height: calc(14.6vh * var(--people, 1)); translate: -50% 0; background: #1b2138; }
   .who .call svg { width: 100%; height: auto; overflow: hidden; }
 
-  .cross { animation: aim 6s ease-in-out infinite; transform-box: view-box; }
-  .push { animation: push 24s linear infinite; transform-box: view-box; transform-origin: 88px 120px; }
-  .flash { animation: flash 3.2s steps(1) infinite; }
+  .read { animation: read 48s ease-in-out infinite alternate; transform-box: view-box; }
 
   /* becs: the site's own lamp, never a face, always labelled. */
   .becs { position: absolute; bottom: calc(5.8% + 24.2% * var(--people, 1)); display: flex; flex-direction: column; align-items: center; gap: 0.9vh; animation: appear 1.6s ease both; }

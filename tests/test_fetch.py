@@ -147,7 +147,7 @@ class _RecordsAgent(__import__("http.server").server.SimpleHTTPRequestHandler):
 def test_every_request_names_the_project_and_links_its_website(con, source, tmp_path):
     import functools, http.server, threading
 
-    from sbm_data.fetch import fetch
+    from sbm_data.fetch import CRAWLER_AGENT, fetch
 
     served = tmp_path / "served"
     served.mkdir()
@@ -156,10 +156,12 @@ def test_every_request_names_the_project_and_links_its_website(con, source, tmp_
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         fetch(con, source, f"http://127.0.0.1:{server.server_port}/list.xml", tmp_path / "archive")
+        fetch(con, source, f"http://127.0.0.1:{server.server_port}/list.xml", tmp_path / "archive", agent=CRAWLER_AGENT)
     finally:
         server.shutdown()
 
-    assert _RecordsAgent.agents == ["civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"]
+    assert _RecordsAgent.agents == ["civic-data-collector/0.1 (+https://shiningbeaconmedia.com)",
+                                    "Mozilla/5.0 (compatible; civic-data-collector/0.1; +https://shiningbeaconmedia.com)"]
 
 
 class _RecordsPath(__import__("http.server").server.SimpleHTTPRequestHandler):

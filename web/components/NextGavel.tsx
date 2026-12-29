@@ -1,27 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
 import { clockText, type Gavel } from "../lib/floor.ts";
+import { useNow } from "./useNow.ts";
 
 /** Counts down to the next time a chamber is due back. The time itself is in words; the ticking digits are for the eye only. */
 export function NextGavel({ gavel }: { gavel: Gavel }) {
-  const [now, setNow] = useState<number | null>(null);
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      clearTimeout(timer);
-      const at = Date.now(), every = query.matches ? 60_000 : 1000;
-      setStill(query.matches);
-      setNow(at);
-      // Wakes as the last shown figure is due to change, so the clock never drifts or skips.
-      if (at < gavel.at) timer = setTimeout(tick, ((gavel.at - at) % every) + 1);
-    };
-    tick();
-    query.addEventListener("change", tick);
-    return () => { clearTimeout(timer); query.removeEventListener("change", tick); };
-  }, [gavel.at]);
+  const { now, still } = useNow(gavel.at, null);
 
   return (
     <p className="next-gavel">

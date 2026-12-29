@@ -31,6 +31,10 @@ describe("a day's shifts", () => {
     }
   });
 
+  test("say what Kenji's desk screen shows: papers to read, and no game", () => {
+    expect(CREW.find((p) => p.id === "kenji")!.about).toBe("Works the one studio outside Washington. Reads every treaty to the last footnote. Insists the footnotes are where the good parts are.");
+  });
+
   test("give a studio about two people a day", () => {
     const each = DAYS.flatMap((day) => IDS.map((id) => shiftOn(id, day).length));
     expect(each.reduce((a, b) => a + b) / each.length).toBeGreaterThan(1.8);
