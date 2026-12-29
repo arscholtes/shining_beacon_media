@@ -261,6 +261,43 @@ def test_only_a_stored_draft_can_post_by_itself(con):
     assert shown(con, "2026-11-02") == ("An Editor",)
 
 
+def test_a_day_a_person_stopped_never_posts_by_itself(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.withdraw(con, "2026-11-03")
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+    assert shown(con, "2026-11-03") == (None,)
+    backstage.store(con, week(strip(date="2026-11-03", today="Another draft.")))
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+
+
+def test_a_strip_taken_off_after_it_posted_stays_off(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.post(con, "2026-11-03")
+    backstage.withdraw(con, "2026-11-03")
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+
+
+def test_a_person_can_still_approve_a_day_they_stopped(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.withdraw(con, "2026-11-03")
+    assert backstage.approve(con, "2026-11-02", "An Editor") == ["2026-11-03"]
+    assert shown(con, "2026-11-03") == ("An Editor",)
+
+
+def test_the_command_stops_a_day_before_it_posts(tmp_path, con, database_url):
+    path = tmp_path / "day.json"
+    path.write_text(json.dumps(week(strip(date="2026-11-03"))))
+    env = {"SBM_DATABASE_URL": database_url}
+    run("store", str(path), **env)
+    assert run("withdraw", "2026-11-03", **env).stdout == "2026-11-03 is off the site, and won't post by itself\n"
+    done = run("post", "2026-11-03", **env)
+    assert done.returncode == 1 and "was stopped" in done.stderr
+    assert run("list", **env).stdout == "2026-11-03  yea-or-nay  |  stopped\n"
+
+
 def test_the_command_posts_one_day(tmp_path, con, database_url):
     path = tmp_path / "day.json"
     path.write_text(json.dumps(week(strip(date="2026-11-03"))))
