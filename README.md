@@ -12,6 +12,12 @@ office we cover, the people who hold (and held) them, and the tables the site ne
 
 Design canvas: https://claude.ai/artifact/62XmwwQSMLQFDmrTDRPVau
 
+## What runs where
+
+[![What runs where: the collectors, the store and the website on Fly today, and the desk and the live studio, which are planned](https://raw.githubusercontent.com/arscholtes/shining_beacon_media/main/docs/system-map.svg)](docs/system-map.svg)
+
+The picture is [`docs/system-map.svg`](docs/system-map.svg). The other repos in the system show this same file, so a change here changes it everywhere.
+
 ## What the build loads (Postgres; tables are described in `SCHEMA.md`)
 
 | Area | Rows | Source |
