@@ -214,9 +214,15 @@ function Becs({ at, line }: { at: number; line: Line | null }) {
   );
 }
 
-/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said. Nothing before the visit is picked. */
+/** Someone at their spot on the floor: at their work, or on the screen they call in on. */
+function AtWork({ person, onCall }: { person: Crew; onCall?: boolean }) {
+  return onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />;
+}
+
+/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said, in
+ * front too: whoever says it is drawn there again, unseen, to hold their words over their head. Nothing before the visit is picked. */
 export function CrewFloor({ showId, visit, walkers, line = null }: { showId: string; visit: Visit | null; walkers: Walker[]; line?: Line | null }) {
-  const accent = STUDIOS[showId]!.accent;
+  const accent = STUDIOS[showId]!.accent, speaker = visit?.crew.find(({ person }) => person.id === line?.who);
   return (
     <>
       <div className={styles.crew}>
@@ -225,8 +231,7 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
           return (
             <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure} data-person={person.id} data-on-call={onCall || undefined}
               style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
-              {line?.who === person.id && <Bubble line={line} />}
-              {onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />}
+              <AtWork person={person} onCall={onCall} />
               <span className={styles.tag} data-name>{tag(person)}</span>
             </div>
           );
@@ -238,7 +243,15 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
           </div>
         ))}
       </div>
-      <div className={styles.front}>{visit && <Becs at={visit.becsAt} line={line?.who === "becs" ? line : null} />}</div>
+      <div className={styles.front} data-layer="front">
+        {visit && <Becs at={visit.becsAt} line={line?.who === "becs" ? line : null} />}
+        {speaker && (
+          <div className={`${styles.who} ${styles.saying}`} data-figure={speaker.person.figure} data-person={speaker.person.id} data-on-call={speaker.onCall || undefined} style={{ left: pct(speaker.at) }}>
+            <Bubble line={line!} />
+            <AtWork {...speaker} />
+          </div>
+        )}
+      </div>
     </>
   );
 }

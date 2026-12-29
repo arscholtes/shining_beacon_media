@@ -73,6 +73,16 @@ describe("a line in the studio", () => {
     expect(at(1)).toContain('data-bubble="says"');
   });
 
+  test("is in front of every prop, so a camera or a crane never covers what someone says", () => {
+    for (let turn = 0; turn < talk.lines.length; turn++) {
+      const [behind, front] = at(turn).split('data-layer="front"');
+      if (!at(turn).includes("data-bubble")) continue;
+      expect(behind).not.toContain("data-bubble");
+      expect(front).toContain("data-bubble");
+    }
+    expect(at(1).split('data-layer="front"')).toHaveLength(2);
+  });
+
   test("stays up long enough to read", () => {
     expect(sayMs({ who: "dot", says: "Ten." })).toBe(3000);
     expect(sayMs({ who: "dot", says: "word ".repeat(20).trim() })).toBeGreaterThan(8000);
