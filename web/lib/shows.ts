@@ -93,6 +93,7 @@ export const SHOW_PAGES: Record<string, ShowPageCopy> = {
     kicker: "Art. I, II & VI · Foreign affairs",
     wordmark: [{ text: "Among", face: "marcellus" }, { text: "Nations", face: "marcellus" }],
     tagline: "What the United States promised, and to whom.",
+    playlist: "https://www.youtube.com/playlist?list=PLMp5a1yStxx4",
     about: "The Constitution splits foreign affairs on purpose. The President negotiates and commands. The Senate consents to treaties and ambassadors. Congress declares war, pays for it and regulates trade. Each week: what was signed, what was sent, where force was used, and which branch has the next move.",
     founding: { cite: "Article II, Section 2", text: "He shall have Power, by and with the Advice and Consent of the Senate, to make Treaties, provided two thirds of the Senators present concur; and he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors…" },
     signature: { id: "war-monitor", name: "War Monitor", line: "Where the United States used force, and the legal authority the government itself cites for each place. Built from its own yearly report to Congress, not from our estimates.",
