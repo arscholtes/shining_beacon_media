@@ -62,6 +62,14 @@ describe("a week playing", () => {
   });
 });
 
+test("the keyboard goes to Stop without moving the page, which would cut its scroll to the studio short", () => {
+  for (const file of ["components/StudioStretch.tsx", "components/BackstagePlay.tsx"]) {
+    expect(read(file), file).not.toContain("autoFocus");
+    expect(read(file), file).toMatch(/<button [^>]*ref=\{takeKeyboard\}/);
+  }
+  expect(read("components/useStage.ts")).toMatch(/takeKeyboard[^;]*focus\(\{ preventScroll: true \}\)/);
+});
+
 test("the Backstage page has the button above its strips", () => {
   expect(read("app/backstage/page.tsx")).toMatch(/<\/header>\s*<BackstagePlay strips=\{strips\} thisWeek=\{monday === mondayOf\(today\)\} \/>\s*\{strips\.map/);
 });
