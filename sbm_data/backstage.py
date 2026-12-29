@@ -5,6 +5,10 @@ A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "s
 an official one off it}],
 "lines": [{"who": a cast id or "becs", "says" or "does"}]}. The cast is web/lib/crew.json, the site's own roster.
 
+A file with a strip for every day of a week has one in every studio. A show may sit the week out, when it is covering a war or a
+death: "sits_out": {show: why}. A file with fewer days adds or replaces days and is not held to that. "so_far": {show: two or
+three sentences on what has happened in its studio before this week} is stored and approved with the week.
+
 `check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right:
 a named editor reads every strip, and nothing is shown without one."""
 import json
@@ -19,6 +23,7 @@ from .writers import COMMON_NAMES, capitalised_runs
 CREW = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "crew.json").read_text())
 CAST = {person["id"] for person in CREW} | {"becs"}
 SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled")
+MAX_SO_FAR = 400  # the story so far, in its card
 MIN_LINES, MAX_LINES, MAX_CHARS = 5, 9, 160  # a strip's bubbles, and the longest line that fits one
 
 # Where a fact may come from: a page of the site, "/floor", or a federal government address when the site doesn't carry it.
@@ -86,32 +91,80 @@ def _names(text, facts):
     return found
 
 
+def _wording(where, text, facts):
+    """Returns what is wrong with the words of a line or of the story so far; each problem opens with where they are."""
+    problems = []
+    if hit := OFF_LIMITS.search(text):
+        problems.append(f"{where} says “{hit.group()}”, which is off limits.")
+    if hit := PARTIES.search(text):
+        problems.append(f"{where} says “{hit.group()}”: the crew never names a party.")
+    return problems + [f"{where} names {name}, who is not in the cast or the day's facts." for name in _names(text, facts)]
+
+
 def check(strip):
     """Returns the problems that keep a strip from an editor's desk, as sentences; an empty list passes it."""
     problems = _shape(strip)
     if problems:
         return problems
-    for n, line in enumerate(strip["lines"], start=1):
-        text = line.get("says") or line["does"]
-        if hit := OFF_LIMITS.search(text):
-            problems.append(f"Line {n} says “{hit.group()}”, which is off limits.")
-        if hit := PARTIES.search(text):
-            problems.append(f"Line {n} says “{hit.group()}”: the crew never names a party.")
-        problems += [f"Line {n} names {name}, who is not in the cast or the day's facts." for name in _names(text, strip.get("facts") or [])]
+    return [problem for n, line in enumerate(strip["lines"], start=1) for problem in _wording(f"Line {n}", line.get("says") or line["does"], strip.get("facts") or [])]
+
+
+def _monday(day):
+    """Returns the Monday of a day's week, both as YYYY-MM-DD."""
+    day = date.fromisoformat(day)
+    return (day - timedelta(days=day.weekday())).isoformat()
+
+
+def is_whole_week(week):
+    """Returns whether a week file has a strip for every day of one week, which is when it must have one in every studio."""
+    days = {strip.get("date") for strip in week["strips"] if _is_date(strip.get("date"))}
+    return len(days) == 7 and len({_monday(day) for day in days}) == 1
+
+
+def _studios_left_out(week):
+    """Returns what is wrong with the shows a week has no strip for."""
+    used, out = {strip.get("show") for strip in week["strips"]}, week.get("sits_out") or {}
+    problems = [f"{show} sits the week out, and it is not one of the seven shows." for show in out if show not in SHOWS]
+    problems += [f"{show} sits the week out, and it has a strip." for show in out if show in used]
+    problems += [f"{show} sits the week out without saying why." for show, why in out.items() if not why]
+    if is_whole_week(week):
+        problems += [f"{show} has no strip this week. Give it one, or say why it sits the week out in `sits_out`." for show in SHOWS if show not in used and show not in out]
+    return problems
+
+
+def _so_far_problems(week):
+    """Returns what is wrong with the story so far in each studio."""
+    words, facts = week.get("so_far") or {}, [fact for strip in week["strips"] for fact in strip.get("facts") or [] if fact.get("says")]
+    if not words:
+        return []
+    if len({_monday(strip["date"]) for strip in week["strips"] if _is_date(strip.get("date"))}) != 1:
+        return ["The story so far belongs to one week, and these strips are not all in one week."]
+    problems = []
+    for show, text in words.items():
+        where = f"The story so far in {show}"
+        if show not in SHOWS:
+            problems.append(f"{where}: that is not one of the seven shows.")
+        elif not text:
+            problems.append(f"{where} is empty.")
+        elif len(text) > MAX_SO_FAR:
+            problems.append(f"{where} runs over {MAX_SO_FAR} characters, more than its card holds.")
+        else:
+            problems += _wording(where, text, facts)
     return problems
 
 
 def problems_in(week):
-    """Returns every problem in a week file, each starting with its strip's date."""
+    """Returns every problem in a week file: each strip's, starting with its date, then the week's own."""
     days = [strip.get("date") for strip in week["strips"]]
     twice = sorted({day for day in days if days.count(day) > 1}, key=str)
     return ([f"{day}: there are two strips for this day." for day in twice]
-            + [f"{strip.get('date')}: {problem}" for strip in week["strips"] for problem in check(strip)])
+            + [f"{strip.get('date')}: {problem}" for strip in week["strips"] for problem in check(strip)]
+            + _studios_left_out(week) + _so_far_problems(week))
 
 
 def store(con, week):
-    """Store a week's strips, unapproved, replacing any draft for the same days. Returns their dates. Raises Refused, with
-    nothing stored, when the check does not pass every one, and ValueError for a day whose strip is already approved."""
+    """Store a week's strips and its stories so far, unapproved, replacing any draft of the same. Returns the strips' dates. Raises
+    Refused, with nothing stored, when the check does not pass it all, and ValueError when a strip or a story is already approved."""
     if not week.get("writer"):
         raise ValueError("a week names its writer")
     problems = problems_in(week)
@@ -121,18 +174,26 @@ def store(con, week):
     approved = con.execute("SELECT strip_date, approved_by FROM backstage_strip WHERE strip_date = ANY(%s) AND approved_by IS NOT NULL", (days,)).fetchone()
     if approved:
         raise ValueError(f"the strip for {approved[0]} was approved by {approved[1]}; withdraw it first")
+    words = week.get("so_far") or {}
+    monday = _monday(days[0])
+    told = con.execute("SELECT show_id, approved_by FROM backstage_so_far WHERE week = %s AND show_id = ANY(%s) AND approved_by IS NOT NULL", (monday, list(words))).fetchone()
+    if told:
+        raise ValueError(f"the story so far in {told[0]} was approved by {told[1]}; withdraw it first")
     for strip in week["strips"]:
         con.execute("""INSERT INTO backstage_strip (strip_date, show_id, clock, today, lines, facts, writer) VALUES (%s, %s, %s, %s, %s, %s, %s)
                        ON CONFLICT (strip_date) DO UPDATE SET show_id = EXCLUDED.show_id, clock = EXCLUDED.clock, today = EXCLUDED.today,
                          lines = EXCLUDED.lines, facts = EXCLUDED.facts, writer = EXCLUDED.writer, stored_at = now()""",
                     (strip["date"], strip["show"], strip.get("time"), strip["today"], Jsonb(strip["lines"]), Jsonb(strip.get("facts") or []), week["writer"]))
+    for show, text in words.items():
+        con.execute("""INSERT INTO backstage_so_far (show_id, week, words, writer) VALUES (%s, %s, %s, %s)
+                       ON CONFLICT (show_id, week) DO UPDATE SET words = EXCLUDED.words, writer = EXCLUDED.writer, stored_at = now()""", (show, monday, text, week["writer"]))
     con.commit()
     return days
 
 
 def approve(con, monday, editor):
-    """Approve the stored strips of the week that starts on a Monday, under a named editor. Returns their dates. Each shows on
-    the site from its own date."""
+    """Approve the stored strips of the week that starts on a Monday, and its stories so far, under a named editor. Returns the
+    strips' dates. Each strip shows on the site from its own date, and the stories from the Monday."""
     if not editor:
         raise ValueError("approving a week needs a named editor")
     start = date.fromisoformat(monday)
@@ -141,8 +202,9 @@ def approve(con, monday, editor):
     rows = con.execute("""UPDATE backstage_strip SET approved_by = %s, approved_at = now()
                           WHERE strip_date BETWEEN %s AND %s AND approved_by IS NULL RETURNING strip_date""",
                        (editor, monday, (start + timedelta(days=6)).isoformat())).fetchall()
-    if not rows:
-        raise LookupError(f"no strip waits for approval in the week of {monday}")
+    told = con.execute("UPDATE backstage_so_far SET approved_by = %s, approved_at = now() WHERE week = %s AND approved_by IS NULL", (editor, monday)).rowcount
+    if not rows and not told:
+        raise LookupError(f"nothing waits for approval in the week of {monday}")
     con.commit()
     return sorted(day for (day,) in rows)
 
@@ -152,6 +214,18 @@ def withdraw(con, day):
     if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL WHERE strip_date = %s", (day,)).rowcount == 0:
         raise LookupError(f"no strip for {day}")
     con.commit()
+
+
+def withdraw_so_far(con, monday, show):
+    """Take a week's story so far in one studio off the site. It becomes a draft again, and the page goes back to the week before's."""
+    if con.execute("UPDATE backstage_so_far SET approved_by = NULL, approved_at = NULL WHERE week = %s AND show_id = %s", (monday, show)).rowcount == 0:
+        raise LookupError(f"no story so far in {show} for the week of {monday}")
+    con.commit()
+
+
+def so_far(con, monday):
+    """Returns a week's stories so far as (show, words, approved_by or None), by show."""
+    return con.execute("SELECT show_id, words, approved_by FROM backstage_so_far WHERE week = %s ORDER BY show_id", (monday,)).fetchall()
 
 
 def strips(con):

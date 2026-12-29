@@ -4,7 +4,7 @@ import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
 import { cameraTime } from "../lib/camera.ts";
 import { type Figure, MIDDLE, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
-import { nextStrip, NOTHING, stage } from "../lib/stage.ts";
+import { nextStrip, NOTHING, stage, whileSeen } from "../lib/stage.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, TRANSITION_MS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
@@ -334,10 +334,10 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       framed = together;
       glide(together ? (Math.min(...spots) + Math.max(...spots)) / 2 : here.at, say);
     };
-    then(() => play(0), 600 + (before && before.showId !== showId ? TRANSITION_MS : 0));
-    // Once the studio is wholly out of the window its reader has left, and the skit stops.
+    // The first line waits until the page has scrolled to the studio; once a reader leaves it wholly, the skit stops.
+    const showing = whileSeen(() => then(() => play(0), 600 + (before && before.showId !== showId ? TRANSITION_MS : 0)), () => stage.set(NOTHING));
     const clear = document.querySelector("[data-stretch]")!;
-    const watch = new IntersectionObserver(([entry]) => { if (!entry!.isIntersecting) stage.set(NOTHING); });
+    const watch = new IntersectionObserver(([entry]) => showing(entry!.isIntersecting));
     watch.observe(clear);
     return () => { watch.disconnect(); leave(); };
   }, [now, here, showId]);

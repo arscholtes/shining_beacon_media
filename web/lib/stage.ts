@@ -19,6 +19,21 @@ export function nextStrip(now: Skit): Stage {
   return now.at + 1 < now.strips.length ? { ...now, at: now.at + 1 } : NOTHING;
 }
 
+/**
+ * Follows whether a studio is in the window while a skit plays in it. A skit can be started from further down the page, so the
+ * studio may be out of the window at first, and that is not its reader leaving.
+ * @param arrive run once, when the studio is first in the window
+ * @param leave run when it has been in the window and is no longer
+ * @return what to call with whether any of the studio is showing
+ */
+export function whileSeen(arrive: () => void, leave: () => void): (showing: boolean) => void {
+  let seen = false;
+  return (showing) => {
+    if (showing && !seen) { seen = true; arrive(); }
+    else if (!showing && seen) leave();
+  };
+}
+
 let now: Stage = NOTHING;
 const listeners = new Set<() => void>();
 /** The page's one stage, which the screen and the crew both watch. */
