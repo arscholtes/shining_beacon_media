@@ -1,11 +1,11 @@
 import type { Episode } from "../lib/db/onair.ts";
 import styles from "./VideoCard.module.css";
 
-const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
-const EDITIONS = { house: "House edition", senate: "Senate edition" } as const;
+export const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+export const EDITIONS = { house: "House edition", senate: "Senate edition" } as const;
 
 /** YouTube's copies of a video's thumbnail: 480 wide for every screen, 1280 wide for sharp ones. */
-const thumbnail = (id: string) => ({
+export const thumbnail = (id: string) => ({
   src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
   srcSet: `https://i.ytimg.com/vi/${id}/hqdefault.jpg 480w, https://i.ytimg.com/vi/${id}/maxresdefault.jpg 1280w`,
 });
@@ -15,21 +15,19 @@ const thumbnail = (id: string) => ({
  * then its date, documents shown and where to watch. Without a YouTube video the panel is the show's colours, with no
  * Like or Comment. Liking and commenting happen on YouTube; the site keeps nothing about who pressed them.
  */
-export function VideoCard({ episode, lead = false }: { episode: Episode; lead?: boolean }) {
+export function VideoCard({ episode }: { episode: Episode }) {
   const video = episode.youtubeId ? `https://www.youtube.com/watch?v=${episode.youtubeId}` : null;
   const watch = video ? { href: video, label: "Watch on YouTube" } : episode.url ? { href: episode.url, label: "Watch" } : null;
-  const Title = lead ? "h3" : "h4";
   return (
-    <article className={`${styles.card} ${lead ? styles.lead : ""}`}>
+    <article className={styles.card}>
       <div className={styles.thumb}>
         {episode.youtubeId && (
-          <img className={styles.picture} {...thumbnail(episode.youtubeId)} sizes={lead ? "(max-width: 900px) 100vw, 860px" : "(max-width: 640px) 100vw, 420px"}
+          <img className={styles.picture} {...thumbnail(episode.youtubeId)} sizes="(max-width: 640px) 100vw, 420px"
             alt="" referrerPolicy="no-referrer" loading="lazy" />
         )}
         <span className={styles.shade} aria-hidden="true" />
         {episode.edition && <span className={styles.chip}>{EDITIONS[episode.edition]}</span>}
-        {lead && watch && <span className={styles.play} aria-hidden="true" />}
-        <Title className={styles.title}>{watch ? <a href={watch.href} rel="noreferrer">{episode.title}</a> : episode.title}</Title>
+        <h3 className={styles.title}>{watch ? <a href={watch.href} rel="noreferrer">{episode.title}</a> : episode.title}</h3>
         {video && (
           <span className={styles.actions}>
             <a href={video} className={styles.action} rel="noreferrer" aria-label="Like this episode on YouTube">
@@ -43,7 +41,6 @@ export function VideoCard({ episode, lead = false }: { episode: Episode; lead?: 
           </span>
         )}
       </div>
-      {lead && episode.dek && <p className={styles.dek}>{episode.dek}</p>}
       <span className={styles.meta}>
         {episode.published && <span>{DATE.format(new Date(episode.published))}</span>}
         {episode.sources > 0 && <span>{`Sources: ${episode.sources} ${episode.sources === 1 ? "document" : "documents"}`}</span>}

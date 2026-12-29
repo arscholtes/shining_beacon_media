@@ -816,6 +816,18 @@ CREATE TABLE IF NOT EXISTS editorial.backstage_strip (
   approved_by TEXT CHECK (approved_by <> ''),  -- the editor; a strip without one is never shown
   approved_at TIMESTAMPTZ
 );
+-- What has happened in a show's studio so far, in two or three sentences: written with each week's strips, and shown on the show's
+-- page from that week's Monday once a named editor approves it.
+CREATE TABLE IF NOT EXISTS editorial.backstage_so_far (
+  show_id TEXT NOT NULL REFERENCES editorial.show(id),
+  week TEXT NOT NULL,             -- the week it opens, by its Monday, Eastern
+  words TEXT NOT NULL CHECK (words <> ''),
+  writer TEXT NOT NULL CHECK (writer <> ''),
+  stored_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  approved_by TEXT CHECK (approved_by <> ''),  -- the editor; words without one are never shown
+  approved_at TIMESTAMPTZ,
+  PRIMARY KEY (show_id, week)
+);
 -- Every document an episode shows, in the order added within its segment.
 CREATE TABLE IF NOT EXISTS editorial.episode_source (
   media_id TEXT NOT NULL REFERENCES editorial.episode(media_id), position INTEGER NOT NULL,

@@ -5,7 +5,7 @@ import { cameraAt, LAYERS, layerHref, SPAN, STUDIOS } from "../lib/studios.ts";
 import styles from "./BackstageStrip.module.css";
 import { CrewFigure, Lamp, Portrait, Rig } from "./StudioCrew.tsx";
 
-const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+export const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 const BECS = { name: "Becs", job: "Host" };
 
 /** @return the cast member an id names; throws for one the roster does not hold */
@@ -41,10 +41,20 @@ function Panel({ lines, showId, camera }: { lines: Line[]; showId: string; camer
       </div>
       <div className={styles.words}>
         {lines.map((l, i) => l.does ? <p key={i} className={styles.action}>{l.does}</p>
-          : <p key={i} className={styles.bubble} data-side={people.indexOf(l.who) === 0 ? "left" : "right"}><b>{l.who === "becs" ? BECS.name : member(l.who).name}</b> {l.says}</p>)}
+          : <p key={i} className={styles.bubble} data-side={people.indexOf(l.who) === 0 ? "left" : "right"}><b>{speaker(l.who)}</b> {l.says}</p>)}
       </div>
     </li>
   );
+}
+
+/** A fact a strip takes from the record, linked to the page of the site it is on or the official one off it. */
+export function Fact({ fact }: { fact: Strip["facts"][number] }) {
+  return fact.from.startsWith("/") ? <a href={fact.from}>{fact.says}</a> : <a href={fact.from} rel="noreferrer">{`${fact.says} ↗`}</a>;
+}
+
+/** @return [string] the first name of whoever says a line */
+export function speaker(who: string): string {
+  return who === "becs" ? BECS.name : member(who).name;
 }
 
 /** One day's strip: a panel for each turn in the talk, in the studio it is set in, and what it takes from the record. */
@@ -60,11 +70,7 @@ export function StripView({ strip }: { strip: Strip }) {
       <ol className={styles.panels}>
         {drawn.map((lines, i) => <Panel key={i} lines={lines} showId={strip.showId} camera={drawn.length === 1 ? SPAN / 2 : Math.round((i * SPAN) / (drawn.length - 1))} />)}
       </ol>
-      {strip.facts.length > 0 && (
-        <p className="small source-line">From the record: {strip.facts.map((f, i) => (
-          <span key={i}>{i > 0 && " "}{f.from.startsWith("/") ? <a href={f.from}>{f.says}</a> : <a href={f.from} rel="noreferrer">{`${f.says} ↗`}</a>}</span>
-        ))}</p>
-      )}
+      {strip.facts.length > 0 && <p className="small source-line">From the record: {strip.facts.map((f, i) => <span key={i}>{i > 0 && " "}<Fact fact={f} /></span>)}</p>}
     </article>
   );
 }

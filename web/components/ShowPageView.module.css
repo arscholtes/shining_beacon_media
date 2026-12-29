@@ -4,8 +4,8 @@
 .page { display: flex; flex-direction: column; gap: 48px; }
 .page h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size: 32px; color: var(--text); margin: 0; }
 .page :global(.section-head) { border-top: 2px solid var(--show-accent); }
-.page > section { padding: 4px 24px 28px; border-radius: 20px; background: rgba(6, 10, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-@media (max-width: 600px) { .page > section { padding: 4px 14px 20px; } }
+.page > section:not([data-stretch]) { padding: 4px 24px 28px; border-radius: 20px; background: rgba(6, 10, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 600px) { .page > section:not([data-stretch]) { padding: 4px 14px 20px; } }
 
 .menu { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(6, 10, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-family: var(--font-sans), sans-serif; font-size: 14px; }
 .menu a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
@@ -25,9 +25,6 @@
 .founding { flex: 1 1 280px; margin: 0; max-width: 420px; padding: 20px; border-radius: 16px; background: color-mix(in srgb, var(--show-ground) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .founding blockquote { border-left-color: var(--show-accent); margin: 8px 0 0; }
 .founding p { font-size: 17px; font-style: italic; }
-
-.empty { border: 1px dashed var(--line-strong); border-radius: 16px; padding: 20px; max-width: 760px; }
-.empty p { margin: 0; }
 
 .rundown { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
 .rundown li { display: grid; grid-template-columns: 40px minmax(0, 220px) minmax(0, 1fr) auto; gap: 6px 18px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); font-family: var(--font-sans), sans-serif; }

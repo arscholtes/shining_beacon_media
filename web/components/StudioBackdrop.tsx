@@ -23,9 +23,11 @@ function Layers({ showId }: { showId: string }) {
  * A show's studio behind its whole page, from its Studio board: five layers panning on a loop with a crew and becs on the
  * floor, playing the day's Backstage strip when it is set there, or eight still shots down the page when motion is off. Given the whole lineup instead, it holds every show's
  * studio behind the /shows panels and shows one at a time, switching as the reader crosses into the next show; with motion
- * off it draws nothing, since each panel carries its own still studio.
+ * off it draws nothing, since each panel carries its own still studio. Given a week of strips and which one is playing, it
+ * holds that week's studios with their casts and goes to each strip's in turn.
  */
-export function StudioBackdrop(props: { showId: string; strip?: Strip | null } | { lineup: string[] }) {
+export function StudioBackdrop(props: { showId: string; strip?: Strip | null } | { lineup: string[] } | { week: Strip[]; at: number }) {
+  if ("week" in props) return <WeekStage {...props} />;
   if ("lineup" in props) return <LineupStage lineup={props.lineup} />;
   const { showId, strip = null } = props;
   const { people } = studioOf(showId);
@@ -44,6 +46,28 @@ export function StudioBackdrop(props: { showId: string; strip?: Strip | null } |
       </div>
       <div className={styles.veil} />
       <StudioPan />
+    </div>
+  );
+}
+
+/** A week's studios, stacked, each with the cast of its latest strip so far; StudioPan goes to the one now playing. */
+function WeekStage({ week, at }: { week: Strip[]; at: number }) {
+  const rooms = [...new Set(week.map((s) => s.showId))];
+  return (
+    <div className={`${styles.studio} ${styles.lineup}`} aria-hidden="true" data-lineup-stage data-shown>
+      <div className={styles.rooms}>
+        {rooms.map((showId, i) => {
+          const { accent, people } = studioOf(showId), cast = week.slice(0, at + 1).findLast((s) => s.showId === showId) ?? week.find((s) => s.showId === showId)!;
+          return (
+            <div key={showId} className={styles.room} data-lineup-studio={i} data-role={i === 0 ? "on" : undefined} style={{ "--acc": accent, ...(people && { "--people": people }) } as CSSProperties}>
+              <div className={styles.pan}><Layers showId={showId} /><StudioCrew showId={showId} strip={cast} /></div>
+              <div className={styles.scan} />
+            </div>
+          );
+        })}
+      </div>
+      <div className={styles.veil} />
+      <StudioPan to={rooms.indexOf(week[at]!.showId)} />
     </div>
   );
 }
