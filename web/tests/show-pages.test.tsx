@@ -123,6 +123,10 @@ describe("a show page's YouTube links", () => {
     expect(linksTo(html, CHANNEL)).toBe(0);
   });
 
+  test("open Among Nations' own playlist on its page", () => {
+    expect(SHOW_PAGES["among-nations"]!.playlist).toBe("https://www.youtube.com/playlist?list=PLMp5a1yStxx4");
+  });
+
   test("open the channel on a show with no playlist yet", () => {
     const html = page("the-whip-count", { episodes: MANY });
     expect(linksTo(html, CHANNEL)).toBe(3);
