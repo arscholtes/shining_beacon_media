@@ -209,7 +209,7 @@ function Becs({ at, line }: { at: number; line: Line | null }) {
     <div className={styles.becs} data-person="becs" style={{ left: `calc(${pct(at)} - 6vh * var(--people, 1))` }}>
       {line && <Bubble line={line} />}
       <div className={styles.float}><Lamp /></div>
-      <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
+      <span className={styles.label} data-name>{tag({ name: "Becs", job: "Host" })}</span>
     </div>
   );
 }
@@ -227,14 +227,14 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
               style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
               {line?.who === person.id && <Bubble line={line} />}
               {onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />}
-              <span className={styles.tag}>{tag(person)}</span>
+              <span className={styles.tag} data-name>{tag(person)}</span>
             </div>
           );
         })}
         {walkers.map((w) => (
           <div key={w.id} className={`${styles.who} ${styles.walker}`} data-figure="walker" style={{ left: pct(w.from), "--acc": accent, "--dist": `${(w.ltr ? 1 : -1) * WALK.travel}vh` } as CSSProperties}>
             <WalkerFigure c={w.person.look} ltr={w.ltr} />
-            <span className={styles.tag}>{tag(w.person)}</span>
+            <span className={styles.tag} data-name>{tag(w.person)}</span>
           </div>
         ))}
       </div>
