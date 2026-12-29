@@ -29,7 +29,7 @@ export function ClosingCard({ strip }: { strip: Strip }) {
   return (
     <div className={styles.card}>
       {strip.facts.length > 0 && <><p className={styles.kicker}>What is real in it</p><ul className={styles.facts}>{strip.facts.map((f, i) => <li key={i}>{f.says}</li>)}</ul></>}
-      <p className={styles.note}>The crew are made-up characters. An AI writer drafts each strip, and a person approves it.</p>
+      <p className={styles.note}>The crew are made-up characters. An AI writer drafts each strip. It posts unless a person stops it.</p>
       <p className={styles.note}>Read the whole story at shiningbeaconmedia.com/backstage</p>
     </div>
   );

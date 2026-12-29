@@ -40,7 +40,7 @@ export function StudioStory({ strips, soFar }: { strips: Strip[]; soFar: string 
           {soFar && <div className={styles.card}><h3>So far</h3><p>{soFar}</p></div>}
           <div className={styles.card}>
             {newest.facts.length > 0 && <><h3>What’s real in it</h3><Facts strip={newest} /></>}
-            <p className="small">The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts.</p>
+            <p className="small">The crew are made-up characters. An AI writer drafts each strip. It posts unless a person stops it.</p>
           </div>
         </div>
         <div className={styles.strips}>

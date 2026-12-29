@@ -1,4 +1,4 @@
-"""Backstage, the studio crew's daily story: the check a strip passes before a person reads it, and its store.
+"""Backstage, the studio crew's daily story: the check every strip passes, and its store.
 
 A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "show": the show whose studio it is in, "time":
 "9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on, or
@@ -9,8 +9,8 @@ A file with a strip for every day of a week has one in every studio. A show may 
 death: "sits_out": {show: why}. A file with fewer days adds or replaces days and is not held to that. "so_far": {show: two or
 three sentences on what has happened in its studio before this week} is stored and approved with the week.
 
-`check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right:
-a named editor reads every strip, and nothing is shown without one."""
+`check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right. A strip
+is shown once a named editor approves it, or once it posts by itself, which its row records in place of a name."""
 import json
 import re
 from datetime import date, timedelta
@@ -208,6 +208,17 @@ def approve(con, monday, editor):
         raise LookupError(f"nothing waits for approval in the week of {monday}")
     con.commit()
     return sorted(day for (day,) in rows)
+
+
+AUTOMATIC = "published automatically"
+
+
+def post(con, day):
+    """Put one day's stored draft on the site with nobody's approval, and record that. Raises LookupError when no draft waits for it."""
+    changed = con.execute("UPDATE backstage_strip SET approved_by = %s, approved_at = now() WHERE strip_date = %s AND approved_by IS NULL", (AUTOMATIC, day)).rowcount
+    if changed == 0:
+        raise LookupError(f"no draft waits for {day}")
+    con.commit()
 
 
 def withdraw(con, day):
