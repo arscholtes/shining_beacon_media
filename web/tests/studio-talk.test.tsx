@@ -74,7 +74,7 @@ describe("a line in the studio", () => {
   });
 
   test("is in front of every prop, so a camera or a crane never covers what someone says", () => {
-    for (let turn = 0; turn < strip.lines.length; turn++) {
+    for (let turn = 0; turn < talk.lines.length; turn++) {
       const [behind, front] = at(turn).split('data-layer="front"');
       if (!at(turn).includes("data-bubble")) continue;
       expect(behind).not.toContain("data-bubble");
