@@ -35,8 +35,8 @@ export type Notice = { url: string; title: string; office: string; day: string; 
 export type Official = {
   /** the newest first */
   notices: Notice[];
-  /** each office we ask, and the last moment it answered, in milliseconds; null when it never has */
-  offices: { name: string; answered: number | null }[];
+  /** each office we ask, the last moment it answered, in milliseconds, or null when it never has, and its own page for readers */
+  offices: { name: string; answered: number | null; page: string }[];
 };
 export type TopicPage = {
   topic: Topic; bills: TopicBill[]; votes: VoteEntry[]; facts: TopicFact[];
@@ -60,7 +60,7 @@ async function officialWord(topicId: string, q: Sql): Promise<Official> {
       where n.topic_id = ${topicId}
       order by n.day desc, n.clock desc nulls last, n.url limit ${NOTICES_LISTED}`,
     q<Official["offices"]>`
-      select s.name, (extract(epoch from l.requested_at) * 1000)::float8 as answered
+      select s.name, (extract(epoch from l.requested_at) * 1000)::float8 as answered, s.url as page
       from public_record.source s
       left join lateral (select f.requested_at from public_record.fetch_log f where f.source_id = s.id and f.status in (200, 304)
                          order by f.requested_at desc, f.id desc limit 1) l on true

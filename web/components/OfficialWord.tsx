@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Official } from "../lib/db/topic.ts";
 import { momentText } from "../lib/floor.ts";
 import { factWhen } from "../lib/topic.ts";
@@ -13,7 +14,9 @@ export function OfficialWord({ official: { notices, offices } }: { official: Off
     <>
       <p className={styles.fresh}>
         These are the government’s own words, not ours. {newest > 0 ? `Checked ${momentText(newest)}, every 15 minutes.` : "Not checked yet."}
-        {newest > 0 && quiet.map((o) => ` No answer from ${o.name} ${o.answered === null ? "yet" : `since ${momentText(o.answered)}`}.`).join("")}
+        {newest > 0 && quiet.map((o) => (
+          <Fragment key={o.name}>{` No answer from ${o.name} ${o.answered === null ? "yet" : `since ${momentText(o.answered)}`}. `}<a href={o.page} rel="noreferrer">{`Read ${o.name}’s own page`}</a></Fragment>
+        ))}
       </p>
       {notices.length > 0 ? (
         <ol className={styles.facts}>

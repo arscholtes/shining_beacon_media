@@ -13,7 +13,8 @@ from urllib.parse import urlsplit
 USER_AGENT = "civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"  # names the project, so a site can reach us
 CRAWLER_AGENT = "Mozilla/5.0 (compatible; civic-data-collector/0.1; +https://shiningbeaconmedia.com)"  # the form crawlers use, for a host that refuses any other
 SECRET = re.compile(r"(?i)\b(api_key|apikey|key|token)=[^&\s]+")
-REFUSED = (403, 429)  # Forbidden and Too Many Requests: the server is turning us away for now, not saying the file is gone
+# Forbidden, Too Many Requests, and 407, which some networks answer a server they turn away: a refusal for now, not word that the file is gone.
+REFUSED = (403, 407, 429)
 QUIET_LIMIT = timedelta(hours=3)  # how long a source may refuse or ignore every request before a run fails
 
 
@@ -121,6 +122,15 @@ def refusal(con, source_id, error, quiet_limit=QUIET_LIMIT):
         raise RuntimeError(f"{source_id} has refused or not answered every request for {_duration(quiet)}, past the "
                            f"{_duration(quiet_limit)} it may: {line}") from error
     return line
+
+
+def refused_for(con, source_id):
+    """Returns how long a source has been turning us away: from its first refusal since it last answered to its latest one."""
+    span = con.execute(
+        "SELECT max(requested_at) - min(requested_at) FROM fetch_log WHERE source_id = %s AND status = ANY(%s)"
+        " AND id > (SELECT coalesce(max(id), 0) FROM fetch_log WHERE source_id = %s AND status <> ALL(%s))",
+        (source_id, list(REFUSED), source_id, list(REFUSED))).fetchone()[0]
+    return span or timedelta(0)
 
 
 def _duration(span):
