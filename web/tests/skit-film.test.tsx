@@ -24,7 +24,7 @@ describe("a skit's film", () => {
 
   test("closes on every fact it used, that the crew are made up, and where to read the story", () => {
     const text = words(renderToStaticMarkup(<ClosingCard strip={strip} />));
-    for (const part of ["What is real in it", "The House returns at 10:30 a.m.", "The Senate meets at 1 p.m.", "The crew are made-up characters. An AI writer drafts each strip, and a person approves it.", "shiningbeaconmedia.com/backstage"]) expect(text).toContain(part);
+    for (const part of ["What is real in it", "The House returns at 10:30 a.m.", "The Senate meets at 1 p.m.", "The crew are made-up characters. An AI writer drafts each strip. It posts unless a person stops it.", "shiningbeaconmedia.com/backstage"]) expect(text).toContain(part);
   });
 
   test("closes without a heading over nothing when the skit used no fact", () => {

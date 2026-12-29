@@ -84,7 +84,11 @@ describe("the cast", () => {
 describe("the page", () => {
   const page = readFileSync(new URL("../app/backstage/page.tsx", import.meta.url), "utf8");
   test("says once what the crew are, who writes the strips, and what becs is", () => {
-    expect(page.match(/The crew are made-up characters\. An AI writer drafts each strip, and a person approves it before it posts\. Becs is our AI host\./g)).toHaveLength(1);
+    expect(page.match(/The crew are made-up characters\. An AI writer drafts each strip\. It posts unless a person stops it\. Becs is our AI host\./g)).toHaveLength(1);
+  });
+
+  test("says the tools are still being worked on, in the owner's words", () => {
+    expect(page).toContain("We are continuing to develop our tools and make any adjustments to ensure the accuracy as well as the entertainment value of each video and the whole system.");
   });
 
   test("is built, sits under Shows, and is linked from the Shows menu and page", () => {

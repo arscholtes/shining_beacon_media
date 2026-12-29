@@ -242,6 +242,71 @@ def test_words_alone_can_be_approved(con):
 # A skit's video
 
 
+# ── a day that posts by itself ─────────────────────────────────────────────
+
+def test_one_day_can_post_by_itself_and_says_no_person_approved_it(con):
+    backstage.store(con, week(strip(date="2026-11-02"), strip(date="2026-11-03")))
+    backstage.post(con, "2026-11-03")
+    assert shown(con, "2026-11-03") == ("published automatically",)
+    assert shown(con, "2026-11-02") == (None,)
+
+
+def test_only_a_stored_draft_can_post_by_itself(con):
+    with pytest.raises(LookupError, match="no draft waits for 2026-11-04"):
+        backstage.post(con, "2026-11-04")
+    backstage.store(con, week(strip(date="2026-11-02")))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    with pytest.raises(LookupError, match="no draft waits for 2026-11-02"):
+        backstage.post(con, "2026-11-02")
+    assert shown(con, "2026-11-02") == ("An Editor",)
+
+
+def test_a_day_a_person_stopped_never_posts_by_itself(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.withdraw(con, "2026-11-03")
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+    assert shown(con, "2026-11-03") == (None,)
+    backstage.store(con, week(strip(date="2026-11-03", today="Another draft.")))
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+
+
+def test_a_strip_taken_off_after_it_posted_stays_off(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.post(con, "2026-11-03")
+    backstage.withdraw(con, "2026-11-03")
+    with pytest.raises(ValueError, match="2026-11-03 was stopped"):
+        backstage.post(con, "2026-11-03")
+
+
+def test_a_person_can_still_approve_a_day_they_stopped(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.withdraw(con, "2026-11-03")
+    assert backstage.approve(con, "2026-11-02", "An Editor") == ["2026-11-03"]
+    assert shown(con, "2026-11-03") == ("An Editor",)
+
+
+def test_the_command_stops_a_day_before_it_posts(tmp_path, con, database_url):
+    path = tmp_path / "day.json"
+    path.write_text(json.dumps(week(strip(date="2026-11-03"))))
+    env = {"SBM_DATABASE_URL": database_url}
+    run("store", str(path), **env)
+    assert run("withdraw", "2026-11-03", **env).stdout == "2026-11-03 is off the site, and won't post by itself\n"
+    done = run("post", "2026-11-03", **env)
+    assert done.returncode == 1 and "was stopped" in done.stderr
+    assert run("list", **env).stdout == "2026-11-03  yea-or-nay  |  stopped\n"
+
+
+def test_the_command_posts_one_day(tmp_path, con, database_url):
+    path = tmp_path / "day.json"
+    path.write_text(json.dumps(week(strip(date="2026-11-03"))))
+    env = {"SBM_DATABASE_URL": database_url}
+    run("store", str(path), **env)
+    assert run("post", "2026-11-03", **env).stdout == "2026-11-03 posts by itself\n"
+    assert run("list", **env).stdout == "2026-11-03  yea-or-nay  |  published automatically\n"
+
+
 def video_of(con, day):
     return con.execute("SELECT youtube_id FROM backstage_strip WHERE strip_date = %s", (day,)).fetchone()[0]
 
@@ -297,7 +362,7 @@ def test_the_command_stores_lists_approves_and_withdraws(tmp_path, con, database
     assert run("approve", "2026-11-02", **env).stdout == "approved 2026-11-02\n"
     assert run("list", **env).stdout == "2026-11-02  yea-or-nay  |  approved by An Editor\n"
     assert run("withdraw", "2026-11-02", **env).returncode == 0
-    assert "draft" in run("list", **env).stdout
+    assert "stopped" in run("list", **env).stdout
 
 
 def test_check_says_who_sits_out_and_when_the_file_is_not_a_whole_week(tmp_path):

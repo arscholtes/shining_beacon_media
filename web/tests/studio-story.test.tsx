@@ -44,8 +44,8 @@ describe("the story in a studio", () => {
     expect(html.slice(0, html.indexOf("<details"))).toContain("Noted, 2026-12-28.");
   });
 
-  test("says the crew are made up, an AI drafts it and a person approves it", () => {
-    expect(words(html)).toContain("The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts.");
+  test("says the crew are made up, an AI drafts it and it posts unless a person stops it", () => {
+    expect(words(html)).toContain("The crew are made-up characters. An AI writer drafts each strip. It posts unless a person stops it.");
   });
 
   test("leaves out the story so far until someone has written it, and the whole section before a first strip", () => {

@@ -1,4 +1,4 @@
-"""Backstage, the studio crew's daily story: the check a strip passes before a person reads it, and its store.
+"""Backstage, the studio crew's daily story: the check every strip passes, and its store.
 
 A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "show": the show whose studio it is in, "time":
 "9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on, or
@@ -9,8 +9,8 @@ A file with a strip for every day of a week has one in every studio. A show may 
 death: "sits_out": {show: why}. A file with fewer days adds or replaces days and is not held to that. "so_far": {show: two or
 three sentences on what has happened in its studio before this week} is stored and approved with the week.
 
-`check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right:
-a named editor reads every strip, and nothing is shown without one."""
+`check` is plain code and no model. It cannot tell whether a joke is mean, or whether a time said in dialogue is right. A strip
+is shown once a named editor approves it, or once it posts by itself, which its row records in place of a name."""
 import json
 import re
 from datetime import date, timedelta
@@ -200,7 +200,7 @@ def approve(con, monday, editor):
     start = date.fromisoformat(monday)
     if start.weekday() != 0:
         raise ValueError(f"{monday} is not a Monday")
-    rows = con.execute("""UPDATE backstage_strip SET approved_by = %s, approved_at = now()
+    rows = con.execute("""UPDATE backstage_strip SET approved_by = %s, approved_at = now(), stopped_at = NULL
                           WHERE strip_date BETWEEN %s AND %s AND approved_by IS NULL RETURNING strip_date""",
                        (editor, monday, (start + timedelta(days=6)).isoformat())).fetchall()
     told = con.execute("UPDATE backstage_so_far SET approved_by = %s, approved_at = now() WHERE week = %s AND approved_by IS NULL", (editor, monday)).rowcount
@@ -210,10 +210,25 @@ def approve(con, monday, editor):
     return sorted(day for (day,) in rows)
 
 
+AUTOMATIC = "published automatically"
+STOPPED = "stopped"  # what the list says of a day a person stopped
+
+
+def post(con, day):
+    """Put one day's stored draft on the site with nobody's approval, and record that. Raises ValueError when a person stopped that day,
+    and LookupError when no draft waits for it."""
+    changed = con.execute("UPDATE backstage_strip SET approved_by = %s, approved_at = now() WHERE strip_date = %s AND approved_by IS NULL AND stopped_at IS NULL", (AUTOMATIC, day)).rowcount
+    if changed == 0:
+        if con.execute("SELECT 1 FROM backstage_strip WHERE strip_date = %s AND stopped_at IS NOT NULL", (day,)).fetchone():
+            raise ValueError(f"{day} was stopped by a person, so it does not post by itself")
+        raise LookupError(f"no draft waits for {day}")
+    con.commit()
+
+
 def withdraw(con, day):
-    """Take a strip off the site. It becomes a draft again, waiting for approval."""
-    if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL WHERE strip_date = %s", (day,)).rowcount == 0:
-        raise LookupError(f"no strip for {day}")
+    """Stop a day's strip: take it off the site if it is up, and keep it from posting by itself. Only a person's approval brings it back."""
+    if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL, stopped_at = now() WHERE strip_date = %s", (day,)).rowcount == 0:
+        raise LookupError(f"no strip is stored for {day}")
     con.commit()
 
 
@@ -239,5 +254,6 @@ def so_far(con, monday):
 
 
 def strips(con):
-    """Returns every strip as (date, show, writer, approved_by or None), in order."""
-    return con.execute("SELECT strip_date, show_id, writer, approved_by FROM backstage_strip ORDER BY strip_date").fetchall()
+    """Returns every strip as (date, show, writer, who approved it), in order. A strip a person stopped says STOPPED there; a draft, None."""
+    return con.execute("""SELECT strip_date, show_id, writer, coalesce(approved_by, CASE WHEN stopped_at IS NOT NULL THEN %s END)
+                          FROM backstage_strip ORDER BY strip_date""", (STOPPED,)).fetchall()

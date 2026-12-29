@@ -26,7 +26,8 @@ export default async function BackstagePage({ searchParams }: { searchParams: Pr
         <span className="eyebrow blue">{`On air · ${SEASON}`}</span>
         <h1>Backstage</h1>
         <p className="lead">The studio crew’s story, one strip a day.</p>
-        <p className="small">The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts. Becs is our AI host.</p>
+        <p className="small">The crew are made-up characters. An AI writer drafts each strip. It posts unless a person stops it. Becs is our AI host.</p>
+        <p className="small">We are continuing to develop our tools and make any adjustments to ensure the accuracy as well as the entertainment value of each video and the whole system.</p>
       </header>
       <BackstagePlay strips={strips} thisWeek={monday === mondayOf(today)} />
       {strips.map((s) => <StripView key={s.date} strip={s} />)}
