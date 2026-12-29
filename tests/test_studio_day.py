@@ -54,7 +54,7 @@ def test_a_video_about_something_nobody_jokes_about_never_reaches_the_writer(sto
 def test_a_video_on_a_bill_a_war_story_follows_never_reaches_the_writer_whatever_it_is_called(store):
     video(store, "A Joint Resolution")
     store.execute("INSERT INTO topic (id, name, opened_by) VALUES ('a-war', 'A war', 'An Editor')")
-    store.execute("INSERT INTO topic_bill (topic_id, bill_id) VALUES ('a-war', 'us-119-hr-1')")
+    store.execute("INSERT INTO topic_bill (topic_id, bill_id, added_by) VALUES ('a-war', 'us-119-hr-1', 'An Editor')")
     assert len(studio_day.facts(store, MONDAY)) == 1
     store.execute("INSERT INTO topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by) VALUES ('a-war', '2026-11-01', '01:00', 'It began.', 'A paper', 'https://example.org', 'hostilities', 'An Editor')")
     assert studio_day.facts(store, MONDAY) == []
