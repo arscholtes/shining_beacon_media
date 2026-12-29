@@ -6,7 +6,7 @@ import { STUDIOS } from "../lib/studios.ts";
 import styles from "./BackstagePlay.module.css";
 import { DAY } from "./BackstageStrip.tsx";
 import { StudioBackdrop } from "./StudioBackdrop.tsx";
-import { stopSkit, useStage } from "./useStage.ts";
+import { stopSkit, takeKeyboard, useStage } from "./useStage.ts";
 
 /**
  * Backstage's play button. Pressed, the week's strips are acted out one after another, each in its own studio, in a window of
@@ -37,7 +37,7 @@ export function WeekPlaying({ strips, at, onStop }: { strips: Strip[]; at: numbe
   return (
     <section ref={view} aria-label="This week’s strips, playing" className={styles.window} data-stretch>
       <p className={styles.where}><strong>{DAY.format(new Date(date))}</strong> <span>{[`Studio ${studio.num}`, studio.room, clock].filter(Boolean).join(" · ")}</span></p>
-      <button type="button" autoFocus onClick={onStop}>Stop</button>
+      <button type="button" ref={takeKeyboard} onClick={onStop}>Stop</button>
     </section>
   );
 }
