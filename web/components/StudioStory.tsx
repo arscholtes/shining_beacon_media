@@ -1,5 +1,5 @@
 "use client";
-import type { Strip } from "../lib/backstage.ts";
+import { SEASON, type Strip } from "../lib/backstage.ts";
 import { DAY, Fact, speaker } from "./BackstageStrip.tsx";
 import styles from "./StudioStory.module.css";
 import { playSkits } from "./useStage.ts";
@@ -34,7 +34,7 @@ export function StudioStory({ strips, soFar }: { strips: Strip[]; soFar: string 
   if (!newest) return null;
   return (
     <section id="story" aria-labelledby="story-h">
-      <div className="section-head"><div><span className="eyebrow">Backstage · Season 1: The New Congress</span><h2 id="story-h">The story in this studio</h2></div><a href="/backstage" className="more">All of Backstage</a></div>
+      <div className="section-head"><div><span className="eyebrow">{`Backstage · ${SEASON}`}</span><h2 id="story-h">The story in this studio</h2></div><a href="/backstage" className="more">All of Backstage</a></div>
       <div className={styles.story}>
         <div className={styles.side}>
           {soFar && <div className={styles.card}><h3>So far</h3><p>{soFar}</p></div>}

@@ -209,14 +209,20 @@ function Becs({ at, line }: { at: number; line: Line | null }) {
     <div className={styles.becs} data-person="becs" style={{ left: `calc(${pct(at)} - 6vh * var(--people))` }}>
       {line && <Bubble line={line} />}
       <div className={styles.float}><Lamp /></div>
-      <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
+      <span className={styles.label} data-name>{tag({ name: "Becs", job: "Host" })}</span>
     </div>
   );
 }
 
-/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said. Nothing before the visit is picked. */
+/** Someone at their spot on the floor: at their work, or on the screen they call in on. */
+function AtWork({ person, onCall }: { person: Crew; onCall?: boolean }) {
+  return onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />;
+}
+
+/** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said, in
+ * front too: whoever says it is drawn there again, unseen, to hold their words over their head. A line about someone only passing through is a caption. Nothing before the visit is picked. */
 export function CrewFloor({ showId, visit, walkers, line = null }: { showId: string; visit: Visit | null; walkers: Walker[]; line?: Line | null }) {
-  const accent = STUDIOS[showId]!.accent;
+  const accent = STUDIOS[showId]!.accent, speaker = visit?.crew.find(({ person }) => person.id === line?.who);
   return (
     <>
       <div className={styles.crew}>
@@ -225,20 +231,28 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
           return (
             <div key={person.id} className={`${styles.who} ${person.figure === "director" ? styles.star : ""}`} data-figure={person.figure} data-person={person.id} data-on-call={onCall || undefined}
               style={{ left: pct(at), "--d": `-${(i * 3.7) % 14}s`, "--acc": accent } as CSSProperties}>
-              {line?.who === person.id && <Bubble line={line} />}
-              {onCall ? <div className={styles.call}><Portrait look={person.look} /></div> : <CrewFigure person={person} />}
-              <span className={styles.tag}>{tag(person)}</span>
+              <AtWork person={person} onCall={onCall} />
+              <span className={styles.tag} data-name>{tag(person)}</span>
             </div>
           );
         })}
         {walkers.map((w) => (
           <div key={w.id} className={`${styles.who} ${styles.walker}`} data-figure="walker" style={{ left: pct(w.from), "--acc": accent, "--dist": `${(w.ltr ? 1 : -1) * WALK.travel}vh` } as CSSProperties}>
             <WalkerFigure c={w.person.look} ltr={w.ltr} />
-            <span className={styles.tag}>{tag(w.person)}</span>
+            <span className={styles.tag} data-name>{tag(w.person)}</span>
           </div>
         ))}
       </div>
-      <div className={styles.front}>{visit && <Becs at={visit.becsAt} line={line?.who === "becs" ? line : null} />}</div>
+      <div className={styles.front} data-layer="front">
+        {visit && <Becs at={visit.becsAt} line={line?.who === "becs" ? line : null} />}
+        {speaker && (
+          <div className={`${styles.who} ${styles.saying}`} data-figure={speaker.person.figure} data-person={speaker.person.id} data-on-call={speaker.onCall || undefined} style={{ left: pct(speaker.at) }}>
+            <Bubble line={line!} />
+            <AtWork {...speaker} />
+          </div>
+        )}
+      </div>
+      {line && !speaker && line.who !== "becs" && <div className={styles.caption} data-caption><Bubble line={line} /></div>}
     </>
   );
 }
@@ -324,7 +338,7 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
     const play = (turn: number) => {
       const said = lines[turn];
       if (!said) { stage.set(nextStrip(now)); return; }
-      if (crossing.current(said.who)) { setLine(null); then(() => play(turn + 1), sayMs(said)); return; }
+      if (crossing.current(said.who)) { setLine(said); then(() => play(turn + 1), sayMs(said)); return; }
       const say = () => { setLine(said); then(() => play(turn + 1), sayMs(said)); };
       const cast = lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
       const together = Math.max(...all) - Math.min(...all) < window.innerWidth - 2 * margin, here = place(said.who)!;

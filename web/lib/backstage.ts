@@ -32,3 +32,14 @@ export function panels(lines: Line[]): Line[][] {
 export function sayMs(line: Line): number {
   return Math.max(3000, 1200 + (line.says ?? line.does)!.split(/\s+/).length * 380);
 }
+
+/** The story's season, as every page of it says. */
+export const SEASON = "Season 1: The New Congress";
+
+/**
+ * @param ahead [string | undefined] SKITS_AHEAD: "1" only on a machine that films skits before their day, and never on the live site
+ * @return [string] the last day whose skit may be filmed, YYYY-MM-DD
+ */
+export function filmsUpTo(today: string, ahead: string | undefined): string {
+  return ahead === "1" ? "9999-12-31" : today;
+}

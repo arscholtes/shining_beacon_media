@@ -1,7 +1,7 @@
 // Which strips the Backstage page shows: approved, and not before their day.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { soFar, stripsIn, stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
+import { soFar, stripOn, stripsIn, stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
 import { inRolledBackTransaction } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -47,5 +47,16 @@ describe("the story in one studio", () => {
     expect(await soFar("yea-or-nay", "2026-11-12", tx)).toBe("The second week.");
     expect(await soFar("yea-or-nay", "2026-10-01", tx)).toBeNull();
     expect(await soFar("so-ordered", "2026-11-12", tx)).toBeNull();
+  }));
+});
+
+describe("the strip of one day, for its film", () => {
+  test("is there once it is approved and its day has come, and not before", () => inRolledBackTransaction(async (tx) => {
+    await seed(tx);
+    expect((await stripOn("2026-11-02", "2026-11-05", tx))?.date).toBe("2026-11-02");
+    expect(await stripOn("2026-11-06", "2026-11-05", tx)).toBeNull();
+    expect((await stripOn("2026-11-06", "9999-12-31", tx))?.date).toBe("2026-11-06");
+    expect(await stripOn("2026-11-03", "9999-12-31", tx)).toBeNull();
+    expect(await stripOn("2026-11-01", "2026-11-05", tx)).toBeNull();
   }));
 });

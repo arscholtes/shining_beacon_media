@@ -56,6 +56,7 @@ export const SITE_MAP: [pattern: string, title: string, status: Status][] = [
   // The broadcast graphics, which OBS loads; no page of the site links to them
   ["/broadcast/yea-or-nay/:scene", "Yea or Nay broadcast scene", "built"],
   ["/broadcast/lighthouse/:page", "Lighthouse broadcast scene", "built"],
+  ["/broadcast/skit/:date", "A Backstage skit, to film", "built"],
   // The admin, which answers only on its own address; no page of the site links to it
   ["/admin", "Admin", "built"],
   // Money and vote previews
