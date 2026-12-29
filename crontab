@@ -13,5 +13,7 @@ CRON_TZ=America/New_York
 10 1 * * * python3 scripts/run_job.py history
 0 5 * * * python3 scripts/run_job.py daily
 0 6 * * 0 python3 scripts/run_job.py portraits
+# The day's Backstage strip goes up unless a person stopped it. A morning with no strip stored is a failed run.
+0 6 * * * python3 scripts/run_job.py strip
 # UCDP publishes its candidate events monthly on no fixed day; a weekly look costs one short request per unchanged file.
 0 7 * * 1 python3 scripts/run_job.py ucdp

@@ -22,6 +22,7 @@ JOBS = {
     "portraits": Job(("scripts/collect.py", "portraits"), "portraits"),
     "official": Job(("scripts/collect.py", "official"), "official"),
     "ucdp": Job(("scripts/collect.py", "ucdp"), "ucdp"),
+    "strip": Job(("scripts/backstage.py", "morning"), "strip"),
 }
 
 

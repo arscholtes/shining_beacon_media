@@ -239,7 +239,7 @@ holds no one for (the Continental Congress, which our roster does not cover).
 These are the jobs to register, each safe to run again at any time. Run them from a checkout
 that follows `main`, so a schedule only ever runs merged code.
 
-The six data jobs (every row but the Monday reminder) are also in the `crontab` file, which the production image's
+The scheduled jobs (every row but the Monday reminder) are also in the `crontab` file, which the production image's
 scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a run that finds the last one still going
 leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
 A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
@@ -247,6 +247,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | Every | Command | Why |
 |---|---|---|
 | day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, loads the current Congress's bills, then records every event the store shows. The store ends up holding what its sources say that morning. Other runs look for events only in the tables they wrote |
+| day, 6:00 a.m. | `backstage.py morning` | puts up the Backstage strip stored the evening before, unless a person stopped it. Fails when none is stored for the day, so a missing strip is never silent |
 | 5 minutes | `collect.py floor` | four requests that mostly answer "unchanged": the House's day and week, the Senate's session days, and its Press Gallery's floor log |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
 | 15 minutes | `collect.py official` | six requests for U.S. government notices, fewer once an office has refused us for a day; a topic that watches for a word lists the ones that hold it |
