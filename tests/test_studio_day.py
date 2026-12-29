@@ -45,6 +45,21 @@ def test_a_video_that_went_up_that_day_is_a_fact_from_its_shows_page(store):
     assert studio_day.facts(store, MONDAY) == [{"says": "On Monday Yea or Nay put up a new video, “Clean Water Act”.", "from": "/shows/yea-or-nay"}]
 
 
+@pytest.mark.parametrize("title", ["The U.S. Strike on Cuba: What We Know So Far", "Texas Wildfire Tax Relief", "Missile Defense Act", "Relief for the Families of Fallen Troops"])
+def test_a_video_about_something_nobody_jokes_about_never_reaches_the_writer(store, title):
+    video(store, title)
+    assert studio_day.facts(store, MONDAY) == []
+
+
+def test_a_video_on_a_bill_a_war_story_follows_never_reaches_the_writer_whatever_it_is_called(store):
+    video(store, "A Joint Resolution")
+    store.execute("INSERT INTO topic (id, name, opened_by) VALUES ('a-war', 'A war', 'An Editor')")
+    store.execute("INSERT INTO topic_bill (topic_id, bill_id) VALUES ('a-war', 'us-119-hr-1')")
+    assert len(studio_day.facts(store, MONDAY)) == 1
+    store.execute("INSERT INTO topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by) VALUES ('a-war', '2026-11-01', '01:00', 'It began.', 'A paper', 'https://example.org', 'hostilities', 'An Editor')")
+    assert studio_day.facts(store, MONDAY) == []
+
+
 def test_when_each_chamber_is_back_is_a_fact(store):
     store.execute("""INSERT INTO floor_day (body_id, convened_at, adjourned_at, next_convene_at, next_is_pro_forma, source_id)
                      VALUES ('us-house', '2026-11-02T10:00:00', '2026-11-02T18:00:00', '2026-11-05T15:00:00', false, 'test'),
