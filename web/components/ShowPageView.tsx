@@ -10,6 +10,7 @@ import { skitsOf } from "../lib/stage.ts";
 import { AUTHORITIES, CLOCK, PLACES } from "../lib/war-monitor.ts";
 import styles from "./ShowPageView.module.css";
 import { ShowStatus } from "./ShowStatus.tsx";
+import { SkitCards } from "./SkitCards.tsx";
 import { StudioBackdrop } from "./StudioBackdrop.tsx";
 import { StudioStory } from "./StudioStory.tsx";
 import { StudioStretch } from "./StudioStretch.tsx";
@@ -98,6 +99,8 @@ export function ShowPageView({ show, lineup, rundown, episodes, signature, fonts
           : <p className="small">{latest ? "The latest episode is the only one so far." : "Episodes appear here once they are published."}</p>}
         {older.length > EPISODES_LISTED && <a href={youtube} className={styles.more} rel="noreferrer">More episodes on YouTube</a>}
       </section>
+
+      <SkitCards strips={story} most={EPISODES_LISTED} />
 
       <section id={copy.signature.id} aria-labelledby="signature-h" className={styles.signature}>
         <div className="section-head"><div><span className="eyebrow">Signature segment</span><h2 id="signature-h">{copy.signature.name}</h2></div></div>

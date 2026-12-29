@@ -12,7 +12,7 @@ type Sql = typeof sql;
  */
 export async function stripsOfWeek(monday: string, today: string, q: Sql = sql): Promise<Strip[]> {
   return q<Strip[]>`
-    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    select strip_date as date, show_id as "showId", clock, today, lines, facts, youtube_id as "youtubeId" from editorial.backstage_strip
     where strip_date between ${monday} and ${weekDays(monday)[6]!} and strip_date <= ${today} and approved_by is not null
     order by strip_date desc`;
 }
@@ -27,7 +27,7 @@ export async function stripSpan(today: string, q: Sql = sql): Promise<{ first: s
 /** @return [Promise<Strip[]>] every approved strip set in one show's studio up to today, newest first */
 export async function stripsIn(showId: string, today: string, q: Sql = sql): Promise<Strip[]> {
   return q<Strip[]>`
-    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    select strip_date as date, show_id as "showId", clock, today, lines, facts, youtube_id as "youtubeId" from editorial.backstage_strip
     where show_id = ${showId} and strip_date <= ${today} and approved_by is not null
     order by strip_date desc`;
 }
@@ -43,7 +43,15 @@ export async function soFar(showId: string, today: string, q: Sql = sql): Promis
 /** @return [Promise<Strip | null>] one day's approved strip, or null when there is none or its day is after `latest` */
 export async function stripOn(date: string, latest: string, q: Sql = sql): Promise<Strip | null> {
   const [strip] = await q<Strip[]>`
-    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    select strip_date as date, show_id as "showId", clock, today, lines, facts, youtube_id as "youtubeId" from editorial.backstage_strip
     where strip_date = ${date} and strip_date <= ${latest} and approved_by is not null`;
   return strip ?? null;
+}
+
+/** @return [Promise<Strip[]>] every approved strip with a video up to today, from every studio, newest first */
+export async function filmedStrips(today: string, q: Sql = sql): Promise<Strip[]> {
+  return q<Strip[]>`
+    select strip_date as date, show_id as "showId", clock, today, lines, facts, youtube_id as "youtubeId" from editorial.backstage_strip
+    where youtube_id is not null and strip_date <= ${today} and approved_by is not null
+    order by strip_date desc`;
 }

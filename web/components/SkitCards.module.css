@@ -1,0 +1,2 @@
+/* The skits' cards, laid out as a show page's episodes are. Off a show's page a card has no show's colours, so it takes the site's. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 16px; --show-accent: var(--accent); --show-ground: #0d1322; }

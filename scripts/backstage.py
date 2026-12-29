@@ -7,6 +7,7 @@ usage: backstage.py check WEEK.json          (prints each problem and exits 1 wh
        backstage.py list
        backstage.py approve 2026-11-02       (the week from that Monday; each strip shows from its own date)
        backstage.py withdraw 2026-11-05      (takes one day's strip off the site)
+       backstage.py video 2026-11-05 VIDEO_ID   (the skit's YouTube video, once it is up)
        backstage.py withdraw-so-far 2026-11-02 yea-or-nay   (takes that week's story so far in one studio off the site)
 """
 import argparse, json, os, sys
@@ -21,6 +22,9 @@ for name in ("check", "store"):
 sub.add_parser("list")
 for name in ("approve", "withdraw"):
     sub.add_parser(name).add_argument("day")
+filmed = sub.add_parser("video")
+filmed.add_argument("day")
+filmed.add_argument("youtube_id")
 words = sub.add_parser("withdraw-so-far")
 words.add_argument("day")
 words.add_argument("show")
@@ -60,6 +64,9 @@ elif args.command == "approve":
     waiting = [show for show, _, approved_by in backstage.so_far(con, args.day) if approved_by is None]
     days = backstage.approve(con, args.day, os.environ["SBM_EDITOR"])
     print("\n".join([f"approved {day}" for day in days] + [f"approved the story so far in {show}" for show in waiting]))
+elif args.command == "video":
+    backstage.add_video(con, args.day, args.youtube_id)
+    print(f"{args.day} plays at https://www.youtube.com/watch?v={args.youtube_id}")
 elif args.command == "withdraw-so-far":
     backstage.withdraw_so_far(con, args.day, args.show)
 else:
