@@ -17,3 +17,4 @@
    so one at the edge of the shot stays in it. */
 .film [data-bubble] { max-width: 36vh; padding: 1.6vh 2vh; font-size: 2.9vh; }
 .film [data-name] { font-size: 1.85vh; }
+.film [data-caption] [data-bubble] { max-width: 100vh; }

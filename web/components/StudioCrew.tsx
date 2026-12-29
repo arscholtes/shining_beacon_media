@@ -220,7 +220,7 @@ function AtWork({ person, onCall }: { person: Crew; onCall?: boolean }) {
 }
 
 /** One visit's floor: the crew behind the front rail, any walkers crossing, the desk computer, becs in front of it all, and the line being said, in
- * front too: whoever says it is drawn there again, unseen, to hold their words over their head. Nothing before the visit is picked. */
+ * front too: whoever says it is drawn there again, unseen, to hold their words over their head. A line about someone only passing through is a caption. Nothing before the visit is picked. */
 export function CrewFloor({ showId, visit, walkers, line = null }: { showId: string; visit: Visit | null; walkers: Walker[]; line?: Line | null }) {
   const accent = STUDIOS[showId]!.accent, speaker = visit?.crew.find(({ person }) => person.id === line?.who);
   return (
@@ -252,6 +252,7 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
           </div>
         )}
       </div>
+      {line && !speaker && line.who !== "becs" && <div className={styles.caption} data-caption><Bubble line={line} /></div>}
     </>
   );
 }
@@ -337,7 +338,7 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
     const play = (turn: number) => {
       const said = lines[turn];
       if (!said) { stage.set(nextStrip(now)); return; }
-      if (crossing.current(said.who)) { setLine(null); then(() => play(turn + 1), sayMs(said)); return; }
+      if (crossing.current(said.who)) { setLine(said); then(() => play(turn + 1), sayMs(said)); return; }
       const say = () => { setLine(said); then(() => play(turn + 1), sayMs(said)); };
       const cast = lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
       const together = Math.max(...all) - Math.min(...all) < window.innerWidth - 2 * margin, here = place(said.who)!;
