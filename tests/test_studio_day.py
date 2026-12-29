@@ -11,8 +11,9 @@ MONDAY, TUESDAY = "2026-11-02", "2026-11-03"
 def store(con):
     """A store with the two chambers in it, which every fact about the floor hangs from."""
     con.execute("INSERT INTO source (id, name) VALUES ('test', 'A test source') ON CONFLICT DO NOTHING")
+    con.execute("INSERT INTO jurisdiction (id, name, type) VALUES ('us', 'United States', 'country') ON CONFLICT DO NOTHING")
     for body, name in (("us-house", "U.S. House"), ("us-senate", "U.S. Senate")):
-        con.execute("INSERT INTO body (id, name, level) VALUES (%s, %s, 'federal') ON CONFLICT DO NOTHING", (body, name))
+        con.execute("INSERT INTO body (id, jurisdiction_id, branch, name) VALUES (%s, 'us', 'legislative', %s) ON CONFLICT DO NOTHING", (body, name))
     con.commit()
     return con
 
@@ -23,7 +24,7 @@ def vote(con, number, body="us-house", date=MONDAY):
 
 
 def video(con, title, date=MONDAY, show="yea-or-nay"):
-    con.execute("INSERT INTO bill (id, congress, type, number, title, source_id) VALUES ('us-119-hr-1', 119, 'hr', 1, 'A test bill', 'test') ON CONFLICT DO NOTHING")
+    con.execute("INSERT INTO bill (id, identifier, title) VALUES ('us-119-hr-1', 'H.R. 1', 'A test bill') ON CONFLICT DO NOTHING")
     con.execute("INSERT INTO media_item (id, kind, title, published) VALUES (%s, 'episode', %s, %s)", (title, title, date))
     con.execute("INSERT INTO episode (media_id, show_id, edition, bill_id, question) VALUES (%s, %s, %s, 'us-119-hr-1', 'Yea or nay?')", (title, show, "house" if show == "yea-or-nay" else None))
 
@@ -51,6 +52,12 @@ def test_when_each_chamber_is_back_is_a_fact(store):
     assert studio_day.facts(store, MONDAY) == [
         {"says": "The House is back Thursday at 3 p.m.", "from": "/floor"},
         {"says": "The Senate is back Tuesday at noon, for a pro forma session.", "from": "/floor"}]
+
+
+def test_a_day_before_the_last_sitting_is_not_told_what_was_scheduled_later(store):
+    store.execute("""INSERT INTO floor_day (body_id, convened_at, adjourned_at, next_convene_at, next_is_pro_forma, source_id)
+                     VALUES ('us-house', '2026-11-05T15:00:00', '2026-11-05T18:00:00', '2026-11-09T12:00:00', false, 'test')""")
+    assert studio_day.facts(store, MONDAY) == []
 
 
 def test_a_day_with_nothing_in_the_record_has_no_facts(store):
