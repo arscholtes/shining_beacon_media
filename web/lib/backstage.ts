@@ -11,6 +11,8 @@ export type Strip = {
   lines: Line[];
   /** what the strip takes from the record, each with a page of the site or an official one off it */
   facts: { says: string; from: string }[];
+  /** the skit's own video on YouTube, once it is up */
+  youtubeId?: string | null;
 };
 
 const PEOPLE = 2, LINES = 3, ROOM = 190;

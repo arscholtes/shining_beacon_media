@@ -4,8 +4,9 @@ import { BackstagePlay } from "../../components/BackstagePlay.tsx";
 import { BackstageCast, StripView } from "../../components/BackstageStrip.tsx";
 import { SEASON } from "../../lib/backstage.ts";
 import { mondayOf, shiftWeek } from "../../lib/calendar.ts";
-import { stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
+import { filmedStrips, stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
 import { easternToday } from "../../lib/dates.ts";
+import { SkitCards } from "../../components/SkitCards.tsx";
 import styles from "./backstage.module.css";
 
 export const metadata: Metadata = { title: "Backstage", description: "The studio crew's story, one strip a day." };
@@ -16,7 +17,7 @@ export default async function BackstagePage({ searchParams }: { searchParams: Pr
   if (asked && !/^\d{4}-\d{2}-\d{2}$/.test(asked)) notFound();
   const today = easternToday(), span = await stripSpan(today);
   const monday = mondayOf(asked ?? span?.newest ?? today);
-  const strips = await stripsOfWeek(monday, today);
+  const [strips, filmed] = await Promise.all([stripsOfWeek(monday, today), filmedStrips(today)]);
   const earlier = span && monday > mondayOf(span.first), later = span && monday < mondayOf(span.newest);
 
   return (
@@ -36,6 +37,7 @@ export default async function BackstagePage({ searchParams }: { searchParams: Pr
           {later && <a href={`/backstage?week=${shiftWeek(monday, 1)}`}>The week after ›</a>}
         </nav>
       )}
+      <SkitCards strips={filmed} />
       <section aria-labelledby="cast-h" className="member-section">
         <div className="section-head"><h2 id="cast-h">The crew</h2></div>
         <BackstageCast />

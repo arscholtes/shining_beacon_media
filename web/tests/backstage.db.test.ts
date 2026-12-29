@@ -1,7 +1,7 @@
 // Which strips the Backstage page shows: approved, and not before their day.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { soFar, stripOn, stripsIn, stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
+import { filmedStrips, soFar, stripOn, stripsIn, stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
 import { inRolledBackTransaction } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -20,7 +20,7 @@ describe("a week of strips", () => {
     await seed(tx);
     const week = await stripsOfWeek("2026-11-02", "2026-11-05", tx);
     expect(week.map((s) => s.date)).toEqual(["2026-11-04", "2026-11-02"]);
-    expect(week[0]).toEqual({ date: "2026-11-04", showId: "yea-or-nay", clock: "9:59 a.m.", today: "The House meets.", lines: LINES, facts: FACTS });
+    expect(week[0]).toEqual({ date: "2026-11-04", showId: "yea-or-nay", clock: "9:59 a.m.", today: "The House meets.", lines: LINES, facts: FACTS, youtubeId: null });
   }));
 
   test("the story runs from its first strip to its newest one shown so far", () => inRolledBackTransaction(async (tx) => {
@@ -60,3 +60,10 @@ describe("the strip of one day, for its film", () => {
     expect(await stripOn("2026-11-01", "2026-11-05", tx)).toBeNull();
   }));
 });
+
+test("the archive is every strip with a video up to today, from every studio, newest first", () => inRolledBackTransaction(async (tx) => {
+  await seed(tx);
+  await tx`update editorial.backstage_strip set youtube_id = 'aaaaaaaaaaa' where strip_date in ('2026-10-27', '2026-11-04', '2026-11-06')`;
+  await tx`update editorial.backstage_strip set show_id = 'so-ordered' where strip_date = '2026-10-27'`;
+  expect((await filmedStrips("2026-11-05", tx)).map((s) => [s.date, s.showId, s.youtubeId])).toEqual([["2026-11-04", "yea-or-nay", "aaaaaaaaaaa"], ["2026-10-27", "so-ordered", "aaaaaaaaaaa"]]);
+}));

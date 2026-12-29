@@ -816,6 +816,7 @@ CREATE TABLE IF NOT EXISTS editorial.backstage_strip (
   approved_by TEXT CHECK (approved_by <> ''),  -- the editor; a strip without one is never shown
   approved_at TIMESTAMPTZ
 );
+ALTER TABLE editorial.backstage_strip ADD COLUMN IF NOT EXISTS youtube_id TEXT;  -- the skit's own video, once it is up
 -- What has happened in a show's studio so far, in two or three sentences: written with each week's strips, and shown on the show's
 -- page from that week's Monday once a named editor approves it.
 CREATE TABLE IF NOT EXISTS editorial.backstage_so_far (

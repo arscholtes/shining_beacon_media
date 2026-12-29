@@ -23,6 +23,7 @@ from .writers import COMMON_NAMES, capitalised_runs
 CREW = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "crew.json").read_text())
 CAST = {person["id"] for person in CREW} | {"becs"}
 SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled")
+YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 MAX_SO_FAR = 400  # the story so far, in its card
 MIN_LINES, MAX_LINES, MAX_CHARS = 5, 9, 160  # a strip's bubbles, and the longest line that fits one
 
@@ -182,7 +183,7 @@ def store(con, week):
     for strip in week["strips"]:
         con.execute("""INSERT INTO backstage_strip (strip_date, show_id, clock, today, lines, facts, writer) VALUES (%s, %s, %s, %s, %s, %s, %s)
                        ON CONFLICT (strip_date) DO UPDATE SET show_id = EXCLUDED.show_id, clock = EXCLUDED.clock, today = EXCLUDED.today,
-                         lines = EXCLUDED.lines, facts = EXCLUDED.facts, writer = EXCLUDED.writer, stored_at = now()""",
+                         lines = EXCLUDED.lines, facts = EXCLUDED.facts, writer = EXCLUDED.writer, stored_at = now(), youtube_id = NULL""",
                     (strip["date"], strip["show"], strip.get("time"), strip["today"], Jsonb(strip["lines"]), Jsonb(strip.get("facts") or []), week["writer"]))
     for show, text in words.items():
         con.execute("""INSERT INTO backstage_so_far (show_id, week, words, writer) VALUES (%s, %s, %s, %s)
@@ -213,6 +214,15 @@ def withdraw(con, day):
     """Take a strip off the site. It becomes a draft again, waiting for approval."""
     if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL WHERE strip_date = %s", (day,)).rowcount == 0:
         raise LookupError(f"no strip for {day}")
+    con.commit()
+
+
+def add_video(con, day, youtube_id):
+    """Give an approved strip the YouTube video of its skit, in place of any it had. The site shows it from the strip's own day."""
+    if not YOUTUBE_ID.fullmatch(youtube_id):
+        raise ValueError(f"{youtube_id!r} is not a YouTube video id, which is 11 letters, digits, - or _")
+    if con.execute("UPDATE backstage_strip SET youtube_id = %s WHERE strip_date = %s AND approved_by IS NOT NULL", (youtube_id, day)).rowcount == 0:
+        raise LookupError(f"no approved strip for {day}")
     con.commit()
 
 

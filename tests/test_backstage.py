@@ -239,6 +239,39 @@ def test_words_alone_can_be_approved(con):
     assert backstage.so_far(con, "2026-11-02") == [("yea-or-nay", WORDS, "Another Editor")]
 
 
+# A skit's video
+
+
+def video_of(con, day):
+    return con.execute("SELECT youtube_id FROM backstage_strip WHERE strip_date = %s", (day,)).fetchone()[0]
+
+
+def test_an_approved_strip_can_be_given_its_video_and_a_draft_cannot(con):
+    backstage.store(con, week(strip()))
+    with pytest.raises(LookupError, match="2026-11-02"):
+        backstage.add_video(con, "2026-11-02", "Tow7gPOI_us")
+    backstage.approve(con, "2026-11-02", "An Editor")
+    backstage.add_video(con, "2026-11-02", "Tow7gPOI_us")
+    assert video_of(con, "2026-11-02") == "Tow7gPOI_us"
+
+
+@pytest.mark.parametrize("video", ["", "https://youtu.be/Tow7gPOI_us", "short", "Tow7gPOI_us\n", "Tow7gPOI<us"])
+def test_only_a_youtube_id_is_taken(con, video):
+    backstage.store(con, week(strip()))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    with pytest.raises(ValueError, match="YouTube"):
+        backstage.add_video(con, "2026-11-02", video)
+
+
+def test_a_strip_written_again_loses_the_video_of_the_old_one(con):
+    backstage.store(con, week(strip()))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    backstage.add_video(con, "2026-11-02", "Tow7gPOI_us")
+    backstage.withdraw(con, "2026-11-02")
+    backstage.store(con, week(strip(today="The House meets at noon.")))
+    assert video_of(con, "2026-11-02") is None
+
+
 # The command
 
 
@@ -289,3 +322,13 @@ def test_the_collectors_image_carries_the_cast_the_check_reads():
     assert "web/lib/crew.json" in (ROOT / "Dockerfile.production").read_text()
     ignored = (ROOT / ".dockerignore").read_text().splitlines()
     assert ignored.index("!web/lib/crew.json") > ignored.index("web")
+
+
+def test_the_command_gives_a_strip_its_video(tmp_path, con, database_url):
+    path = tmp_path / "week.json"
+    path.write_text(json.dumps(week(strip())))
+    env = {"SBM_DATABASE_URL": database_url, "SBM_EDITOR": "An Editor"}
+    run("store", str(path), **env)
+    run("approve", "2026-11-02", **env)
+    assert run("video", "2026-11-02", "Tow7gPOI_us", **env).stdout == "2026-11-02 plays at https://www.youtube.com/watch?v=Tow7gPOI_us\n"
+    assert video_of(con, "2026-11-02") == "Tow7gPOI_us"
