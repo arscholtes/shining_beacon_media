@@ -7,12 +7,15 @@ usage: backstage.py check WEEK.json          (prints each problem and exits 1 wh
        backstage.py list
        backstage.py approve 2026-11-02       (the week from that Monday; each strip shows from its own date)
        backstage.py post 2026-11-05          (one day's draft posts with nobody's approval, and is recorded that way)
+       backstage.py morning                  (the 6 a.m. job: posts today's draft, and fails when the evening stored none)
        backstage.py withdraw 2026-11-05      (stops one day's strip: off the site if it is up, and never posted by itself)
        backstage.py video 2026-11-05 VIDEO_ID   (the skit's YouTube video, once it is up)
        backstage.py withdraw-so-far 2026-11-02 yea-or-nay   (takes that week's story so far in one studio off the site)
 """
 import argparse, json, os, sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sbm_data import backstage, db
 
@@ -21,6 +24,7 @@ sub = ap.add_subparsers(dest="command", required=True)
 for name in ("check", "store"):
     sub.add_parser(name).add_argument("week", type=Path)
 sub.add_parser("list")
+sub.add_parser("morning")
 for name in ("approve", "post", "withdraw"):
     sub.add_parser(name).add_argument("day")
 filmed = sub.add_parser("video")
@@ -68,6 +72,8 @@ elif args.command == "approve":
 elif args.command == "post":
     backstage.post(con, args.day)
     print(f"{args.day} posts by itself")
+elif args.command == "morning":
+    print(backstage.morning(con, datetime.now(ZoneInfo("America/New_York")).date().isoformat()))
 elif args.command == "video":
     backstage.add_video(con, args.day, args.youtube_id)
     print(f"{args.day} plays at https://www.youtube.com/watch?v={args.youtube_id}")

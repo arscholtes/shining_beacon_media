@@ -3,7 +3,9 @@ import copy
 import json
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -305,6 +307,45 @@ def test_the_command_posts_one_day(tmp_path, con, database_url):
     run("store", str(path), **env)
     assert run("post", "2026-11-03", **env).stdout == "2026-11-03 posts by itself\n"
     assert run("list", **env).stdout == "2026-11-03  yea-or-nay  |  published automatically\n"
+
+
+# ── the morning job ────────────────────────────────────────────────────────
+
+def test_the_morning_job_puts_up_the_days_draft(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    assert backstage.morning(con, "2026-11-03") == "2026-11-03 posts by itself"
+    assert shown(con, "2026-11-03") == ("published automatically",)
+
+
+def test_the_morning_job_leaves_a_strip_that_is_up_as_it_is(con):
+    backstage.store(con, week(strip(date="2026-11-02")))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    assert backstage.morning(con, "2026-11-02") == "2026-11-02 is already up"
+    assert shown(con, "2026-11-02") == ("An Editor",)
+
+
+def test_a_stopped_day_is_not_a_failed_morning(con):
+    backstage.store(con, week(strip(date="2026-11-03")))
+    backstage.withdraw(con, "2026-11-03")
+    assert backstage.morning(con, "2026-11-03") == "2026-11-03 was stopped by a person, so nothing goes up"
+    assert shown(con, "2026-11-03") == (None,)
+
+
+def test_a_morning_with_no_strip_fails_and_says_the_evening_stored_none(con):
+    backstage.store(con, week(strip(date="2026-11-02")))
+    with pytest.raises(LookupError, match="no strip is stored for 2026-11-03, so the evening before wrote none"):
+        backstage.morning(con, "2026-11-03")
+
+
+def test_the_morning_command_posts_todays_strip_in_washington(tmp_path, con, database_url):
+    path, today = tmp_path / "day.json", datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    env = {"SBM_DATABASE_URL": database_url}
+    missing = run("morning", **env)
+    assert missing.returncode == 1 and f"no strip is stored for {today}" in missing.stderr
+    path.write_text(json.dumps(week(strip(date=today))))
+    run("store", str(path), **env)
+    assert run("morning", **env).stdout == f"{today} posts by itself\n"
+    assert run("morning", **env).stdout == f"{today} is already up\n"
 
 
 def video_of(con, day):

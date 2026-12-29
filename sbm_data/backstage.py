@@ -225,6 +225,21 @@ def post(con, day):
     con.commit()
 
 
+def morning(con, day):
+    """The 6 a.m. job: put the day's draft up. Returns what happened, in a line. Safe to run again. Raises LookupError when no strip
+    is stored for the day at all, so a missing strip is a failed job and never a silent one."""
+    stored = con.execute("SELECT approved_by, stopped_at FROM backstage_strip WHERE strip_date = %s", (day,)).fetchone()
+    if stored is None:
+        raise LookupError(f"no strip is stored for {day}, so the evening before wrote none")
+    approved_by, stopped_at = stored
+    if approved_by:
+        return f"{day} is already up"
+    if stopped_at:
+        return f"{day} was stopped by a person, so nothing goes up"
+    post(con, day)
+    return f"{day} posts by itself"
+
+
 def withdraw(con, day):
     """Stop a day's strip: take it off the site if it is up, and keep it from posting by itself. Only a person's approval brings it back."""
     if con.execute("UPDATE backstage_strip SET approved_by = NULL, approved_at = NULL, stopped_at = now() WHERE strip_date = %s", (day,)).rowcount == 0:
