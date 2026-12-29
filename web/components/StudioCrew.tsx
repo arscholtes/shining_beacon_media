@@ -5,7 +5,7 @@ import { cameraTime } from "../lib/camera.ts";
 import { type Figure, MIDDLE, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { nextStrip, NOTHING, stage } from "../lib/stage.ts";
-import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
+import { type Look, MOVING, RIG_SPOT, STUDIOS, TRANSITION_MS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
 import { useStage } from "./useStage.ts";
@@ -257,7 +257,7 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
   const [walkers, setWalkers] = useState<Walker[]>([]);
   const [line, setLine] = useState<Line | null>(null);
   const floor = useRef<HTMLDivElement>(null), crossing = useRef<(id: string) => boolean>(() => false);
-  const now = useStage(), staged = now.on === "skit" ? now.strips[now.at]! : strip;
+  const now = useStage(), here = now.on === "skit" && now.strips[now.at]!.showId === showId, staged = here ? now.strips[now.at]! : strip;
 
   // Who is on the floor: the day's people, or the cast of the strip being played. Nobody wanders through while an episode is on.
   useEffect(() => {
@@ -273,7 +273,9 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       const layer = floor.current?.querySelector(`.${styles.crew}`);
       if (!layer) throw new Error("The studio's crew layer is missing");
       // Start just out of shot and cross the part of the floor the camera shows now.
-      const r = layer.getBoundingClientRect(), inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
+      const r = layer.getBoundingClientRect();
+      if (r.width === 0) return; // this studio is waiting its turn behind another (WeekStage)
+      const inView = (-r.left / r.width) * FLOOR, wide = (window.innerWidth / r.width) * FLOOR;
       const ltr = Math.random() < 0.5, id = ++next;
       out.add(person.id);
       setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person }]);
@@ -289,7 +291,7 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
 
   // What the camera does: holds on the desk while an episode is on, goes to whoever is talking in a skit, and pans otherwise.
   useEffect(() => {
-    if (now.on === "nothing" || !window.matchMedia(MOVING).matches) return;
+    if (!(here || now.on === "episode") || !window.matchMedia(MOVING).matches) return;
     const pan = floor.current!.parentElement!;
     const layers = () => pan.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && /pan\d/.test(a.animationName));
     // framed: the camera has gone to the whole group and is holding there.
@@ -317,7 +319,8 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
     const leave = () => { clearTimeout(turnTimer); cancelAnimationFrame(frame); setLine(null); layers().forEach((a) => a.play()); };
     if (now.on === "episode") { glide(MIDDLE, () => {}); return leave; }
 
-    const { lines } = now.strips[now.at]!;
+    if (now.on !== "skit") return;
+    const { lines } = now.strips[now.at]!, before = now.strips[now.at - 1];
     const play = (turn: number) => {
       const said = lines[turn];
       if (!said) { stage.set(nextStrip(now)); return; }
@@ -331,12 +334,12 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       framed = together;
       glide(together ? (Math.min(...spots) + Math.max(...spots)) / 2 : here.at, say);
     };
-    then(() => play(0), 600);
+    then(() => play(0), 600 + (before && before.showId !== showId ? TRANSITION_MS : 0));
     // Once the studio is wholly out of the window its reader has left, and the skit stops.
     const clear = document.querySelector("[data-stretch]")!;
     const watch = new IntersectionObserver(([entry]) => { if (!entry!.isIntersecting) stage.set(NOTHING); });
     watch.observe(clear);
     return () => { watch.disconnect(); leave(); };
-  }, [now]);
+  }, [now, here, showId]);
   return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} line={line} /></div>;
 }
