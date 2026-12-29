@@ -7,7 +7,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 |---|---|
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
-| `collect.py` | Fetches and loads one online source: `bills`, `votes` or `floor`; or past Congresses, `history` |
+| `collect.py` | Fetches and loads one online source: `bills`, `votes`, `floor` or `official`; or past Congresses, `history` |
 | `run_job.py` | Runs one scheduled job by name through `sbm_data/jobs.py`: its lock, its row in `job_run`, its exit status kept. What the `crontab` file calls |
 | `check_store.py` | Opens the store as every job does and exits non-zero when it cannot. The collectors' image runs it before the scheduler starts |
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |
@@ -20,7 +20,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 | `articles.py` | Stores a writer's draft about one roll call (`store`; checked against the record's own fact sheet, and refused when the checker finds a problem), lists drafts and published articles, and publishes one under `SBM_EDITOR` |
 | `backstage.py` | Checks a week of Backstage strips (`check`, no database), stores it as drafts (`store`), approves the week from a Monday under `SBM_EDITOR` (`approve`), takes one off the site (`withdraw`), and lists them |
 | `lessons.py` | Adds a passage a lesson may rest on under `SBM_EDITOR` (`passage`: saves the official document and refuses words our copy does not hold), and lists them; prints the sheet a lesson writer is handed (`sheet LESSON_ID PASSAGE_ID...`), stores its draft (`store`; refused when the check finds a problem), lists the lessons, and publishes one under `SBM_EDITOR` once each passage it cites is still in the newest copy of its document. A lesson writer is run with `claude --agent lesson-NAME -p "The lesson sheet is at PATH. Write your lesson."` |
-| `topics.py` | Opens a topic the site follows under `SBM_EDITOR` (`open`), says which bills belong to it (`add`), gives it its one dated fact with the link it comes from (`date`), closes it, and lists its bills |
+| `topics.py` | Opens a topic the site follows under `SBM_EDITOR` (`open`), says which bills belong to it (`add`), gives it its one dated fact with the link it comes from (`date`), adds what is known and not known from a file (`facts`), takes a wrong fact off into the corrections log (`withdraw`), sets the words it lists government notices for (`watch`), closes it, and lists its bills and facts |
 | `obs_setup.py` | Writes the Yea or Nay scene collection and the 4K profile into OBS for one episode, beside the existing ones, which it copies from and never changes. Quit OBS first |
 | `preflight.py` | The checks before every recording or live session: OBS, the graphics, the episode's record and the disk, then what only the host can check. Exits non-zero when anything fails |
 | `design_wiki.py` | Writes the design wiki's pages (`docs/wiki/Design-*.md`, `Designs.md`) from the canvas snapshots in `docs/wiki/canvases/` (`write`), and lists every board with no picture yet, exiting 1 while any is missing (`check`). Asks nothing of the network or the store |

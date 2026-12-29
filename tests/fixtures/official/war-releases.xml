@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cf="http://www.microsoft.com/schemas/rss/core/2005">
+  <channel>
+    <title>
+News Releases - U.S. Dept. of War
+</title>
+    <link>
+https://www.war.gov/News/Releases/
+</link>
+    <description>
+Stay up to date on the latest Department of War statements and announcements.
+</description>
+    <language>en-us</language>
+    <pubDate>Thu, 24 Dec 2026 16:49:41 GMT</pubDate>
+    <lastBuildDate>Mon, 28 Dec 2026 19:56:54 GMT</lastBuildDate>
+    <atom:link href="http://www.war.gov/desktopmodules/articlecs/rss.ashx?contenttype=9&amp;site=945&amp;isdashboardselected=0&amp;max=10" rel="self" type="application/rss+xml" />
+<item>
+      <title>The Department Announces ORA Director to Fortify Warfighter Readiness</title>
+      <link>https://www.war.gov/News/Releases/Release/Article/4685878/the-department-announces-ora-director-to-fortify-warfighter-readiness/</link>
+      <pubDate>Thu, 24 Dec 2026 16:49:41 GMT</pubDate>
+      <guid isPermaLink="false">https://www.war.gov/News/Releases/Release/Article/4685878/the-department-announces-ora-director-to-fortify-warfighter-readiness/</guid>
+    </item>
+<item>
+      <title>Department of War Awards $115.2M Grant to State of Hawaii Department of Education for Major General William R. Shafter Elementary</title>
+      <link>https://www.war.gov/News/Releases/Release/Article/4685743/department-of-war-awards-1152m-grant-to-state-of-hawaii-department-of-education/</link>
+      <pubDate>Wed, 23 Dec 2026 20:30:00 GMT</pubDate>
+      <guid isPermaLink="false">https://www.war.gov/News/Releases/Release/Article/4685743/department-of-war-awards-1152m-grant-to-state-of-hawaii-department-of-education/</guid>
+    </item>
+<item>
+      <title>Department of War Completes Exercise to Bolster U.S. Government Preparedness to Attribute Nuclear Attacks</title>
+      <link>https://www.war.gov/News/Releases/Release/Article/4684423/department-of-war-completes-exercise-to-bolster-us-government-preparedness-to-a/</link>
+      <pubDate>Tue, 22 Dec 2026 17:19:39 GMT</pubDate>
+      <guid isPermaLink="false">https://www.war.gov/News/Releases/Release/Article/4684423/department-of-war-completes-exercise-to-bolster-us-government-preparedness-to-a/</guid>
+    </item>
+<item>
+      <title>JIATF-401 Publishes Counter-Drone Fundamentals Handbook to Accelerate Joint Force Learning</title>
+      <link>https://www.war.gov/News/Releases/Release/Article/4683204/jiatf-401-publishes-counter-drone-fundamentals-handbook-to-accelerate-joint-for/</link>
+      <pubDate>Mon, 21 Dec 2026 18:48:00 GMT</pubDate>
+      <guid isPermaLink="false">https://www.war.gov/News/Releases/Release/Article/4683204/jiatf-401-publishes-counter-drone-fundamentals-handbook-to-accelerate-joint-for/</guid>
+    </item>
+  </channel>
+</rss>

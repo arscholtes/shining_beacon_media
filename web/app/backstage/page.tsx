@@ -6,7 +6,7 @@ import { stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
 import { easternToday } from "../../lib/dates.ts";
 import styles from "./backstage.module.css";
 
-export const metadata: Metadata = { title: "Backstage · Shining Beacon Media", description: "The studio crew's story, one strip a day." };
+export const metadata: Metadata = { title: "Backstage", description: "The studio crew's story, one strip a day." };
 
 /** Backstage: the studio crew's story, a week of strips to a page, the newest first, then the cast. */
 export default async function BackstagePage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {

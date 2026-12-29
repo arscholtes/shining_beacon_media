@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+<channel>
+	<title>U.S. Embassy in Cuba</title>
+	<atom:link href="https://cu.usembassy.gov/feed/" rel="self" type="application/rss+xml" />
+	<link>https://cu.usembassy.gov/</link>
+	<description></description>
+	<lastBuildDate>Mon, 28 Dec 2026 11:43:06 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+<item>
+		<title>Security Alert, U.S. Embassy Havana (December 28, 2026)</title>
+		<link>https://cu.usembassy.gov/security-alert-u-s-embassy-havana-december-28-2026/</link>
+		<pubDate>Mon, 28 Dec 2026 11:43:04 +0000</pubDate>
+		<guid isPermaLink="false">https://cu.usembassy.gov/?p=12073</guid>
+	</item>
+<item>
+		<title>Routine Message: U.S. Embassy Havana, Cuba – Holiday Hours</title>
+		<link>https://cu.usembassy.gov/routine-message-u-s-embassy-havana-cuba-holiday-hours/</link>
+		<pubDate>Mon, 21 Dec 2026 14:07:07 +0000</pubDate>
+		<guid isPermaLink="false">https://cu.usembassy.gov/?p=12059</guid>
+			</item>
+<item>
+		<title>Health Alert &#8211; U.S. Embassy Havana, Cuba (December 16, 2026)</title>
+		<link>https://cu.usembassy.gov/health-alert-u-s-embassy-havana-cuba-december-16-2026/</link>
+		<pubDate>Wed, 16 Dec 2026 18:00:55 +0000</pubDate>
+		<guid isPermaLink="false">https://cu.usembassy.gov/?p=12035</guid>
+			</item>
+	</channel>
+</rss>
