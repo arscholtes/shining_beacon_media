@@ -2,7 +2,8 @@
 
 export type Player = { pauseVideo: () => void; destroy: () => void };
 type Options = {
-  videoId: string; width: string; height: string; playerVars: Record<string, string | number>;
+  /** the video to play; left out when playerVars name a list */
+  videoId?: string; width: string; height: string; playerVars: Record<string, string | number>;
   events: { onReady: (e: { target: Player }) => void; onStateChange: (e: { data: number }) => void; onError: (e: { data: number }) => void };
 };
 export type YouTube = { Player: new (place: HTMLElement, options: Options) => Player };

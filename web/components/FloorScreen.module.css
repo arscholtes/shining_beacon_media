@@ -1,0 +1,4 @@
+/* The House floor's screen on Capitol live, at the shape of the video. */
+.screen { width: 100%; max-width: 960px; aspect-ratio: 16 / 9; min-height: 200px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 14px; background: #0a0f1f; }
+.screen > iframe { display: block; width: 100%; height: 100%; border: 0; }
+.waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; }

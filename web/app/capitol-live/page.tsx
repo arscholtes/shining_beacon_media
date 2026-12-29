@@ -1,3 +1,4 @@
+import { FloorScreen } from "../../components/FloorScreen.tsx";
 import { Sources } from "../../components/Sources.tsx";
 import { congressName } from "../../lib/bill.ts";
 import { chamberStatuses, nextCongress } from "../../lib/db/home.ts";
@@ -20,8 +21,9 @@ export default async function CapitolLivePage() {
       <header>
         <span className="eyebrow blue">Raw feeds · no commentary</span>
         <h1>Capitol live</h1>
-        <p className="lead">The House and Senate floor feeds and C-SPAN, each opened on its own site. Beside them, whether each chamber is sitting and what the House did last.</p>
+        <p className="lead">The House floor plays here, from the Clerk’s own channel. The Senate’s feed and C-SPAN open on their own sites. Beside them, whether each chamber is sitting and what the House did last.</p>
       </header>
+      <FloorScreen />
       <div className={styles.two}>
         <section aria-labelledby="feeds-h" className="member-section">
           <div className="section-head"><h2 id="feeds-h">The feeds</h2></div>
