@@ -11,6 +11,7 @@ import { HEADER_LINKS, HEADER_NAV } from "../lib/nav.ts";
 import { isBuilt, plannedPage } from "../lib/routes.ts";
 import { AUTHORITIES, byAuthority, PLACES, REPORT, SOURCES, turnTo } from "../lib/war-monitor.ts";
 
+const AS_OF = Date.parse("2026-12-28T20:14:00Z");
 const vote: VoteEntry = {
   id: "us-119-2-h-900", chamber: "House", date: "2026-12-10", question: "On Agreeing to the Resolution", result: "Failed",
   yea: 200, nay: 220, notVoting: 12, bill: { id: "us-119-hconres-900", identifier: "H.Con.Res. 900", title: "A made-up war powers resolution" },
@@ -47,7 +48,7 @@ describe("the report's eight places", () => {
 });
 
 describe("the War Monitor page", () => {
-  const page = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
+  const page = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} asOf={AS_OF} />);
 
   test("shows each place with its authority, and the report's opening sentence beside the count", () => {
     for (const p of PLACES) expect(page).toContain(p.name);
@@ -92,7 +93,7 @@ describe("the War Monitor page", () => {
   });
 
   test("shows the roll calls it is given, each linking to its page with the source's result", () => {
-    const withVotes = renderToStaticMarkup(<WarMonitorView votes={[vote]} now={[]} />);
+    const withVotes = renderToStaticMarkup(<WarMonitorView votes={[vote]} now={[]} asOf={AS_OF} />);
     expect(withVotes).toContain('href="/votes/us-119-2-h-900"');
     expect(withVotes).toContain("Failed");
     expect(withVotes).not.toContain("No bills are followed here yet.");
@@ -113,7 +114,7 @@ describe("the globe", () => {
   });
 
   test("announces the place to a screen reader only when the reader moves the globe, not at every turn of the tour", () => {
-    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} asOf={AS_OF} />);
     expect(html).toMatch(/<span aria-live="off" class="[^"]*position[^"]*">HS-01 · Iran · 1 of 8</);
   });
 
@@ -135,7 +136,7 @@ describe("the globe", () => {
     const phone = globeCss().split("@media (max-width: 700px)")[1];
     expect(rule(phone, ".globeArea")).toMatch(/order: -2/);
     expect(rule(phone, ".desk")).toMatch(/order: -1/);
-    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />);
+    const html = renderToStaticMarkup(<WarMonitorView votes={null} now={[]} asOf={AS_OF} />);
     expect(html).toMatch(/<section aria-labelledby="wm-desk" class="[^"]*desk/);
   });
 });
@@ -170,8 +171,9 @@ describe("what is happening now, above the yearly report", () => {
     bills: [{ id: "us-119-sjres-900", identifier: "S.J.Res. 900", title: "A made-up resolution", lawNumber: null, statusText: "Placed on the calendar.", step: 2, stepName: "Out of committee", lastAction: "2026-04-28" }],
     votes: [vote],
     facts: [{ id: 1, day: "2026-12-28", clock: "01:57", says: "A made-up strike hits a made-up port.", saidBy: "Example News", source: "https://example.org/a", step: "hostilities" }],
+    official: { notices: [{ url: "https://example.org/n", title: "A made-up fact sheet", office: "A made-up office", day: "2026-12-28", clock: "13:54" }], offices: [{ name: "A made-up office", answered: Date.parse("2026-12-28T20:15:00Z") }] },
   };
-  const live = renderToStaticMarkup(<WarMonitorView votes={null} now={[place]} />);
+  const live = renderToStaticMarkup(<WarMonitorView votes={null} now={[place]} asOf={AS_OF} />);
 
   test("comes first, with its facts, the bills and the roll calls on it, and a way to its own page", () => {
     expect(live).toContain("Happening now");
@@ -187,7 +189,12 @@ describe("what is happening now, above the yearly report", () => {
     expect(live).toContain('href="https://www.law.cornell.edu/uscode/text/50/1543"');
   });
 
+  test("lists the government's own notices under a heading that says whose they are", () => {
+    expect(live).toContain("From the U.S. government");
+    expect(live).toContain('<a href="https://example.org/n" rel="noreferrer">A made-up fact sheet</a>');
+  });
+
   test("is left out when nothing is", () => {
-    expect(renderToStaticMarkup(<WarMonitorView votes={null} now={[]} />)).not.toContain("Happening now");
+    expect(renderToStaticMarkup(<WarMonitorView votes={null} now={[]} asOf={AS_OF} />)).not.toContain("Happening now");
   });
 });

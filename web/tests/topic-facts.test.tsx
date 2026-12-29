@@ -1,6 +1,7 @@
 // What is known about a topic, and the War Powers Resolution's clock counted from the fact that starts it.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { ReportClock } from "../components/ReportClock.tsx";
 import { TopicFacts } from "../components/TopicFacts.tsx";
 import type { TopicFact } from "../lib/db/topic.ts";
 import { factWhen, warPowersClock } from "../lib/topic.ts";
@@ -52,5 +53,24 @@ describe("the facts on a page", () => {
   test("end with what is not known, marked so", () => {
     expect(html.indexOf("Not known")).toBeGreaterThan(html.indexOf("made-up port"));
     expect(html).toContain("What was in the building.");
+  });
+});
+
+describe("the clock as the page is served, before any script runs", () => {
+  const served = (facts: TopicFact[], at: string) => renderToStaticMarkup(<ReportClock clock={warPowersClock(facts)!} asOf={Date.parse(at)} />);
+
+  test("shows the time left at that moment", () => {
+    expect(served([strike], "2026-12-28T20:14:00Z")).toContain("1d 10h 43m");
+    expect(served([strike], "2026-12-28T20:14:00Z")).toContain("left for the president to report");
+  });
+
+  test("says the 48 hours are up once they are, and never that time is left", () => {
+    const late = served([strike], "2026-12-30T06:57:00Z");
+    expect(late).toContain("The 48 hours are up.");
+    expect(late).not.toContain("left for the president");
+  });
+
+  test("says when the report was made once a fact does", () => {
+    expect(served([strike, fact({ id: 3, day: "2026-12-29", clock: "18:00", step: "report" })], "2026-12-31T00:00:00Z")).toContain("Tue, Dec 29 at 6:00 PM ET");
   });
 });

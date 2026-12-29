@@ -6,6 +6,7 @@ import type { VoteEntry } from "../lib/db/home.ts";
 import type { TopicPage } from "../lib/db/topic.ts";
 import { warPowersClock } from "../lib/topic.ts";
 import { AUTHORITIES, byAuthority, CLOCK, MILESTONES, PLACES, REMOVAL, REPORT, SOURCES, WAR_POWERS_TOPIC } from "../lib/war-monitor.ts";
+import { OfficialWord } from "./OfficialWord.tsx";
 import { ReportClock } from "./ReportClock.tsx";
 import { TopicFacts } from "./TopicFacts.tsx";
 import { WarGlobe } from "./WarGlobe.tsx";
@@ -16,9 +17,10 @@ const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short",
 /**
  * @param votes [VoteEntry[] | null] the roll calls on the war-powers topic's bills, newest first; null until the topic is opened
  * @param now [TopicPage[]] the topics where U.S. forces have entered hostilities, the newest first
+ * @param asOf [number] the server's time, in milliseconds
  * @return [JSX.Element] the whole War Monitor
  */
-export function WarMonitorView({ votes, now }: { votes: VoteEntry[] | null; now: TopicPage[] }) {
+export function WarMonitorView({ votes, now, asOf }: { votes: VoteEntry[] | null; now: TopicPage[]; asOf: number }) {
   return (
     <div className={`wide ${styles.monitor}`}>
       <header className={styles.bar}>
@@ -30,7 +32,7 @@ export function WarMonitorView({ votes, now }: { votes: VoteEntry[] | null; now:
         <a className={styles.exit} href="/world">← Exit to the World desk</a>
       </header>
 
-      {now.map((page) => <HappeningNow key={page.topic.id} page={page} />)}
+      {now.map((page) => <HappeningNow key={page.topic.id} page={page} asOf={asOf} />)}
 
       <div className={styles.intro}>
         <div className={styles.introText}>
@@ -119,8 +121,9 @@ export function WarMonitorView({ votes, now }: { votes: VoteEntry[] | null; now:
   );
 }
 
-/** One place where U.S. forces have entered hostilities: what is known and who says it, the law's clock, and what Congress has done. */
-function HappeningNow({ page: { topic, bills, votes, facts } }: { page: TopicPage }) {
+/** One place where U.S. forces have entered hostilities: what is known and who says it, the law's clock, what the government has
+ * published, and what Congress has done. */
+function HappeningNow({ page: { topic, bills, votes, facts, official }, asOf }: { page: TopicPage; asOf: number }) {
   const heading = `now-${topic.id}`;
   return (
     <section aria-labelledby={heading} className={styles.now}>
@@ -129,7 +132,10 @@ function HappeningNow({ page: { topic, bills, votes, facts } }: { page: TopicPag
       {topic.line && <p className={styles.dek}>{topic.line}</p>}
       <div className={styles.nowGrid}>
         <div className={styles.panel}><h3>What’s known, and who says it</h3><TopicFacts facts={facts} /></div>
-        <div className={styles.panel}><h3>The law’s clock</h3><ReportClock clock={warPowersClock(facts)!} /></div>
+        <div className={styles.side}>
+          <div className={styles.panel}><h3>The law’s clock</h3><ReportClock clock={warPowersClock(facts)!} asOf={asOf} /></div>
+          {official && <div className={styles.panel}><h3>From the U.S. government</h3><OfficialWord official={official} /></div>}
+        </div>
       </div>
       <div className={styles.panel}>
         <h3>What Congress has done about it</h3>

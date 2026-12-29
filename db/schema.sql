@@ -336,6 +336,16 @@ CREATE TABLE IF NOT EXISTS public_record.conflict_event (     -- one event from 
   source_id TEXT NOT NULL REFERENCES public_record.source(id)
 );
 
+-- A notice a U.S. government office put in its own RSS feed: its title word for word, and the link. A notice that leaves the
+-- feed stays; one its office changes is changed.
+CREATE TABLE IF NOT EXISTS public_record.official_notice (
+  url TEXT PRIMARY KEY,
+  source_id TEXT NOT NULL REFERENCES public_record.source(id),
+  title TEXT NOT NULL,
+  day TEXT NOT NULL, clock TEXT,  -- Eastern; clock is empty when the office gives only the day
+  seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Times in the three floor tables are Eastern, as the chambers publish them.
 CREATE TABLE IF NOT EXISTS public_record.floor_day (        -- one sitting of a chamber
   body_id TEXT NOT NULL REFERENCES public_record.body(id),
@@ -693,6 +703,15 @@ CREATE TABLE IF NOT EXISTS editorial.topic_fact (
   CHECK ((withdrawn_by IS NULL) = (withdrawn_at IS NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_topic_fact_step ON editorial.topic_fact(topic_id, war_powers_step) WHERE withdrawn_at IS NULL;
+ALTER TABLE editorial.topic ADD COLUMN IF NOT EXISTS watch_words TEXT[];  -- letters, spaces and hyphens only: topic_notice puts them in a pattern
+-- The government notices a topic lists: those whose title holds one of its watch words as a whole word, whatever the capitals,
+-- from the day its facts say force was used, or from the day the topic was opened when none does.
+CREATE OR REPLACE VIEW editorial.topic_notice AS
+SELECT t.id AS topic_id, n.url, n.source_id, n.title, n.day, n.clock
+FROM editorial.topic t
+JOIN public_record.official_notice n ON n.title ~* ('\m(' || array_to_string(t.watch_words, '|') || ')\M')
+WHERE n.day >= coalesce((SELECT f.day FROM editorial.topic_fact f WHERE f.topic_id = t.id AND f.war_powers_step = 'hostilities' AND f.withdrawn_at IS NULL),
+                        to_char(t.opened_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD'));
 
 -- Each show's rundown, segment by segment, as its show board gives it.
 CREATE TABLE IF NOT EXISTS editorial.show_segment (

@@ -6,6 +6,7 @@ usage: topics.py open ID --name "The War Over Budget" [--kicker "Art. I, Sec. 9"
        topics.py add ID BILL_ID [BILL_ID ...]
        topics.py date ID --date 2026-12-11 --label "Funding runs through" --source URL
        topics.py facts ID FACTS.json      (all or none; a fact already there is left alone)
+       topics.py watch ID WORD [WORD ...]      (lists the government notices whose title holds one)
        topics.py withdraw FACT_ID --now "..."      (off the page, into the corrections log)
        topics.py close ID
        topics.py list ID
@@ -37,6 +38,9 @@ for name in ("--date", "--label", "--source"):
 p = sub.add_parser("facts")
 p.add_argument("id")
 p.add_argument("file", type=Path)
+p = sub.add_parser("watch")
+p.add_argument("id")
+p.add_argument("words", nargs="+")
 p = sub.add_parser("withdraw")
 p.add_argument("fact", type=int)
 p.add_argument("--now", required=True)
@@ -62,6 +66,8 @@ else:
     elif args.command == "facts":
         added = editorial.add_topic_facts(con, args.id, json.loads(args.file.read_text()), editor)
         print(f"added {len(added)} facts")
+    elif args.command == "watch":
+        editorial.watch_topic(con, args.id, args.words, editor)
     elif args.command == "withdraw":
         editorial.withdraw_topic_fact(con, args.fact, args.now, editor)
     else:

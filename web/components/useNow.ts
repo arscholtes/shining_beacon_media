@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 /**
  * The time now, kept current until a moment comes. It ticks each second, or each minute for a reader who asked for less motion.
  * @param until [number] the moment the ticking stops, in milliseconds
- * @return [{ now: number | null; still: boolean }] now is null until the page has loaded; still is true when it ticks by the minute
+ * @param from [number | null] the time to start from, before the page has loaded: the server's own, or null to show none until then
+ * @return [{ now: number | null; still: boolean }] still is true when it ticks by the minute
  */
-export function useNow(until: number): { now: number | null; still: boolean } {
-  const [now, setNow] = useState<number | null>(null);
+export function useNow<From extends number | null>(until: number, from: From): { now: number | From; still: boolean } {
+  const [now, setNow] = useState<number | From>(from);
   const [still, setStill] = useState(false);
 
   useEffect(() => {

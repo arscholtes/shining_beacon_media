@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { VoteCard } from "../../../components/EntryCard.tsx";
+import { OfficialWord } from "../../../components/OfficialWord.tsx";
 import { ReportClock } from "../../../components/ReportClock.tsx";
 import { Sources } from "../../../components/Sources.tsx";
 import { TopicFacts } from "../../../components/TopicFacts.tsx";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function TopicPage({ params }: { params: Promise<{ id: string }> }) {
   const page = await topicPage((await params).id);
   if (!page) notFound();
-  const { topic, bills, votes, facts } = page;
+  const { topic, bills, votes, facts, official } = page;
   const clock = warPowersClock(facts);
   const laws = bills.filter((b) => b.lawNumber);
 
@@ -39,10 +40,16 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
           <TopicFacts facts={facts} />
         </section>
       )}
+      {official && (
+        <section aria-labelledby="official-h" className="member-section">
+          <div className="section-head"><h2 id="official-h">From the U.S. government</h2></div>
+          <OfficialWord official={official} />
+        </section>
+      )}
       {clock && (
         <section aria-labelledby="clock-h" className="member-section">
           <div className="section-head"><h2 id="clock-h">The law’s clock</h2></div>
-          <ReportClock clock={clock} />
+          <ReportClock clock={clock} asOf={Date.now()} />
         </section>
       )}
 

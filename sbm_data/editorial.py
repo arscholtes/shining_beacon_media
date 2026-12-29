@@ -1,6 +1,7 @@
 """What Shining Beacon's own people write: proposals awaiting review, approved stated positions, corrections, and notes
 on odd parts of the record for a person to close. Nothing a tool or an agent proposes is published until a named reviewer
 approves it."""
+import re
 from datetime import date, datetime, time
 
 from psycopg.errors import UniqueViolation
@@ -290,6 +291,18 @@ def close_topic(con, topic_id, editor):
     """Close an open topic. Its page stays; it gains no bills and has no tab."""
     _open_topic(con, topic_id, editor, "closing a topic")
     con.execute("UPDATE topic SET closed_at = now() WHERE id = %s", (topic_id,))
+    con.commit()
+
+
+WATCH_WORD = re.compile(r"[^\W\d_]+(?:[ -][^\W\d_]+)*")
+
+
+def watch_topic(con, topic_id, words, editor):
+    """Set the words an open topic watches government notices for, in place of any it had."""
+    _open_topic(con, topic_id, editor, "setting a topic's words")
+    if not words or not all(WATCH_WORD.fullmatch(word) for word in words):
+        raise ValueError(f"a topic watches for plain words, made of letters, spaces and hyphens: {words}")
+    con.execute("UPDATE topic SET watch_words = %s WHERE id = %s", (list(words), topic_id))
     con.commit()
 
 

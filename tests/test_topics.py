@@ -227,3 +227,11 @@ def test_the_command_adds_a_file_of_facts_lists_them_and_withdraws_one(record, d
     assert STRIKE["says"] in listed.stdout and UNKNOWN["unknown"] in listed.stdout
     assert run("withdraw", "1", "--now", "It was a drill.").returncode == 0
     assert STRIKE["says"] not in run("list", "budget").stdout
+
+
+def test_the_command_sets_the_words_a_topic_watches_for(record, database_url):
+    opened(record)
+    ran = subprocess.run([sys.executable, "scripts/topics.py", "watch", "budget", "budget", "stopgap"], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, "SBM_DATABASE_URL": database_url, "SBM_EDITOR": "A. Made-up Editor"})
+    assert ran.returncode == 0, ran.stderr
+    assert record.execute("SELECT watch_words FROM topic WHERE id = 'budget'").fetchone() == (["budget", "stopgap"],)
