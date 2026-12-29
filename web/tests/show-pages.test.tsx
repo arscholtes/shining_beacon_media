@@ -150,8 +150,8 @@ describe("a show page's episode cards", () => {
   test("are each the episode's YouTube thumbnail, with its title, Like and Comment laid over it", () => {
     const html = page("yea-or-nay", { episodes: MANY.slice(0, 2) });
     const cards = html.split("<article").slice(1);
-    expect(cards).toHaveLength(2);
-    for (const [card, n] of [[cards[0]!, "20"], [cards[1]!, "19"]] as const) {
+    expect(cards, "the latest is on the studio's screen, not a card").toHaveLength(1);
+    for (const [card, n] of [[cards[0]!, "19"]] as const) {
       const id = `vid000000${n}`, watch = `https://www.youtube.com/watch?v=${id}`;
       const thumbnail = thumbnailOf(card);
       expect(thumbnail).toContain(`src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"`);

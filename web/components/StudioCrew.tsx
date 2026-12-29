@@ -2,11 +2,13 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type Line, sayMs, type Strip } from "../lib/backstage.ts";
 import { cameraTime } from "../lib/camera.ts";
-import { type Figure, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
+import { type Figure, MIDDLE, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
+import { nextStrip, NOTHING, stage } from "../lib/stage.ts";
 import { type Look, MOVING, RIG_SPOT, STUDIOS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
+import { useStage } from "./useStage.ts";
 
 const FLOOR = 5856;
 const pct = (x: number) => `${(x / FLOOR) * 100}%`;
@@ -241,23 +243,26 @@ export function CrewFloor({ showId, visit, walkers, line = null }: { showId: str
   );
 }
 
-/** How long the studio is quiet after a strip before it plays again, and the longest the camera takes to reach someone. */
-const QUIET_MS = 25_000, GLIDE_MS = 1800;
+/** The longest the camera takes to reach someone. */
+const GLIDE_MS = 1800;
 
 /**
- * Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. In
- * the day's strip's own studio it also plays the strip while a reader is at the page's clear view of the studio
- * (StudioStretch): the camera goes to the people talking and holds, or, where the window is too narrow for them all, to each
- * as they speak. Nothing while motion is off.
+ * Puts the day's shift on the studio floor after the page loads, and now and then sends whoever has the cable across it. It
+ * follows the page's stage (lib/stage.ts). While the episode plays, the camera holds on the desk and nobody wanders through. For
+ * a skit, its cast come in and the camera goes to the people talking and holds, or, where the window is too narrow for them
+ * all, to each as they speak. Nothing while motion is off.
  */
 export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | null }) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const [walkers, setWalkers] = useState<Walker[]>([]);
   const [line, setLine] = useState<Line | null>(null);
-  const floor = useRef<HTMLDivElement>(null);
+  const floor = useRef<HTMLDivElement>(null), crossing = useRef<(id: string) => boolean>(() => false);
+  const now = useStage(), staged = now.on === "skit" ? now.strips[now.at]! : strip;
+
+  // Who is on the floor: the day's people, or the cast of the strip being played. Nobody wanders through while an episode is on.
   useEffect(() => {
     if (!window.matchMedia(MOVING).matches) return;
-    const today = pickVisit(showId, easternToday(), Math.random, strip);
+    const day = staged?.date ?? easternToday(), today = pickVisit(showId, day, Math.random, staged);
     setVisit(today);
     const timers = new Set<number>();
     const later = (run: () => void, ms: number) => { const t = window.setTimeout(() => { timers.delete(t); run(); }, ms); timers.add(t); };
@@ -274,13 +279,17 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person }]);
       later(() => { out.delete(person.id); setWalkers((all) => all.filter((w) => w.id !== id)); }, (WALK.seconds / (STUDIOS[showId]!.people ?? 1) + 1) * 1000);
     };
+    crossing.current = (id) => { const person = today.walkers.find((p) => p.id === id); cross(person ?? null); return person !== undefined; };
     if (today.walkers.length) {
-      const send = () => later(() => { cross(nextAcross(today.walkers, out, next)); send(); }, 8000 + Math.random() * 30000);
+      const send = () => later(() => { if (stage.get().on !== "episode") cross(nextAcross(today.walkers, out, next)); send(); }, 8000 + Math.random() * 30000);
       send();
     }
-    const clear = strip?.showId === showId ? document.querySelector("[data-stretch]") : null;
-    if (!strip || !clear) return () => timers.forEach(clearTimeout);
+    return () => { timers.forEach(clearTimeout); setWalkers([]); };
+  }, [showId, staged]);
 
+  // What the camera does: holds on the desk while an episode is on, goes to whoever is talking in a skit, and pans otherwise.
+  useEffect(() => {
+    if (now.on === "nothing" || !window.matchMedia(MOVING).matches) return;
     const pan = floor.current!.parentElement!;
     const layers = () => pan.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && /pan\d/.test(a.animationName));
     // framed: the camera has gone to the whole group and is holding there.
@@ -305,15 +314,16 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       };
       step();
     };
-    const leave = () => { framed = false; clearTimeout(turnTimer); cancelAnimationFrame(frame); setLine(null); layers().forEach((a) => a.play()); };
+    const leave = () => { clearTimeout(turnTimer); cancelAnimationFrame(frame); setLine(null); layers().forEach((a) => a.play()); };
+    if (now.on === "episode") { glide(MIDDLE, () => {}); return leave; }
 
+    const { lines } = now.strips[now.at]!;
     const play = (turn: number) => {
-      const said = strip.lines[turn];
-      if (!said) { leave(); then(() => play(0), QUIET_MS); return; }
-      const crossing = today.walkers.find((p) => p.id === said.who);
-      if (crossing) { setLine(null); cross(crossing); then(() => play(turn + 1), sayMs(said)); return; }
+      const said = lines[turn];
+      if (!said) { stage.set(nextStrip(now)); return; }
+      if (crossing.current(said.who)) { setLine(null); then(() => play(turn + 1), sayMs(said)); return; }
       const say = () => { setLine(said); then(() => play(turn + 1), sayMs(said)); };
-      const cast = strip.lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
+      const cast = lines.flatMap((l) => place(l.who) ?? []), all = cast.map((c) => c.x), margin = window.innerHeight * 0.17;
       const together = Math.max(...all) - Math.min(...all) < window.innerWidth - 2 * margin, here = place(said.who)!;
       if (together ? framed : here.x > margin && here.x < window.innerWidth - margin) { say(); return; }
       const spots = cast.map((c) => c.at);
@@ -321,9 +331,12 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       framed = together;
       glide(together ? (Math.min(...spots) + Math.max(...spots)) / 2 : here.at, say);
     };
-    const watch = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) then(() => play(0), 600); else leave(); }, { threshold: 0.55 });
+    then(() => play(0), 600);
+    // Once the studio is wholly out of the window its reader has left, and the skit stops.
+    const clear = document.querySelector("[data-stretch]")!;
+    const watch = new IntersectionObserver(([entry]) => { if (!entry!.isIntersecting) stage.set(NOTHING); });
     watch.observe(clear);
-    return () => { watch.disconnect(); clearTimeout(turnTimer); cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
-  }, [showId, strip]);
+    return () => { watch.disconnect(); leave(); };
+  }, [now]);
   return <div ref={floor} style={{ display: "contents" }}><CrewFloor showId={showId} visit={visit} walkers={walkers} line={line} /></div>;
 }
