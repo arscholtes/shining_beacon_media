@@ -7,7 +7,7 @@ usage: backstage.py check WEEK.json          (prints each problem and exits 1 wh
        backstage.py list
        backstage.py approve 2026-11-02       (the week from that Monday; each strip shows from its own date)
        backstage.py post 2026-11-05          (one day's draft posts with nobody's approval, and is recorded that way)
-       backstage.py withdraw 2026-11-05      (takes one day's strip off the site)
+       backstage.py withdraw 2026-11-05      (stops one day's strip: off the site if it is up, and never posted by itself)
        backstage.py video 2026-11-05 VIDEO_ID   (the skit's YouTube video, once it is up)
        backstage.py withdraw-so-far 2026-11-02 yea-or-nay   (takes that week's story so far in one studio off the site)
 """
@@ -60,7 +60,7 @@ if args.command == "store":
     print("\n".join([f"stored {day}" for day in days] + [f"stored the story so far in {show}" for show in week.get("so_far") or {}]))
 elif args.command == "list":
     for day, show, writer, approved_by in backstage.strips(con):
-        print(f"{day}  {show}  |  " + (f"draft by {writer}" if not approved_by else approved_by if approved_by == backstage.AUTOMATIC else f"approved by {approved_by}"))
+        print(f"{day}  {show}  |  " + (f"draft by {writer}" if not approved_by else approved_by if approved_by in (backstage.AUTOMATIC, backstage.STOPPED) else f"approved by {approved_by}"))
 elif args.command == "approve":
     waiting = [show for show, _, approved_by in backstage.so_far(con, args.day) if approved_by is None]
     days = backstage.approve(con, args.day, os.environ["SBM_EDITOR"])
@@ -75,4 +75,5 @@ elif args.command == "withdraw-so-far":
     backstage.withdraw_so_far(con, args.day, args.show)
 else:
     backstage.withdraw(con, args.day)
+    print(f"{args.day} is off the site, and won't post by itself")
 con.close()

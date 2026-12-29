@@ -362,7 +362,7 @@ def test_the_command_stores_lists_approves_and_withdraws(tmp_path, con, database
     assert run("approve", "2026-11-02", **env).stdout == "approved 2026-11-02\n"
     assert run("list", **env).stdout == "2026-11-02  yea-or-nay  |  approved by An Editor\n"
     assert run("withdraw", "2026-11-02", **env).returncode == 0
-    assert "draft" in run("list", **env).stdout
+    assert "stopped" in run("list", **env).stdout
 
 
 def test_check_says_who_sits_out_and_when_the_file_is_not_a_whole_week(tmp_path):
