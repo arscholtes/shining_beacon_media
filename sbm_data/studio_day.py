@@ -1,5 +1,6 @@
 """The studio's day, for the writer of the next morning's Backstage strip: a few facts from the record, whose turn it is, who is in,
 and the story so far. Only what is listed here reaches the writer, so nothing else can reach the strip."""
+import re
 from datetime import date, datetime, timedelta
 
 from . import backstage
@@ -7,6 +8,8 @@ from . import backstage
 FLOOR = "/floor"  # the page every fact about a chamber is on
 CHAMBERS = (("us-house", "The House", "the House"), ("us-senate", "The Senate", "the Senate"))
 STORY_DAYS = 10  # how many earlier strips the writer sees
+# Words of war that a strip's own check lets by, because a crew strikes a set. In a video's title they mean the other thing.
+WAR = re.compile(r"\b(strikes?|struck|airstrikes?|missiles?|drones?|troops?|invasion|invad\w*|hostilit\w*|combat|military|armed|casualt\w*|fallen)\b", re.I)
 
 
 def _clock(moment):
@@ -17,11 +20,14 @@ def _clock(moment):
 
 
 def facts(con, day):
-    """Returns the day's facts, each with the page of the site it is on: videos that went up, recorded votes, and when each chamber is back."""
+    """Returns the day's facts, each with the page of the site it is on: videos that went up, recorded votes, and when each chamber is back.
+    A video about something nobody jokes about is left out: by its title, or because its bill belongs to a story about a war."""
     weekday = f"{date.fromisoformat(day):%A}"
     found = [{"says": f"On {weekday} {show} put up a new video, “{title}”.", "from": f"/shows/{show_id}"} for show_id, show, title in con.execute(
         """SELECT s.id, s.name, m.title FROM media_item m JOIN episode e ON e.media_id = m.id JOIN show s ON s.id = e.show_id
-           WHERE m.published = %s ORDER BY m.id""", (day,))]
+           WHERE m.published = %s AND NOT EXISTS (SELECT 1 FROM topic_bill b JOIN topic_fact f ON f.topic_id = b.topic_id
+                                                  WHERE b.bill_id = e.bill_id AND f.war_powers_step IS NOT NULL AND f.withdrawn_at IS NULL)
+           ORDER BY m.id""", (day,)) if not (backstage.OFF_LIMITS.search(title) or WAR.search(title))]
     votes = dict(con.execute("SELECT body_id, count(*) FROM vote_event WHERE date = %s GROUP BY body_id", (day,)))
     found += [{"says": f"On {weekday} {name} took {votes[body]} recorded vote{'' if votes[body] == 1 else 's'}.", "from": FLOOR} for body, _, name in CHAMBERS if body in votes]
     back = {body: (at, pro_forma) for body, at, pro_forma in con.execute("SELECT body_id, next_convene_at, next_is_pro_forma FROM chamber_status WHERE next_convene_at > %(day)s AND left(convened_at, 10) <= %(day)s", {"day": day})}

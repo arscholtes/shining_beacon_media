@@ -8,9 +8,10 @@ from . import backstage
 
 TRIES = 3  # after this many refusals there is no strip that day
 SECONDS = 300  # the longest one answer may take
+QUIET = "A quiet day in the studio."  # the line above a strip that rests on no fact
 WHO = {"type": "string"}
-STRIP = {"type": "object", "additionalProperties": False, "required": ["today", "used", "lines"], "properties": {
-    "today": {"type": "string"}, "used": {"type": "array", "items": {"type": "integer"}},
+STRIP = {"type": "object", "additionalProperties": False, "required": ["used", "lines"], "properties": {
+    "used": {"type": "array", "items": {"type": "integer"}},
     "lines": {"type": "array", "items": {"anyOf": [
         {"type": "object", "additionalProperties": False, "required": ["who", "says"], "properties": {"who": WHO, "says": {"type": "string"}}},
         {"type": "object", "additionalProperties": False, "required": ["who", "does"], "properties": {"who": WHO, "does": {"type": "string"}}}]}}}}
@@ -26,7 +27,7 @@ Write the strip for the morning of {date}. It is about what happened the day bef
 - Nobody has an opinion about a bill, a party, a vote or a real person. Name no real person and no party.
 - Nothing about war, death, illness, disaster, crime, or anyone's body, race or religion.
 - Only these people are in today, and `who` is their id. becs speaks rarely, and last.
-- `today` is the day's news in one plain sentence. `used` lists the numbers of the facts the strip rests on. State nothing
+- `used` lists the numbers of the facts the strip rests on; readers see those facts printed above it. State nothing
   about the real world that is not one of these facts. With no facts, `used` is empty and the strip is about the crew alone.
 - Go on with the story so far. Don't repeat a line from it.
 
@@ -70,8 +71,9 @@ def _unbracketed(line):
 
 
 def _strip(answer, brief):
-    """Returns the strip an answer describes, with its day, studio and facts taken from the brief."""
-    return {"date": brief["date"], "show": brief["show"], "today": answer["today"], "facts": [brief["facts"][n] for n in answer["used"]], "lines": [_unbracketed(line) for line in answer["lines"]]}
+    """Returns the strip an answer describes. Its day, its studio, its facts and the line printed above it all come from the brief."""
+    facts = [brief["facts"][n] for n in dict.fromkeys(answer["used"])]
+    return {"date": brief["date"], "show": brief["show"], "today": " ".join(fact["says"] for fact in facts) or QUIET, "facts": facts, "lines": [_unbracketed(line) for line in answer["lines"]]}
 
 
 def problems(answer, brief):
