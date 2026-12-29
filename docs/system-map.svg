@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 360" width="780" height="360" role="img" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" aria-label="What runs where: public sources feed the collectors and the store on Fly, which the website reads. Episodes, code and the comic are made on a build machine, and the code is kept on GitHub. Planned: a desk on Fly that writes, checks and posts, and a live studio in Unreal on its own PC."><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#6b7288"/></marker></defs>
+<rect width="780" height="360" rx="12" fill="#fbfaf6"/>
+<rect x="10" y="14" width="160" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="90.0" y="42" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">Public sources</text>
+<text x="90.0" y="63" text-anchor="middle" font-size="12.5" fill="#5b6377">Congress, courts, more</text>
+<rect x="212" y="14" width="160" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="292.0" y="42" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">Collectors</text>
+<text x="292.0" y="63" text-anchor="middle" font-size="12.5" fill="#5b6377">Fly</text>
+<rect x="414" y="14" width="160" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="494.0" y="42" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">The store</text>
+<text x="494.0" y="63" text-anchor="middle" font-size="12.5" fill="#5b6377">Postgres on Fly</text>
+<rect x="612" y="14" width="158" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="691.0" y="42" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">The website</text>
+<text x="691.0" y="63" text-anchor="middle" font-size="12.5" fill="#5b6377">Fly + Cloudflare</text>
+<rect x="212" y="134" width="160" height="66" rx="10" fill="#fff" stroke="#6b7288" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="292.0" y="162" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">Live studio</text>
+<text x="292.0" y="183" text-anchor="middle" font-size="12.5" fill="#5b6377">Unreal, studio PC</text>
+<rect x="414" y="134" width="160" height="66" rx="10" fill="#fff" stroke="#6b7288" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="494.0" y="162" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">The desk</text>
+<text x="494.0" y="183" text-anchor="middle" font-size="12.5" fill="#5b6377">writes, checks, posts</text>
+<rect x="612" y="134" width="158" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="691.0" y="162" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">YouTube</text>
+<text x="691.0" y="183" text-anchor="middle" font-size="12.5" fill="#5b6377">shows and skits</text>
+<rect x="10" y="254" width="160" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="90.0" y="282" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">Build machine</text>
+<text x="90.0" y="303" text-anchor="middle" font-size="12.5" fill="#5b6377">code, episodes, comic</text>
+<rect x="212" y="254" width="160" height="66" rx="10" fill="#eef2ff" stroke="#6b7288" stroke-width="1.5"/>
+<text x="292.0" y="282" text-anchor="middle" font-size="16" font-weight="600" fill="#1b2030">GitHub</text>
+<text x="292.0" y="303" text-anchor="middle" font-size="12.5" fill="#5b6377">code and tests</text>
+<line x1="170" y1="47" x2="210" y2="47" stroke="#6b7288" stroke-width="2" marker-end="url(#a)"/>
+<line x1="372" y1="47" x2="412" y2="47" stroke="#6b7288" stroke-width="2" marker-end="url(#a)"/>
+<line x1="574" y1="47" x2="610" y2="47" stroke="#6b7288" stroke-width="2" marker-end="url(#a)"/>
+<line x1="494" y1="80" x2="494" y2="132" stroke="#6b7288" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="374" y1="167" x2="412" y2="167" stroke="#6b7288" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="574" y1="167" x2="610" y2="167" stroke="#6b7288" stroke-width="2" marker-end="url(#a)"/>
+<line x1="170" y1="287" x2="210" y2="287" stroke="#6b7288" stroke-width="2" marker-end="url(#a)"/>
+<text x="414" y="282" font-size="13.5" fill="#5b6377">Solid: running today. Dashed: planned.</text>
+<text x="414" y="304" font-size="13.5" fill="#5b6377">As of Dec. 29, 2026</text>
+</svg>
