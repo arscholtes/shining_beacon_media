@@ -83,6 +83,19 @@ describe("a line in the studio", () => {
     expect(at(1).split('data-layer="front"')).toHaveLength(2);
   });
 
+  test("about someone only passing through is a caption in front of the room, since they have no spot on the floor to hold it", () => {
+    const passing = { who: "walt", does: "The cable disappears down a staircase." };
+    const html = renderToStaticMarkup(<CrewFloor showId="yea-or-nay" visit={{ ...visit, crew: visit.crew.filter((c) => c.person.id !== "walt") }} walkers={[]} line={passing} />);
+    expect(html.split('data-layer="front"')[1]).toMatch(/data-caption[^>]*>(?:<p[^>]*>)?The cable disappears down a staircase\./);
+    expect(html.match(/data-bubble/g)).toHaveLength(1);
+    expect(at(1)).not.toContain("data-caption");
+  });
+
+  test("is shown while they cross, not only acted", () => {
+    const crew = readFileSync(new URL("../components/StudioCrew.tsx", import.meta.url), "utf8");
+    expect(crew).toMatch(/if \(crossing\.current\(said\.who\)\) \{ setLine\(said\);/);
+  });
+
   test("stays up long enough to read", () => {
     expect(sayMs({ who: "dot", says: "Ten." })).toBe(3000);
     expect(sayMs({ who: "dot", says: "word ".repeat(20).trim() })).toBeGreaterThan(8000);
