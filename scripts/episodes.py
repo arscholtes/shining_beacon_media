@@ -3,7 +3,7 @@
 store from SBM_DATABASE_URL.
 
 usage: episodes.py draft ID --show yea-or-nay --edition house --bill us-119-hr-11142 --title "..." --question "..."
-                         [--dek "..."] [--hook "..."] [--stake "..."] [--ticker "..."]
+                         [--dek "..."] [--hook "..."] [--stake "..."] [--ticker "..."]   (--edition is for Yea or Nay only)
        episodes.py source ID --segment "Bill Breakdown" --publisher GovInfo --title "..." --url URL [--dated 2026-11-24]
        episodes.py fact ID --segment "Bill Breakdown" --text "..." --source 1   (a key fact, naming the source it comes from)
        episodes.py list ID
@@ -20,9 +20,9 @@ ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="command", required=True)
 p = sub.add_parser("draft")
 p.add_argument("id")
-for name in ("--show", "--edition", "--bill", "--title", "--question"):
+for name in ("--show", "--bill", "--title", "--question"):
     p.add_argument(name, required=True)
-for name in ("--dek", "--hook", "--stake", "--ticker"):
+for name in ("--edition", "--dek", "--hook", "--stake", "--ticker"):
     p.add_argument(name)
 p = sub.add_parser("source")
 p.add_argument("id")

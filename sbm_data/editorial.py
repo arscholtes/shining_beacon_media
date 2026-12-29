@@ -152,12 +152,17 @@ def _unpublished(con, media_id):
 
 
 def draft_episode(con, media_id, show_id, edition, bill_id, title, question, dek=None, hook=None, stake=None, ticker=None):
-    """Create an episode, or redraft one not yet published. Returns its id."""
+    """Create an episode, or redraft one not yet published. edition is house or senate for Yea or Nay, and None for every other
+    show. Returns its id."""
     if con.execute("SELECT 1 FROM media_item WHERE id = %s", (media_id,)).fetchone():
         _unpublished(con, media_id)
     show = con.execute("SELECT name FROM show WHERE id = %s", (show_id,)).fetchone()
     if show is None:
         raise ValueError(f"no show {show_id}")
+    if show_id == "yea-or-nay" and edition is None:
+        raise ValueError("a Yea or Nay episode needs its edition: house or senate")
+    if show_id != "yea-or-nay" and edition is not None:
+        raise ValueError(f"only Yea or Nay has editions; leave it out for {show[0]}")
     con.execute("""INSERT INTO media_item (id, kind, show, branch, title, dek) VALUES (%s, 'episode', %s, 'legislative', %s, %s)
                    ON CONFLICT (id) DO UPDATE SET show = EXCLUDED.show, title = EXCLUDED.title, dek = EXCLUDED.dek""",
                 (media_id, show[0], title, dek))
