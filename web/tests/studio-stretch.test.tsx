@@ -56,6 +56,12 @@ describe("the clear view on the page", () => {
     expect(stretch("yea-or-nay", null)).toMatch(/^<section [^>]*data-stretch/);
   });
 
+  test("is not one of the page's cards, which are frosted: the studio shows through it clearly", () => {
+    const cards = read("components/ShowPageView.module.css").match(/^.*\.page > section[^{]*\{/gm)!;
+    expect(cards.length).toBeGreaterThan(0);
+    for (const rule of cards) expect(rule).toContain(".page > section:not([data-stretch])");
+  });
+
   test("is where the strip plays: it starts when a reader asks for it and stops when they leave", () => {
     const crew = read("components/StudioCrew.tsx");
     expect(crew).toContain('document.querySelector("[data-stretch]")');

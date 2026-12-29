@@ -1,7 +1,7 @@
 // The War Monitor's votes: the roll calls on the bills an editor has put in the war-powers topic, as the record has them.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { warPowersVotes } from "../lib/db/war-monitor.ts";
+import { happeningNow, warPowersVotes } from "../lib/db/war-monitor.ts";
 import { WAR_POWERS_TOPIC } from "../lib/war-monitor.ts";
 import { inRolledBackTransaction, seedIndiana } from "./helpers/db.ts";
 
@@ -33,5 +33,23 @@ describe("the War Monitor's votes", () => {
   test("are none until an editor opens the war-powers topic", () => inRolledBackTransaction(async (tx) => {
     await seedIndiana(tx);
     expect(await warPowersVotes(tx)).toBeNull();
+  }));
+});
+
+describe("what is happening now", () => {
+  test("is every open topic whose facts say U.S. forces entered hostilities, the newest first", () => inRolledBackTransaction(async (tx) => {
+    await seedWarPowers(tx);
+    await tx`insert into editorial.topic (id, name, opened_by, opened_at, closed_at) values
+      ('one', 'One made-up place', 'A. Made-up Editor', '2026-12-01', null), ('two', 'A second made-up place', 'A. Made-up Editor', '2026-12-02', null),
+      ('over', 'A closed one', 'A. Made-up Editor', '2026-12-03', '2026-12-20'), ('quiet', 'No force used', 'A. Made-up Editor', '2026-12-04', null)`;
+    await tx`insert into editorial.topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by)
+      select id, '2026-12-05', '01:00', 'A made-up fact.', 'Example News', 'https://example.org/a', case when id <> 'quiet' then 'hostilities' end, 'A. Made-up Editor'
+      from editorial.topic where id in ('one', 'two', 'over', 'quiet')`;
+    expect((await happeningNow(tx)).map((page) => page.topic.id)).toEqual(["two", "one"]);
+  }));
+
+  test("is nothing until an editor says so", () => inRolledBackTransaction(async (tx) => {
+    await seedWarPowers(tx);
+    expect(await happeningNow(tx)).toEqual([]);
   }));
 });

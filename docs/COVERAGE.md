@@ -35,6 +35,10 @@
   state on a side carries its code and its flag (flag-icons, MIT, served from `web/public/flags/`). A supporting state's
   code comes from UCDP's own pairings, since its file lists those codes in a different order from the names; 138 of
   the 146 supporting states have one, and the other eight get theirs once UCDP's event history is loaded.
+- **U.S. government notices:** the title, time and link of what the White House, the War Department, the State
+  Department and its embassy in Havana publish, and the travel advisories, from their own RSS feeds every 15 minutes
+  (works of the U.S. government). Titles only, word for word. No other government's or newsroom's feed is loaded:
+  each needs terms that allow it.
 
 ## Next, in order (needs keys or a network that reaches these hosts)
 | Data | Source | Key | Loader |

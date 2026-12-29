@@ -65,4 +65,41 @@ describe("a topic's page", () => {
     expect((await topicPage("older", tx))?.topic.closed).toBe(true);
     expect(await topicPage("no-such-topic", tx)).toBeNull();
   }));
+
+  test("gives what is known in the order it happened, then what is not known, and nothing that was withdrawn", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    const by = "A. Made-up General", url = "https://example.org/a", editor = "A. Made-up Editor";
+    await tx`insert into editorial.topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by, withdrawn_by, withdrawn_at) values
+      ('budget', null, null, 'What is not known.', null, null, null, ${editor}, null, null),
+      ('budget', '2026-12-28', '06:43', 'Third.', ${by}, ${url}, null, ${editor}, null, null),
+      ('budget', '2026-12-28', null, 'Fourth, at no known time.', ${by}, ${url}, null, ${editor}, null, null),
+      ('budget', '2026-12-28', '01:57', 'Second.', ${by}, ${url}, 'hostilities', ${editor}, null, null),
+      ('budget', '2026-12-27', '23:00', 'First.', ${by}, ${url}, null, ${editor}, null, null),
+      ('budget', '2026-12-28', '02:00', 'Withdrawn.', ${by}, ${url}, null, ${editor}, ${editor}, now()),
+      ('second', '2026-12-28', '02:00', 'Another topic.', ${by}, ${url}, null, ${editor}, null, null)`;
+    const page = await topicPage("budget", tx);
+    expect(page?.facts.map((f) => f.says)).toEqual(["First.", "Second.", "Third.", "Fourth, at no known time.", "What is not known."]);
+    expect(page?.facts[1]).toMatchObject({ day: "2026-12-28", clock: "01:57", saidBy: by, source: url, step: "hostilities" });
+  }));
+
+  test("lists the government notices its words find, the newest first, with when each office last answered", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    await tx`update editorial.topic set watch_words = array['stopgap'] where id = 'budget'`;
+    await tx`insert into public_record.source (id, name, url) values ('official-made-up', 'A made-up office', 'https://example.org'), ('official-silent', 'A silent office', 'https://example.org')`;
+    await tx`insert into public_record.official_notice (url, source_id, title, day, clock) values
+      ('https://example.org/1', 'official-made-up', 'A made-up stopgap notice', '2026-12-02', '09:00'), ('https://example.org/2', 'official-made-up', 'A second stopgap notice', '2026-12-03', null),
+      ('https://example.org/3', 'official-made-up', 'Something else', '2026-12-04', '09:00')`;
+    await tx`insert into public_record.fetch_log (source_id, url, status, requested_at) values
+      ('official-made-up', 'https://example.org/feed', 200, '2026-12-28T20:00:00Z'), ('official-made-up', 'https://example.org/feed', 304, '2026-12-28T20:15:00Z'),
+      ('official-made-up', 'https://example.org/feed', 403, '2026-12-28T20:30:00Z'), ('official-silent', 'https://example.org/feed2', 403, '2026-12-28T20:30:00Z')`;
+    const official = (await topicPage("budget", tx))!.official!;
+    expect(official.notices.map((n) => [n.title, n.office, n.day, n.clock, n.url])).toEqual([
+      ["A second stopgap notice", "A made-up office", "2026-12-03", null, "https://example.org/2"], ["A made-up stopgap notice", "A made-up office", "2026-12-02", "09:00", "https://example.org/1"]]);
+    expect(official.offices).toEqual([{ name: "A made-up office", answered: Date.parse("2026-12-28T20:15:00Z") }, { name: "A silent office", answered: null }]);
+  }));
+
+  test("has no notices for a topic that watches for no words", () => inRolledBackTransaction(async (tx) => {
+    await seedTopics(tx);
+    expect((await topicPage("budget", tx))!.official).toBeNull();
+  }));
 });

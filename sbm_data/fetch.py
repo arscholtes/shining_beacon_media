@@ -11,6 +11,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 USER_AGENT = "civic-data-collector/0.1 (+https://shiningbeaconmedia.com)"  # names the project, so a site can reach us
+CRAWLER_AGENT = "Mozilla/5.0 (compatible; civic-data-collector/0.1; +https://shiningbeaconmedia.com)"  # the form crawlers use, for a host that refuses any other
 SECRET = re.compile(r"(?i)\b(api_key|apikey|key|token)=[^&\s]+")
 REFUSED = (403, 429)  # Forbidden and Too Many Requests: the server is turning us away for now, not saying the file is gone
 QUIET_LIMIT = timedelta(hours=3)  # how long a source may refuse or ignore every request before a run fails
@@ -43,11 +44,12 @@ def _log(con, source_id, url, **fields):
     return fetch_id
 
 
-def fetch(con, source_id, url, archive_dir, fresh=False):
+def fetch(con, source_id, url, archive_dir, fresh=False, agent=USER_AGENT):
     """Download url into the archive unless the server says our copy is current.
 
     fresh: ask at the address with a value added that no cache has seen, for a source whose own cache answers stale
     copies. The file is still logged and archived under `url`.
+    agent: the name the request gives, USER_AGENT or CRAWLER_AGENT.
     Commits the open transaction so the fetch_log row survives a later failure.
     Raises urllib.error.HTTPError, or URLError when no answer came, after recording the failure.
     """
@@ -55,7 +57,7 @@ def fetch(con, source_id, url, archive_dir, fresh=False):
     last = con.execute("SELECT id, last_modified, etag, sha256 FROM fetch_log WHERE url = %s AND status = 200 AND loaded_from IS NULL ORDER BY id DESC LIMIT 1",
                        (redact(url),)).fetchone()
     asked = f"{url}{'&' if '?' in url else '?'}_={time.time_ns()}" if fresh else url
-    request = urllib.request.Request(asked, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(asked, headers={"User-Agent": agent})
     if last and path.exists():
         if last[1]:
             request.add_header("If-Modified-Since", last[1])

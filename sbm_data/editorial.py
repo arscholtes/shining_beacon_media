@@ -1,8 +1,10 @@
 """What Shining Beacon's own people write: proposals awaiting review, approved stated positions, corrections, and notes
 on odd parts of the record for a person to close. Nothing a tool or an agent proposes is published until a named reviewer
 approves it."""
-from datetime import date, datetime
+import re
+from datetime import date, datetime, time
 
+from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
 from .db import add_source
@@ -290,6 +292,81 @@ def close_topic(con, topic_id, editor):
     _open_topic(con, topic_id, editor, "closing a topic")
     con.execute("UPDATE topic SET closed_at = now() WHERE id = %s", (topic_id,))
     con.commit()
+
+
+WATCH_WORD = re.compile(r"[^\W\d_]+(?:[ -][^\W\d_]+)*")
+
+
+def watch_topic(con, topic_id, words, editor):
+    """Set the words an open topic watches government notices for, in place of any it had."""
+    _open_topic(con, topic_id, editor, "setting a topic's words")
+    if not words or not all(WATCH_WORD.fullmatch(word) for word in words):
+        raise ValueError(f"a topic watches for plain words, made of letters, spaces and hyphens: {words}")
+    con.execute("UPDATE topic SET watch_words = %s WHERE id = %s", (list(words), topic_id))
+    con.commit()
+
+
+WAR_POWERS_STEPS = ("hostilities", "report")  # the two moments the War Powers Resolution counts from
+FACT_FIELDS = {"day", "time", "says", "by", "source", "war_powers"}
+
+
+def _fact_row(fact):
+    """Returns one listed fact as (day, clock, says, said_by, source_url, war_powers_step). Raises ValueError when it breaks a rule."""
+    if "unknown" in fact:
+        if set(fact) != {"unknown"} or not fact["unknown"].strip():
+            raise ValueError(f"what is not known is one sentence and nothing else: {fact}")
+        return None, None, fact["unknown"].strip(), None, None, None
+    if set(fact) - FACT_FIELDS:
+        raise ValueError(f"unknown fields {sorted(set(fact) - FACT_FIELDS)} in {fact}")
+    for field, needs in (("says", "what happened"), ("by", "who says so")):
+        if not (fact.get(field) or "").strip():
+            raise ValueError(f"a fact needs {needs}: {fact}")
+    if not (fact.get("source") or "").startswith(("https://", "http://")):
+        raise ValueError(f"a fact needs the link it comes from: {fact}")
+    day = date.fromisoformat(fact["day"]).isoformat()
+    clock = time.fromisoformat(fact["time"]).strftime("%H:%M") if fact.get("time") else None
+    step = fact.get("war_powers")
+    if step is not None and (step not in WAR_POWERS_STEPS or clock is None):
+        raise ValueError(f"a War Powers step is one of {WAR_POWERS_STEPS} and needs its time: {fact}")
+    return day, clock, fact["says"].strip(), fact["by"].strip(), fact["source"], step
+
+
+def add_topic_facts(con, topic_id, facts, editor):
+    """Add a list of facts to an open topic under a named editor, all of them or none. Returns the ids of those that were new."""
+    _open_topic(con, topic_id, editor, "adding facts to a topic")
+    rows = [_fact_row(fact) for fact in facts]
+    added = []
+    for row in rows:
+        if con.execute("""SELECT 1 FROM topic_fact WHERE topic_id = %s AND withdrawn_at IS NULL AND day IS NOT DISTINCT FROM %s
+                          AND clock IS NOT DISTINCT FROM %s AND says = %s""", (topic_id, *row[:3])).fetchone():
+            continue
+        try:
+            added.append(con.execute("""INSERT INTO topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by)
+                                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""", (topic_id, *row, editor)).fetchone()[0])
+        except UniqueViolation:
+            con.rollback()
+            raise ValueError(f"topic {topic_id} already has a standing {row[5]!r} fact; withdraw it first")
+    con.commit()
+    return added
+
+
+def withdraw_topic_fact(con, fact_id, now_is, editor):
+    """Take a fact that was wrong off its topic, and put it in the corrections log with what is right."""
+    if not editor:
+        raise ValueError("withdrawing a fact needs a named editor")
+    if not now_is:
+        raise ValueError("withdrawing a fact needs what is right")
+    row = con.execute("UPDATE topic_fact SET withdrawn_by = %s, withdrawn_at = now() WHERE id = %s AND withdrawn_at IS NULL RETURNING topic_id, says",
+                      (editor, fact_id)).fetchone()
+    if row is None:
+        raise ValueError(f"no standing fact {fact_id}")
+    correct(con, "topic", row[0], row[1], now_is, editor)
+
+
+def topic_facts(con, topic_id):
+    """Returns a topic's standing facts as (id, day, clock, says, said_by, added_by), in the order they happened."""
+    return con.execute("""SELECT id, day, clock, says, said_by, added_by FROM topic_fact WHERE topic_id = %s AND withdrawn_at IS NULL
+                          ORDER BY day NULLS LAST, clock NULLS LAST, id""", (topic_id,)).fetchall()
 
 
 def topic_bills(con, topic_id):
