@@ -52,6 +52,47 @@ def test_a_draft_is_an_episode_of_its_show_with_no_published_date(record):
         "house", "us-119-hr-1", "Should the House pass H.R. 1?")
 
 
+def edition(con):
+    return con.execute("SELECT edition FROM episode WHERE media_id = 'yon-001'").fetchone()[0]
+
+
+def test_an_episode_of_another_show_has_no_edition(record):
+    draft(record, show_id="among-nations", edition=None)
+
+    assert edition(record) is None
+
+
+def test_an_edition_given_to_another_show_is_refused(record):
+    with pytest.raises(ValueError, match="only Yea or Nay"):
+        draft(record, show_id="among-nations", edition="senate")
+
+    assert record.execute("SELECT 1 FROM media_item WHERE id = 'yon-001'").fetchone() is None
+
+
+def test_yea_or_nay_still_needs_its_edition(record):
+    with pytest.raises(ValueError, match="house or senate"):
+        draft(record, edition=None)
+
+    assert record.execute("SELECT 1 FROM media_item WHERE id = 'yon-001'").fetchone() is None
+
+
+def test_the_database_refuses_a_yea_or_nay_episode_with_no_edition(record):
+    draft(record)
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        record.execute("UPDATE episode SET edition = NULL WHERE media_id = 'yon-001'")
+
+
+def test_a_database_made_when_every_episode_had_an_edition_is_loosened(record):
+    record.execute("ALTER TABLE episode DROP CONSTRAINT episode_yea_or_nay_edition, ALTER COLUMN edition SET NOT NULL")
+    for _ in range(2):
+        record.execute((ROOT / "db/schema.sql").read_text())
+    record.commit()
+
+    draft(record, show_id="among-nations", edition=None)
+    assert edition(record) is None
+
+
 def test_an_episode_names_a_bill_the_store_holds(record):
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         draft(record, bill_id="us-119-hr-999999")
@@ -127,6 +168,15 @@ def test_the_episodes_script_drafts_lists_and_will_not_publish_without_sbm_edito
 
     assert "A test episode" in listed.stdout and "The Ledger" in listed.stdout and "Cost estimate" in listed.stdout
     assert refused.returncode != 0 and "SBM_EDITOR" in refused.stderr
+
+
+def test_the_episodes_script_drafts_another_show_with_no_edition(record, database_url):
+    done = subprocess.run([sys.executable, "scripts/episodes.py", "draft", "yon-001", "--show", "among-nations", "--bill", "us-119-hr-1",
+                           "--title", "A test episode", "--question", "Should the House pass H.R. 1?"],
+                          cwd=ROOT, capture_output=True, text=True, env={**os.environ, "SBM_DATABASE_URL": database_url})
+
+    assert (done.returncode, done.stdout) == (0, "drafted yon-001\n"), done.stderr
+    assert edition(record) is None
 
 
 def fact(con, text, source_position, segment="Bill Breakdown"):
