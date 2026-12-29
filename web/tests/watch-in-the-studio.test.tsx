@@ -129,6 +129,10 @@ describe("the studio's screen", () => {
   });
 });
 
+test("the studio rests while the video covers the whole screen", () => {
+  expect(read("components/StudioBackdrop.module.css")).toMatch(/:global\(html:has\(iframe:fullscreen\)\) \.studio \* \{ animation-play-state: paused !important; \}/);
+});
+
 describe("YouTube's player", () => {
   const page = () => {
     const scripts: { src: string; onerror?: () => void; remove: () => void }[] = [];
