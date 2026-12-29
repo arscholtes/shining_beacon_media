@@ -242,6 +242,34 @@ def test_words_alone_can_be_approved(con):
 # A skit's video
 
 
+# ── a day that posts by itself ─────────────────────────────────────────────
+
+def test_one_day_can_post_by_itself_and_says_no_person_approved_it(con):
+    backstage.store(con, week(strip(date="2026-11-02"), strip(date="2026-11-03")))
+    backstage.post(con, "2026-11-03")
+    assert shown(con, "2026-11-03") == ("published automatically",)
+    assert shown(con, "2026-11-02") == (None,)
+
+
+def test_only_a_stored_draft_can_post_by_itself(con):
+    with pytest.raises(LookupError, match="no draft waits for 2026-11-04"):
+        backstage.post(con, "2026-11-04")
+    backstage.store(con, week(strip(date="2026-11-02")))
+    backstage.approve(con, "2026-11-02", "An Editor")
+    with pytest.raises(LookupError, match="no draft waits for 2026-11-02"):
+        backstage.post(con, "2026-11-02")
+    assert shown(con, "2026-11-02") == ("An Editor",)
+
+
+def test_the_command_posts_one_day(tmp_path, con, database_url):
+    path = tmp_path / "day.json"
+    path.write_text(json.dumps(week(strip(date="2026-11-03"))))
+    env = {"SBM_DATABASE_URL": database_url}
+    run("store", str(path), **env)
+    assert run("post", "2026-11-03", **env).stdout == "2026-11-03 posts by itself\n"
+    assert run("list", **env).stdout == "2026-11-03  yea-or-nay  |  published automatically\n"
+
+
 def video_of(con, day):
     return con.execute("SELECT youtube_id FROM backstage_strip WHERE strip_date = %s", (day,)).fetchone()[0]
 
