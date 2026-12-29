@@ -77,6 +77,73 @@ def test_a_source_that_refuses_ends_only_its_own_part(con, tmp_path, feeds, refu
     assert result["notices"]["official-state"] is None and result["notices"]["official-white-house"] == 2
 
 
+def asked(con, source):
+    """How many requests are on record for a source."""
+    return con.execute("SELECT count(*) FROM fetch_log WHERE source_id = %s", (source,)).fetchone()[0]
+
+
+def has_been(con, source, status, *hours_ago):
+    """Records earlier requests to a source that all ended in one status, or in no answer for None."""
+    con.execute("INSERT INTO source (id, name) VALUES (%s, %s) ON CONFLICT DO NOTHING", (source, source))
+    for hours in hours_ago:
+        con.execute("INSERT INTO fetch_log (source_id, url, status, requested_at) VALUES (%s, 'https://example.gov/feed', %s, now() - make_interval(hours => %s))", (source, status, hours))
+    con.commit()
+
+
+def test_a_source_that_turns_our_server_away_with_407_ends_only_its_own_part(con, tmp_path, feeds, refuse):
+    refuse["/state-press.xml"] = 407
+    result = load(con, tmp_path, feeds)
+    assert "407" in result["refused"]["official-state"]
+    assert result["notices"]["official-embassy-havana"] == 3 and result["notices"]["official-travel"] == 2
+
+
+@pytest.mark.parametrize("status", [404, 500])
+def test_a_source_that_fails_any_other_way_fails_the_run_by_name_after_the_others_are_stored(con, tmp_path, feeds, refuse, status):
+    refuse["/state-press.xml"] = status
+    with pytest.raises(ValueError, match=f"official-state.*{status}"):
+        load(con, tmp_path, feeds)
+    con.rollback()
+    assert con.execute("SELECT count(*) FROM official_notice").fetchone() == (13,)
+
+
+def test_a_source_that_has_refused_for_hours_fails_the_run_by_name_after_the_others_are_stored(con, tmp_path, feeds, refuse):
+    has_been(con, "official-state", 407, 5, 4)
+    refuse["/state-press.xml"] = 407
+    with pytest.raises(ValueError, match="official-state.*refused"):
+        load(con, tmp_path, feeds)
+    con.rollback()
+    assert notice(con, "Cuba - Level%") is not None
+
+
+def test_a_source_that_has_refused_for_a_day_is_dropped_until_someone_asks_again(con, tmp_path, feeds):
+    has_been(con, "official-state", 200, 60)
+    has_been(con, "official-state", 407, 26, 12, 1)
+    result = load(con, tmp_path, feeds)
+    assert result["dropped"] == ["official-state"] and asked(con, "official-state") == 4
+    assert result["notices"]["official-state"] is None and result["refused"] == {}
+    assert load(con, tmp_path, feeds, again=("official-state",))["notices"]["official-state"] == 2
+    assert load(con, tmp_path, feeds)["dropped"] == []
+
+
+def test_a_source_that_only_goes_quiet_is_not_dropped(con, tmp_path, feeds, refuse):
+    has_been(con, "official-state", None, 30, 1)
+    refuse["/state-press.xml"] = None
+    with pytest.raises(ValueError, match="official-state.*not answered"):
+        load(con, tmp_path, feeds)
+    assert asked(con, "official-state") == 3
+
+
+def test_every_office_is_listed_with_a_page_for_readers_even_when_the_first_is_down(con, tmp_path, feeds, refuse):
+    refuse["/white-house.xml"] = 500
+    with pytest.raises(ValueError):
+        load(con, tmp_path, feeds)
+    con.rollback()
+    pages = dict(con.execute("SELECT id, url FROM source WHERE id LIKE 'official-%'").fetchall())
+    assert set(pages) == {feed.source for feed in feeds}
+    assert pages["official-state"] == "https://www.state.gov/press-releases/" and pages["official-embassy-havana"] == "https://cu.usembassy.gov/news/"
+    assert not [url for url in pages.values() if "feed" in url or "rss" in url.lower()]
+
+
 @pytest.mark.parametrize("sent", ["<html><body>Technical Difficulties<br></body></html>", "<rss><channel><item><title>No link</title></item></channel></rss>",
                                   "<rss><channel><item><title>A title</title><link>javascript:alert(1)</link><pubDate>Mon, 28 Dec 2026 11:43:04 +0000</pubDate></item></channel></rss>",
                                   "<rss><channel></channel></rss>"])

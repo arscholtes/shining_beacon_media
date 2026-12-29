@@ -3,15 +3,16 @@ White House: https://www.whitehouse.gov/copyright/  ·  State Department, its em
 import re
 import urllib.error
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from ..db import add_source, upsert
-from ..fetch import CRAWLER_AGENT, QUIET_LIMIT, USER_AGENT, fetch, mark_loaded, refusal
+from ..fetch import CRAWLER_AGENT, QUIET_LIMIT, USER_AGENT, fetch, mark_loaded, refusal, refused_for
 
 EASTERN = ZoneInfo("America/New_York")
+DROP_AFTER = timedelta(days=1)  # a source that has refused us for this long is not asked again
 DAY_ONLY = re.compile(r"\w{3}, \d{1,2} \w{3} \d{4}")
 WAR = "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?Site=945&max=20&ContentType="
 
@@ -20,17 +21,19 @@ class Feed(NamedTuple):
     source: str  # every id starts with "official-", which is how the site knows these offices
     name: str    # as a reader sees it
     url: str
+    page: str    # where a reader can go for the same news, since the feed itself is not for people
     agent: str = USER_AGENT
 
 
 FEEDS = (
-    Feed("official-white-house", "White House", "https://www.whitehouse.gov/news/feed/"),
-    Feed("official-war-news", "War Department news", f"{WAR}1"),
-    Feed("official-war-releases", "War Department releases", f"{WAR}9"),
+    Feed("official-white-house", "White House", "https://www.whitehouse.gov/news/feed/", "https://www.whitehouse.gov/news/"),
+    Feed("official-war-news", "War Department news", f"{WAR}1", "https://www.war.gov/"),
+    Feed("official-war-releases", "War Department releases", f"{WAR}9", "https://www.war.gov/"),
     # These two hosts refuse a name that is not in the form crawlers use.
-    Feed("official-state", "State Department", "https://www.state.gov/rss-feed/press-releases/feed/", CRAWLER_AGENT),
-    Feed("official-embassy-havana", "U.S. Embassy Havana", "https://cu.usembassy.gov/feed/", CRAWLER_AGENT),
-    Feed("official-travel", "State Department travel advisories", "https://travel.state.gov/_res/rss/TAsTWs.xml"),
+    Feed("official-state", "State Department", "https://www.state.gov/rss-feed/press-releases/feed/", "https://www.state.gov/press-releases/", CRAWLER_AGENT),
+    Feed("official-embassy-havana", "U.S. Embassy Havana", "https://cu.usembassy.gov/feed/", "https://cu.usembassy.gov/news/", CRAWLER_AGENT),
+    Feed("official-travel", "State Department travel advisories", "https://travel.state.gov/_res/rss/TAsTWs.xml",
+         "https://travel.state.gov/en/international-travel/travel-advisories.html"),
 )
 
 
@@ -60,31 +63,39 @@ def _notices(path):
     return rows
 
 
-def load(con, archive_dir, feeds=FEEDS, quiet_limit=QUIET_LIMIT):
+def load(con, archive_dir, feeds=FEEDS, quiet_limit=QUIET_LIMIT, again=()):
     """Fetch every feed and store its notices. One that leaves its feed is kept; one its office changes is changed.
 
     quiet_limit: how long a source may refuse or ignore every request before the run fails.
-    Returns {"notices": {source: notices in its feed, None when it was not loaded}, "refused": {source: why}}. Raises
-    ValueError naming each feed that answered with something unreadable, once the others are stored.
+    again: sources to ask even though they were dropped, having refused us for DROP_AFTER.
+    Returns {"notices": {source: notices in its feed, None when it was not loaded}, "refused": {source: why}, "dropped":
+    [sources not asked]}. Raises ValueError naming each feed that failed any other way, once the others are stored.
     """
-    notices, refused, unreadable = {}, {}, []
+    notices, refused, dropped, failed = {feed.source: None for feed in feeds}, {}, [], []
     for feed in feeds:
-        add_source(con, feed.source, feed.name, feed.url, "public domain")
-        notices[feed.source] = None
+        add_source(con, feed.source, feed.name, feed.page, "public domain")
+    con.commit()
+    for feed in feeds:
+        if feed.source not in again and refused_for(con, feed.source) >= DROP_AFTER:
+            dropped.append(feed.source)
+            continue
         try:
             got = fetch(con, feed.source, feed.url, archive_dir, agent=feed.agent)
             rows = _notices(got.path)
         except urllib.error.URLError as error:
-            refused[feed.source] = refusal(con, feed.source, error, quiet_limit)
+            try:
+                refused[feed.source] = refusal(con, feed.source, error, quiet_limit)
+            except (urllib.error.HTTPError, RuntimeError) as failure:
+                failed.append(f"{feed.source}: {failure}")
             continue
         except ValueError as error:
-            unreadable.append(f"{feed.source}: {error}")
+            failed.append(f"{feed.source}: {error}")
             continue
         for row in rows:
             upsert(con, "official_notice", {**row, "source_id": feed.source}, ("url",))
         mark_loaded(con, got.id)
         con.commit()
         notices[feed.source] = len(rows)
-    if unreadable:
-        raise ValueError("; ".join(unreadable))
-    return {"notices": notices, "refused": refused}
+    if failed:
+        raise ValueError("; ".join(failed))
+    return {"notices": notices, "refused": refused, "dropped": dropped}

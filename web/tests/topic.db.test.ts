@@ -85,7 +85,7 @@ describe("a topic's page", () => {
   test("lists the government notices its words find, the newest first, with when each office last answered", () => inRolledBackTransaction(async (tx) => {
     await seedTopics(tx);
     await tx`update editorial.topic set watch_words = array['stopgap'] where id = 'budget'`;
-    await tx`insert into public_record.source (id, name, url) values ('official-made-up', 'A made-up office', 'https://example.org'), ('official-silent', 'A silent office', 'https://example.org')`;
+    await tx`insert into public_record.source (id, name, url) values ('official-made-up', 'A made-up office', 'https://example.org/made-up'), ('official-silent', 'A silent office', 'https://example.org/silent')`;
     await tx`insert into public_record.official_notice (url, source_id, title, day, clock) values
       ('https://example.org/1', 'official-made-up', 'A made-up stopgap notice', '2026-12-02', '09:00'), ('https://example.org/2', 'official-made-up', 'A second stopgap notice', '2026-12-03', null),
       ('https://example.org/3', 'official-made-up', 'Something else', '2026-12-04', '09:00')`;
@@ -95,7 +95,7 @@ describe("a topic's page", () => {
     const official = (await topicPage("budget", tx))!.official!;
     expect(official.notices.map((n) => [n.title, n.office, n.day, n.clock, n.url])).toEqual([
       ["A second stopgap notice", "A made-up office", "2026-12-03", null, "https://example.org/2"], ["A made-up stopgap notice", "A made-up office", "2026-12-02", "09:00", "https://example.org/1"]]);
-    expect(official.offices).toEqual([{ name: "A made-up office", answered: Date.parse("2026-12-28T20:15:00Z") }, { name: "A silent office", answered: null }]);
+    expect(official.offices).toEqual([{ name: "A made-up office", answered: Date.parse("2026-12-28T20:15:00Z"), page: "https://example.org/made-up" }, { name: "A silent office", answered: null, page: "https://example.org/silent" }]);
   }));
 
   test("has no notices for a topic that watches for no words", () => inRolledBackTransaction(async (tx) => {
