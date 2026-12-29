@@ -31,6 +31,14 @@ describe("a skit's film", () => {
     expect(words(renderToStaticMarkup(<ClosingCard strip={{ ...strip, facts: [] }} />))).not.toContain("What is real in it");
   });
 
+  test("is lettered for a phone: the speech, the names and the facts are larger than on a page", () => {
+    const css = read("components/broadcast/SkitFilm.module.css");
+    const size = (rule: RegExp) => Number(css.match(rule)?.[1] ?? 0);
+    expect(size(/\.film \[data-bubble\] \{[^}]*font-size: ([\d.]+)vh/)).toBeGreaterThanOrEqual(2.8);
+    expect(size(/\.film \[data-name\] \{[^}]*font-size: ([\d.]+)vh/)).toBeGreaterThanOrEqual(1.8);
+    expect(size(/\.facts li \{[^}]*font: 600 ([\d.]+)vh/)).toBeGreaterThanOrEqual(4);
+  });
+
   test("tells the recorder when it starts, once the studio has loaded, and when it is over", () => {
     const film = read("components/broadcast/SkitFilm.tsx");
     expect(film).toContain("window.__film?.(");
