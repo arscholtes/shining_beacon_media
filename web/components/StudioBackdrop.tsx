@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Strip } from "../lib/backstage.ts";
-import { cameraAt, LAYERS, layerHref, shotCameras, STUDIOS } from "../lib/studios.ts";
+import { cameraAt, LAYERS, layerHref, PEOPLE, shotCameras, STUDIOS } from "../lib/studios.ts";
 import styles from "./StudioBackdrop.module.css";
 import { StudioCrew } from "./StudioCrew.tsx";
 import { StudioPan } from "./StudioPan.tsx";
@@ -30,9 +30,9 @@ export function StudioBackdrop(props: { showId: string; strip?: Strip | null } |
   if ("week" in props) return <WeekStage {...props} />;
   if ("lineup" in props) return <LineupStage lineup={props.lineup} />;
   const { showId, strip = null } = props;
-  const { people } = studioOf(showId);
+  studioOf(showId);
   return (
-    <div className={styles.studio} aria-hidden="true" style={people ? { "--people": people } as CSSProperties : undefined}>
+    <div className={styles.studio} aria-hidden="true" style={{ "--people": PEOPLE } as CSSProperties}>
       <div className={styles.pan}>
         <Layers showId={showId} />
         <StudioCrew showId={showId} strip={strip} />
@@ -57,9 +57,9 @@ function WeekStage({ week, at }: { week: Strip[]; at: number }) {
     <div className={`${styles.studio} ${styles.lineup}`} aria-hidden="true" data-lineup-stage data-shown>
       <div className={styles.rooms}>
         {rooms.map((showId, i) => {
-          const { accent, people } = studioOf(showId), cast = week.slice(0, at + 1).findLast((s) => s.showId === showId) ?? week.find((s) => s.showId === showId)!;
+          const { accent } = studioOf(showId), cast = week.slice(0, at + 1).findLast((s) => s.showId === showId) ?? week.find((s) => s.showId === showId)!;
           return (
-            <div key={showId} className={styles.room} data-lineup-studio={i} data-role={i === 0 ? "on" : undefined} style={{ "--acc": accent, ...(people && { "--people": people }) } as CSSProperties}>
+            <div key={showId} className={styles.room} data-lineup-studio={i} data-role={i === 0 ? "on" : undefined} style={{ "--acc": accent, "--people": PEOPLE } as CSSProperties}>
               <div className={styles.pan}><Layers showId={showId} /><StudioCrew showId={showId} strip={cast} /></div>
               <div className={styles.scan} />
             </div>

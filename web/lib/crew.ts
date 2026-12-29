@@ -58,9 +58,9 @@ function shuffled<T>(list: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** The middle of the floor, where people talking stand, and how far apart they do: closer in a great room, where they are smaller. */
+/** The middle of the floor, where people talking stand, and how far apart they do. */
 export const MIDDLE = 2740;
-const apart = (showId: string) => (STUDIOS[showId]!.people ? 240 : 340);
+const APART = 240;
 
 /**
  * @param day [string] the date in Eastern time, YYYY-MM-DD
@@ -69,7 +69,7 @@ const apart = (showId: string) => (STUDIOS[showId]!.people ? 240 : 340);
  * @return [Visit] who is on the studio's floor, each at a different place, and where becs is
  */
 export function pickVisit(showId: string, day: string, rand: () => number, strip: Strip | null = null): Visit {
-  const rig = showId === "among-nations", APART = apart(showId);
+  const rig = showId === "among-nations";
   const cast = [...new Set(strip?.lines.map((l) => l.who))].filter((id) => id !== "becs").map((id) => CREW.find((p) => p.id === id)!);
   const away = (p: Person) => p.figure === "desk" && !rig;
   const here = strip?.showId === showId ? cast : [];

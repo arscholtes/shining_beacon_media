@@ -5,7 +5,7 @@ import { cameraTime } from "../lib/camera.ts";
 import { type Figure, MIDDLE, nextAcross, type Person as Crew, pickVisit, tag, type Visit } from "../lib/crew.ts";
 import { easternToday } from "../lib/dates.ts";
 import { nextStrip, NOTHING, stage, whileSeen } from "../lib/stage.ts";
-import { type Look, MOVING, RIG_SPOT, STUDIOS, TRANSITION_MS, WALK } from "../lib/studios.ts";
+import { type Look, MOVING, PEOPLE, RIG_SPOT, STUDIOS, TRANSITION_MS, WALK } from "../lib/studios.ts";
 import "./lamp.css";
 import styles from "./StudioBackdrop.module.css";
 import { useStage } from "./useStage.ts";
@@ -206,7 +206,7 @@ function Bubble({ line }: { line: Line }) {
 /** becs: the site's lamp, listening, with her label under her wherever she stands. */
 function Becs({ at, line }: { at: number; line: Line | null }) {
   return (
-    <div className={styles.becs} data-person="becs" style={{ left: `calc(${pct(at)} - 6vh * var(--people, 1))` }}>
+    <div className={styles.becs} data-person="becs" style={{ left: `calc(${pct(at)} - 6vh * var(--people))` }}>
       {line && <Bubble line={line} />}
       <div className={styles.float}><Lamp /></div>
       <span className={styles.label}>{tag({ name: "Becs", job: "Host" })}</span>
@@ -279,7 +279,7 @@ export function StudioCrew({ showId, strip }: { showId: string; strip: Strip | n
       const ltr = Math.random() < 0.5, id = ++next;
       out.add(person.id);
       setWalkers((all) => [...all, { id, ltr, from: ltr ? inView - 34 * UNITS_PER_VH : inView + wide + 2 * UNITS_PER_VH, person }]);
-      later(() => { out.delete(person.id); setWalkers((all) => all.filter((w) => w.id !== id)); }, (WALK.seconds / (STUDIOS[showId]!.people ?? 1) + 1) * 1000);
+      later(() => { out.delete(person.id); setWalkers((all) => all.filter((w) => w.id !== id)); }, (WALK.seconds / PEOPLE + 1) * 1000);
     };
     crossing.current = (id) => { const person = today.walkers.find((p) => p.id === id); cross(person ?? null); return person !== undefined; };
     if (today.walkers.length) {

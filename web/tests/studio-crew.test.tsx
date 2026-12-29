@@ -104,7 +104,7 @@ describe("the walk", () => {
   });
 
   test("the styles walk at the pace the step is worked out for", () => {
-    expect(css).toMatch(new RegExp(`animation: [\\w-]*walk calc\\(${WALK.seconds}s / var\\(--people, 1\\)\\) linear forwards`));
+    expect(css).toMatch(new RegExp(`animation: [\\w-]*walk calc\\(${WALK.seconds}s / var\\(--people\\)\\) linear forwards`));
     expect(css).toContain(`animation-duration: ${WALK.cycle}s`);
     expect(css).toContain(`rotate(-${WALK.swing}deg)`);
     expect(css).toContain(`rotate(${WALK.swing}deg)`);
