@@ -64,9 +64,14 @@ def _plain(text):
     return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
 
 
+def _unbracketed(line):
+    """Returns a line with no brackets round what someone does; the site already sets that apart."""
+    return {**line, "does": line["does"].strip().strip("()").strip()} if "does" in line else line
+
+
 def _strip(answer, brief):
     """Returns the strip an answer describes, with its day, studio and facts taken from the brief."""
-    return {"date": brief["date"], "show": brief["show"], "today": answer["today"], "facts": [brief["facts"][n] for n in answer["used"]], "lines": answer["lines"]}
+    return {"date": brief["date"], "show": brief["show"], "today": answer["today"], "facts": [brief["facts"][n] for n in answer["used"]], "lines": [_unbracketed(line) for line in answer["lines"]]}
 
 
 def problems(answer, brief):
