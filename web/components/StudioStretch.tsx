@@ -6,7 +6,7 @@ import { type skitsOf, stage } from "../lib/stage.ts";
 import { markHref } from "../lib/studios.ts";
 import { StudioScreen } from "./StudioScreen.tsx";
 import styles from "./StudioStretch.module.css";
-import { stopSkit, useStage } from "./useStage.ts";
+import { stopSkit, takeKeyboard, useStage } from "./useStage.ts";
 import { DATE, EDITIONS } from "./VideoCard.tsx";
 
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -57,7 +57,7 @@ export function StudioStretch({ showId, showName, today, strip, episode, skits }
         {skits.length > 0 && (
           <div className={styles.skits}>
             {on === "skit"
-              ? <button type="button" autoFocus onClick={(e) => stopSkit(e.currentTarget.parentElement!)}>Stop the skit</button>
+              ? <button type="button" ref={takeKeyboard} onClick={(e) => stopSkit(e.currentTarget.parentElement!)}>Stop the skit</button>
               : skits.map((s) => <button key={s.label} type="button" onClick={(e) => play(s.strips, e.currentTarget)}>{s.label}</button>)}
           </div>
         )}
