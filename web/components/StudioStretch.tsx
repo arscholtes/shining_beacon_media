@@ -1,22 +1,73 @@
+"use client";
 import type { Strip } from "../lib/backstage.ts";
 import { peopleIn } from "../lib/crew.ts";
-import { STUDIOS } from "../lib/studios.ts";
+import type { Episode } from "../lib/db/onair.ts";
+import type { skitsOf } from "../lib/stage.ts";
+import { markHref } from "../lib/studios.ts";
+import { StudioScreen } from "./StudioScreen.tsx";
 import styles from "./StudioStretch.module.css";
+import { playSkits, stopSkit, takeKeyboard, useStage } from "./useStage.ts";
+import { DATE, EDITIONS } from "./VideoCard.tsx";
 
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
+type Props = {
+  showId: string; showName: string;
+  /** today in Eastern time, YYYY-MM-DD */
+  today: string;
+  /** today's strip, whichever studio it is in */
+  strip: Strip | null;
+  /** the show's latest episode, which is on the screen */
+  episode: Episode | null;
+  skits: ReturnType<typeof skitsOf>;
+};
+
 /**
- * A clear view of the studio behind a show's page: one window with nothing over it but who is in today. The day's strip plays
- * while a reader is here (StudioCrew looks for data-stretch).
- * @param today [string] today in Eastern time, YYYY-MM-DD
+ * The studio on a show's page, one window of it: the latest episode on the big screen, who is on set, and buttons that play the
+ * show's skits. The crew are in the studio behind (StudioCrew looks for data-stretch); a skit clears the screen out of their way.
  */
-export function StudioStretch({ showId, today, strip }: { showId: string; today: string; strip: Strip | null }) {
+export function StudioStretch({ showId, showName, today, strip, episode, skits }: Props) {
+  const { on } = useStage();
+  const watch = episode?.youtubeId ? { href: `https://www.youtube.com/watch?v=${episode.youtubeId}`, label: "Like or comment on YouTube" } : episode?.url ? { href: episode.url, label: "Watch" } : null;
   return (
-    <div className={styles.stretch} data-stretch>
-      <p className={styles.line}>
-        <span>{`In Studio ${STUDIOS[showId]!.num} today: ${LIST.format(peopleIn(showId, today, strip))}`}</span>{" "}
-        {strip?.showId === showId && <a href="/backstage">Read today’s strip</a>}
-      </p>
-    </div>
+    <section id="latest" aria-labelledby="latest-h" className={styles.stretch} data-stretch data-stage={on}>
+      <div className={styles.top}>
+        <div className={styles.bar}>
+          <h2 id="latest-h">{episode ? episode.title : `${showName}’s studio`}</h2>
+          {episode?.dek && <p>{episode.dek}</p>}
+          {episode && (
+            <p className={styles.meta}>
+              {episode.edition && <span>{EDITIONS[episode.edition]}</span>}
+              {episode.published && <span>{DATE.format(new Date(episode.published))}</span>}
+              {episode.sources > 0 && <span>{`Sources: ${episode.sources} ${episode.sources === 1 ? "document" : "documents"}`}</span>}
+              {watch && <a href={watch.href} rel="noreferrer">{watch.label}</a>}
+            </p>
+          )}
+          <p className={styles.line}>
+            <span>{`On set today: ${LIST.format(peopleIn(showId, today, strip))}`}</span>{" "}
+            {strip?.showId === showId && <a href="/backstage">Read today’s strip</a>}
+          </p>
+        </div>
+        {skits.length > 0 && (
+          <div className={styles.skits}>
+            {on === "skit"
+              ? <button type="button" ref={takeKeyboard} onClick={(e) => stopSkit(e.currentTarget.parentElement!)}>Stop the skit</button>
+              : skits.map((s) => <button key={s.label} type="button" onClick={() => playSkits(s.strips)}>{s.label}</button>)}
+          </div>
+        )}
+      </div>
+      <div className={styles.set}>
+        {episode?.youtubeId
+          ? <StudioScreen episode={episode} youtubeId={episode.youtubeId} />
+          : (
+            <div className={`${styles.screen} ${styles.sign}`}>
+              <img src={markHref(showId)} alt="" loading="lazy" />
+              {!episode && <p>{`No episode of ${showName} is published yet.`}</p>}
+              {episode && watch && <a href={watch.href} className="button primary" rel="noreferrer">{watch.label}</a>}
+            </div>
+          )}
+        <span className={styles.onair} aria-hidden="true">On air</span>
+      </div>
+    </section>
   );
 }

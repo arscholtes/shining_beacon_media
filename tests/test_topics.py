@@ -128,3 +128,110 @@ def test_the_command_refuses_to_act_without_an_editors_name(record, database_url
     assert run("add", "budget", "us-119-hr-1", editor="A. Made-up Editor").returncode == 0
     listed = run("list", "budget")
     assert listed.returncode == 0 and "H.R. 1" in listed.stdout and "A. Made-up Editor" in listed.stdout
+
+
+STRIKE = {"day": "2026-11-20", "time": "01:57", "says": "A made-up strike hits a made-up port.", "by": "A. Made-up General, via Example News",
+          "source": "https://example.org/strike", "war_powers": "hostilities"}
+ANSWER = {"day": "2026-11-20", "says": "The made-up country asks for a meeting.", "by": "Example Wire", "source": "https://example.org/answer"}
+UNKNOWN = {"unknown": "How much was destroyed. No independent check yet."}
+
+
+def facts(con):
+    return con.execute("""SELECT day, clock, says, said_by, source_url, war_powers_step, added_by FROM topic_fact
+                          WHERE withdrawn_at IS NULL ORDER BY id""").fetchall()
+
+
+def test_an_editor_adds_what_is_known_each_with_who_says_it_and_a_link_and_what_is_not(record):
+    from sbm_data import editorial
+
+    opened(record)
+    assert len(editorial.add_topic_facts(record, "budget", [STRIKE, ANSWER, UNKNOWN], "A. Made-up Editor")) == 3
+    assert facts(record) == [
+        ("2026-11-20", "01:57", STRIKE["says"], STRIKE["by"], STRIKE["source"], "hostilities", "A. Made-up Editor"),
+        ("2026-11-20", None, ANSWER["says"], ANSWER["by"], ANSWER["source"], None, "A. Made-up Editor"),
+        (None, None, UNKNOWN["unknown"], None, None, None, "A. Made-up Editor")]
+
+
+@pytest.mark.parametrize("wrong", [
+    {**STRIKE, "by": ""}, {**STRIKE, "source": "a rumour"}, {**STRIKE, "says": " "}, {**STRIKE, "day": "2026-13-45"}, {**STRIKE, "time": "25:00"},
+    {**STRIKE, "time": None}, {**STRIKE, "war_powers": "a guess"}, {"unknown": ""}, {**UNKNOWN, "source": "https://example.org/x"}, {**ANSWER, "sorce": "a typo"}])
+def test_a_list_holding_one_fact_that_breaks_a_rule_stores_nothing(record, wrong):
+    from sbm_data import editorial
+
+    opened(record)
+    with pytest.raises(ValueError):
+        editorial.add_topic_facts(record, "budget", [ANSWER, wrong], "A. Made-up Editor")
+    assert facts(record) == []
+
+
+def test_facts_need_a_named_editor_and_an_open_topic(record):
+    from sbm_data import editorial
+
+    opened(record)
+    with pytest.raises(ValueError):
+        editorial.add_topic_facts(record, "budget", [STRIKE], "")
+    editorial.close_topic(record, "budget", "A. Made-up Editor")
+    with pytest.raises(ValueError):
+        editorial.add_topic_facts(record, "budget", [STRIKE], "A. Made-up Editor")
+    assert facts(record) == []
+
+
+def test_adding_the_same_list_again_adds_nothing(record):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.add_topic_facts(record, "budget", [STRIKE, UNKNOWN], "A. Made-up Editor")
+    assert editorial.add_topic_facts(record, "budget", [STRIKE, UNKNOWN, ANSWER], "B. Made-up Editor") == [3]
+    assert [row[-1] for row in facts(record)] == ["A. Made-up Editor", "A. Made-up Editor", "B. Made-up Editor"]
+
+
+def test_one_fact_at_a_time_starts_the_war_powers_clock(record):
+    from sbm_data import editorial
+
+    opened(record)
+    editorial.add_topic_facts(record, "budget", [STRIKE], "A. Made-up Editor")
+    with pytest.raises(ValueError):
+        editorial.add_topic_facts(record, "budget", [{**STRIKE, "time": "02:10", "says": "Another first strike."}], "A. Made-up Editor")
+    assert len(facts(record)) == 1
+
+
+def test_a_fact_that_was_wrong_leaves_the_page_and_enters_the_corrections_log(record):
+    from sbm_data import editorial
+
+    opened(record)
+    [fact_id] = editorial.add_topic_facts(record, "budget", [STRIKE], "A. Made-up Editor")
+    for now_is, editor in (("", "B. Made-up Editor"), ("It was a drill.", "")):
+        with pytest.raises(ValueError):
+            editorial.withdraw_topic_fact(record, fact_id, now_is, editor)
+    editorial.withdraw_topic_fact(record, fact_id, "It was a drill.", "B. Made-up Editor")
+    assert facts(record) == []
+    assert record.execute("SELECT entity_type, entity_id, was, now_is, created_by FROM correction").fetchall() == [
+        ("topic", "budget", STRIKE["says"], "It was a drill.", "B. Made-up Editor")]
+    with pytest.raises(ValueError):
+        editorial.withdraw_topic_fact(record, fact_id, "It was a drill.", "B. Made-up Editor")
+    editorial.add_topic_facts(record, "budget", [STRIKE], "A. Made-up Editor")
+    assert len(facts(record)) == 1
+
+
+def test_the_command_adds_a_file_of_facts_lists_them_and_withdraws_one(record, database_url, tmp_path):
+    import json
+
+    run = lambda *args: subprocess.run([sys.executable, "scripts/topics.py", *args], cwd=ROOT, capture_output=True, text=True,
+                                       env={**os.environ, "SBM_DATABASE_URL": database_url, "SBM_EDITOR": "A. Made-up Editor"})
+    opened(record)
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps([STRIKE, UNKNOWN]))
+    added = run("facts", "budget", str(path))
+    assert added.returncode == 0 and "added 2 facts" in added.stdout, added.stderr
+    listed = run("list", "budget")
+    assert STRIKE["says"] in listed.stdout and UNKNOWN["unknown"] in listed.stdout
+    assert run("withdraw", "1", "--now", "It was a drill.").returncode == 0
+    assert STRIKE["says"] not in run("list", "budget").stdout
+
+
+def test_the_command_sets_the_words_a_topic_watches_for(record, database_url):
+    opened(record)
+    ran = subprocess.run([sys.executable, "scripts/topics.py", "watch", "budget", "budget", "stopgap"], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, "SBM_DATABASE_URL": database_url, "SBM_EDITOR": "A. Made-up Editor"})
+    assert ran.returncode == 0, ran.stderr
+    assert record.execute("SELECT watch_words FROM topic WHERE id = 'budget'").fetchone() == (["budget", "stopgap"],)

@@ -59,7 +59,8 @@ function shuffled<T>(list: readonly T[], rand: () => number): T[] {
 }
 
 /** The middle of the floor, where people talking stand, and how far apart they do. */
-const MIDDLE = 2740, APART = 240;
+export const MIDDLE = 2740;
+const APART = 240;
 
 /**
  * @param day [string] the date in Eastern time, YYYY-MM-DD
@@ -93,4 +94,15 @@ export function pickVisit(showId: string, day: string, rand: () => number, strip
 export function peopleIn(showId: string, day: string, strip: Strip | null): string[] {
   const { crew, walkers } = pickVisit(showId, day, () => 0, strip);
   return [...crew.map((c) => c.person), ...walkers].map((p) => p.name).concat("Becs");
+}
+
+/**
+ * Who crosses the floor with the cable next: the one whose turn it is, or the next who is not already on their way across.
+ * @param people the shift's cable walkers
+ * @param out the ids of those crossing now
+ * @param turn how many crossings there have been
+ * @return [Person | null] null while every one of them is on the floor
+ */
+export function nextAcross(people: Person[], out: ReadonlySet<string>, turn: number): Person | null {
+  return people.map((_, i) => people[(turn + i) % people.length]!).find((p) => !out.has(p.id)) ?? null;
 }

@@ -136,6 +136,14 @@ gets a tab in the header after the fixed sections, and a page at `/topics/[id]`:
 and every roll call on them. The page reads the bills and votes from the record; only which bills belong is the topic's.
 A closed topic loses its tab and keeps its page.
 
+A topic can hold timed facts (`editorial.topic_fact`): what happened, who says so and the link, then what is not known. Its
+page lists them, and so does the War Monitor for an open topic with a fact that U.S. forces entered hostilities. That fact
+starts the War Powers clock (`warPowersClock` in `lib/topic.ts`): 48 hours to report to Congress, then 60 days. The clock
+stops when an editor adds the fact that the report was made.
+
+A topic with `watch_words` also lists the government notices whose title holds one (`editorial.topic_notice` decides), with
+when each office last answered. These need no review, so the heading always says they are the government's own words.
+
 ## Articles
 
 An article is a writer agent's draft a named editor has published (`editorial.article`, written by `scripts/articles.py`).

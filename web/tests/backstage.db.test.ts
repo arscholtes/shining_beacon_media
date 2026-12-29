@@ -1,7 +1,7 @@
 // Which strips the Backstage page shows: approved, and not before their day.
 import { afterAll, describe, expect, test } from "vitest";
 import { sql } from "../lib/db/client.ts";
-import { stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
+import { soFar, stripsIn, stripsOfWeek, stripSpan } from "../lib/db/backstage.ts";
 import { inRolledBackTransaction } from "./helpers/db.ts";
 
 afterAll(() => sql.end());
@@ -27,5 +27,25 @@ describe("a week of strips", () => {
     await seed(tx);
     expect(await stripSpan("2026-11-05", tx)).toEqual({ first: "2026-10-27", newest: "2026-11-04" });
     expect(await stripSpan("2026-10-01", tx)).toBeNull();
+  }));
+});
+
+describe("the story in one studio", () => {
+  test("is every approved strip set there up to today, newest first", () => inRolledBackTransaction(async (tx) => {
+    await seed(tx);
+    await tx`update editorial.backstage_strip set show_id = 'so-ordered' where strip_date = '2026-11-02'`;
+    expect((await stripsIn("yea-or-nay", "2026-11-05", tx)).map((s) => s.date)).toEqual(["2026-11-04", "2026-10-27"]);
+    expect((await stripsIn("so-ordered", "2026-11-05", tx)).map((s) => s.date)).toEqual(["2026-11-02"]);
+    expect(await stripsIn("among-nations", "2026-11-05", tx)).toEqual([]);
+  }));
+
+  test("opens with the newest approved words, from their Monday on", () => inRolledBackTransaction(async (tx) => {
+    for (const [week, words, editor] of [["2026-10-26", "The first week.", "An Editor"], ["2026-11-02", "The second week.", "An Editor"], ["2026-11-09", "A draft.", null], ["2026-11-16", "Next week.", "An Editor"]] as const) {
+      await tx`insert into editorial.backstage_so_far (show_id, week, words, writer, approved_by) values ('yea-or-nay', ${week}, ${words}, 'backstage', ${editor})`;
+    }
+    expect(await soFar("yea-or-nay", "2026-11-01", tx)).toBe("The first week.");
+    expect(await soFar("yea-or-nay", "2026-11-12", tx)).toBe("The second week.");
+    expect(await soFar("yea-or-nay", "2026-10-01", tx)).toBeNull();
+    expect(await soFar("so-ordered", "2026-11-12", tx)).toBeNull();
   }));
 });

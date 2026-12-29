@@ -1,4 +1,4 @@
-// The clear view of the studio on a show's page: one window with nothing over it, who is in today, and a camera that goes to them.
+// The studio on a show's page: one window of it, with the episode on its screen, who is in today, and a camera that goes to them.
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
@@ -9,6 +9,7 @@ import { peopleIn } from "../lib/crew.ts";
 
 const DAY = "2026-12-28";
 const strip: Strip = { date: DAY, showId: "yea-or-nay", clock: null, today: "A day.", facts: [], lines: [{ who: "dot", says: "Ten." }, { who: "kenji", says: "Hi." }, { who: "walt", does: "Walt crosses." }] };
+const stretch = (showId: string, today: Strip | null) => renderToStaticMarkup(<StudioStretch showId={showId} showName="A Show" today={DAY} strip={today} episode={null} skits={[]} />);
 const words = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
@@ -41,27 +42,30 @@ describe("who is in", () => {
 
 describe("the clear view on the page", () => {
   test("says in words who is in, and links the strip only in its own studio", () => {
-    const here = renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={strip} />);
-    expect(words(here)).toBe("In Studio 1 today: Dot, Kenji, Nadia, Walt and Becs Read today’s strip");
+    const here = stretch("yea-or-nay", strip);
+    expect(words(here)).toContain("On set today: Dot, Kenji, Nadia, Walt and Becs Read today’s strip");
     expect(here).toContain('<a href="/backstage">Read today’s strip</a>');
-    expect(words(renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={null} />))).toBe("In Studio 1 today: Dot, Nadia and Becs");
-    expect(renderToStaticMarkup(<StudioStretch showId="the-whip-count" today={DAY} strip={strip} />)).not.toContain("/backstage");
+    expect(words(stretch("yea-or-nay", null))).toContain("On set today: Dot, Nadia and Becs");
+    expect(stretch("the-whip-count", strip)).not.toContain("/backstage");
   });
 
-  test("is one window tall while the studio moves and half that when it is still, and is not one of the page's cards", () => {
+  test("is one window tall while the studio moves and half that when it is still", () => {
     const css = read("components/StudioStretch.module.css");
     expect(css).toMatch(/\.stretch \{[^}]*min-height: 50svh;/);
     expect(css).toMatch(/@media \(max-height: 2400px\) and \(prefers-reduced-motion: no-preference\) \{\s*\.stretch \{ min-height: 100svh; \}/);
-    expect(renderToStaticMarkup(<StudioStretch showId="yea-or-nay" today={DAY} strip={null} />)).toMatch(/^<div [^>]*data-stretch/);
+    expect(stretch("yea-or-nay", null)).toMatch(/^<section [^>]*data-stretch/);
   });
 
-  test("comes straight after the show's title card", () => {
-    expect(read("components/ShowPageView.tsx")).toMatch(/<\/header>\s*<StudioStretch showId=\{show\.id\} today=\{today\} strip=\{strip\} \/>/);
+  test("is not one of the page's cards, which are frosted: the studio shows through it clearly", () => {
+    const cards = read("components/ShowPageView.module.css").match(/^.*\.page > section[^{]*\{/gm)!;
+    expect(cards.length).toBeGreaterThan(0);
+    for (const rule of cards) expect(rule).toContain(".page > section:not([data-stretch])");
   });
 
-  test("is where the strip plays: it starts when a reader reaches it and stops when they leave", () => {
+  test("is where the strip plays: it starts when a reader asks for it and stops when they leave", () => {
     const crew = read("components/StudioCrew.tsx");
     expect(crew).toContain('document.querySelector("[data-stretch]")');
     expect(crew).toContain("IntersectionObserver");
+    expect(crew).not.toMatch(/isIntersecting\) then/);
   });
 });

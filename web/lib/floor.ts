@@ -16,9 +16,13 @@ export type ChamberStatus = {
 const asWritten = (stamp: string) => new Date(`${stamp}Z`);
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 const TIME = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
-const day = (stamp: string) => DAY.format(asWritten(stamp));
-const time = (stamp: string) => `${TIME.format(asWritten(stamp)).replace(/ /g, " ")} ET`;
+/** @return [string] the day of an Eastern wall-clock time, "Mon, Dec 28" */
+export const day = (stamp: string) => DAY.format(asWritten(stamp));
+/** @return [string] the time of an Eastern wall-clock time, "1:57 AM ET" */
+export const time = (stamp: string) => `${TIME.format(asWritten(stamp)).replace(/ /g, " ")} ET`;
 const returnsAt = (stamp: string, proForma: boolean | null) => `${day(stamp)} at ${time(stamp)}${proForma ? " (pro forma)" : ""}`;
+/** @return [string] a moment in milliseconds as Eastern words, "Wed, Dec 30 at 1:57 AM ET" */
+export const momentText = (ms: number) => returnsAt(easternStamp(new Date(ms)), null);
 
 /**
  * @param now [Date] the moment the line is for

@@ -7,6 +7,7 @@ usage: backstage.py check WEEK.json          (prints each problem and exits 1 wh
        backstage.py list
        backstage.py approve 2026-11-02       (the week from that Monday; each strip shows from its own date)
        backstage.py withdraw 2026-11-05      (takes one day's strip off the site)
+       backstage.py withdraw-so-far 2026-11-02 yea-or-nay   (takes that week's story so far in one studio off the site)
 """
 import argparse, json, os, sys
 from pathlib import Path
@@ -20,6 +21,9 @@ for name in ("check", "store"):
 sub.add_parser("list")
 for name in ("approve", "withdraw"):
     sub.add_parser(name).add_argument("day")
+words = sub.add_parser("withdraw-so-far")
+words.add_argument("day")
+words.add_argument("show")
 args = ap.parse_args()
 
 
@@ -35,20 +39,29 @@ if args.command == "check":
         refuse(problems)
     count = len(week["strips"])
     print(f"{count} strip passes the check" if count == 1 else f"{count} strips pass the check")
+    for show, why in (week.get("sits_out") or {}).items():
+        print(f"{show} sits this week out: {why}")
+    if count > 1 and not backstage.is_whole_week(week):
+        print("Not a whole week, so a show left out was not checked for")
     sys.exit(0)
 
 con = db.connect(os.environ["SBM_DATABASE_URL"])
 if args.command == "store":
     try:
-        days = backstage.store(con, json.loads(args.week.read_text()))
+        week = json.loads(args.week.read_text())
+        days = backstage.store(con, week)
     except backstage.Refused as refused:
         refuse(refused.problems)
-    print("\n".join(f"stored {day}" for day in days))
+    print("\n".join([f"stored {day}" for day in days] + [f"stored the story so far in {show}" for show in week.get("so_far") or {}]))
 elif args.command == "list":
     for day, show, writer, approved_by in backstage.strips(con):
         print(f"{day}  {show}  |  " + (f"approved by {approved_by}" if approved_by else f"draft by {writer}"))
 elif args.command == "approve":
-    print("\n".join(f"approved {day}" for day in backstage.approve(con, args.day, os.environ["SBM_EDITOR"])))
+    waiting = [show for show, _, approved_by in backstage.so_far(con, args.day) if approved_by is None]
+    days = backstage.approve(con, args.day, os.environ["SBM_EDITOR"])
+    print("\n".join([f"approved {day}" for day in days] + [f"approved the story so far in {show}" for show in waiting]))
+elif args.command == "withdraw-so-far":
+    backstage.withdraw_so_far(con, args.day, args.show)
 else:
     backstage.withdraw(con, args.day)
 con.close()

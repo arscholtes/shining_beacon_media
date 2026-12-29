@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	 xmlns:media="http://search.yahoo.com/mrss/" >
+<channel>
+	<title>News &#8211; The White House</title>
+	<atom:link href="https://www.whitehouse.gov/news/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.whitehouse.gov/news/</link>
+	<description></description>
+	<lastBuildDate>Mon, 28 Dec 2026 18:54:34 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+<item>
+		<title>Fact Sheet: President Trump Takes Decisive Action to Eliminate Cuba’s Drone and Missile Threat to the American Homeland</title>
+		<link>https://www.whitehouse.gov/fact-sheets/2026/12/fact-sheet-president-trump-takes-decisive-action-to-eliminate-cubas-drone-and-missile-threat-to-the-american-homeland/</link>
+		<pubDate>Mon, 28 Dec 2026 18:54:33 +0000</pubDate>
+		<guid isPermaLink="false">https://www.whitehouse.gov/?p=59378</guid>
+	</item>
+<item>
+		<title>Congressional Bills H.R. 8481 and H.R. 9237 Signed into Law</title>
+		<link>https://www.whitehouse.gov/briefings-statements/2026/12/congressional-bills-h-r-8481-and-h-r-9237-signed-into-law/</link>
+		<pubDate>Mon, 28 Dec 2026 17:18:07 +0000</pubDate>
+		<guid isPermaLink="false">https://www.whitehouse.gov/?p=59372</guid>
+	</item>
+	</channel>
+</rss>

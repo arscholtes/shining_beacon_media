@@ -1,6 +1,6 @@
 // The studios' crew: twenty people who each look the same every day, work in one studio at a time, and take days off.
 import { describe, expect, test } from "vitest";
-import { CREW, shiftOn, studioOn, tag } from "../lib/crew.ts";
+import { CREW, nextAcross, shiftOn, studioOn, tag } from "../lib/crew.ts";
 import { STUDIOS } from "../lib/studios.ts";
 
 const IDS = Object.keys(STUDIOS);
@@ -31,6 +31,10 @@ describe("a day's shifts", () => {
     }
   });
 
+  test("say what Kenji's desk screen shows: papers to read, and no game", () => {
+    expect(CREW.find((p) => p.id === "kenji")!.about).toBe("Works the one studio outside Washington. Reads every treaty to the last footnote. Insists the footnotes are where the good parts are.");
+  });
+
   test("give a studio about two people a day", () => {
     const each = DAYS.flatMap((day) => IDS.map((id) => shiftOn(id, day).length));
     expect(each.reduce((a, b) => a + b) / each.length).toBeGreaterThan(1.8);
@@ -58,5 +62,20 @@ describe("a day's shifts", () => {
       "2027-01-02": ["dot", "mags"], "2027-01-03": ["mags", "kenji", "june", "theo", "dot", "walt", "rigby"],
     };
     for (const [day, cast] of Object.entries(story)) for (const id of cast) expect(studioOn(who(id), day), `${id} on ${day}`).not.toBeNull();
+  });
+});
+
+describe("crossing the floor with the cable", () => {
+  const walt = CREW.find((p) => p.id === "walt")!, dot = CREW.find((p) => p.id === "dot")!;
+
+  test("is whoever's turn it is", () => {
+    expect(nextAcross([walt, dot], new Set(), 0)).toBe(walt);
+    expect(nextAcross([walt, dot], new Set(), 3)).toBe(dot);
+  });
+
+  test("never puts the same person on the floor twice", () => {
+    expect(nextAcross([walt], new Set(["walt"]), 4)).toBeNull();
+    expect(nextAcross([walt, dot], new Set(["walt"]), 0)).toBe(dot);
+    expect(nextAcross([walt, dot], new Set(["walt", "dot"]), 0)).toBeNull();
   });
 });

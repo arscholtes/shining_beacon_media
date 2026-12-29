@@ -23,3 +23,19 @@ export async function stripSpan(today: string, q: Sql = sql): Promise<{ first: s
     select min(strip_date) as first, max(strip_date) as newest from editorial.backstage_strip where strip_date <= ${today} and approved_by is not null`;
   return span!.first === null ? null : (span as { first: string; newest: string });
 }
+
+/** @return [Promise<Strip[]>] every approved strip set in one show's studio up to today, newest first */
+export async function stripsIn(showId: string, today: string, q: Sql = sql): Promise<Strip[]> {
+  return q<Strip[]>`
+    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    where show_id = ${showId} and strip_date <= ${today} and approved_by is not null
+    order by strip_date desc`;
+}
+
+/** @return [Promise<string | null>] the newest approved words on what has happened in a show's studio, from their Monday on */
+export async function soFar(showId: string, today: string, q: Sql = sql): Promise<string | null> {
+  const [row] = await q<{ words: string }[]>`
+    select words from editorial.backstage_so_far where show_id = ${showId} and week <= ${today} and approved_by is not null
+    order by week desc limit 1`;
+  return row?.words ?? null;
+}
