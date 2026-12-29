@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackstagePlay } from "../../components/BackstagePlay.tsx";
 import { BackstageCast, StripView } from "../../components/BackstageStrip.tsx";
+import { SEASON } from "../../lib/backstage.ts";
 import { mondayOf, shiftWeek } from "../../lib/calendar.ts";
 import { stripsOfWeek, stripSpan } from "../../lib/db/backstage.ts";
 import { easternToday } from "../../lib/dates.ts";
@@ -21,7 +22,7 @@ export default async function BackstagePage({ searchParams }: { searchParams: Pr
   return (
     <div className={`wide ${styles.page}`}>
       <header>
-        <span className="eyebrow blue">On air · Season 1: The New Congress</span>
+        <span className="eyebrow blue">{`On air · ${SEASON}`}</span>
         <h1>Backstage</h1>
         <p className="lead">The studio crew’s story, one strip a day.</p>
         <p className="small">The crew are made-up characters. An AI writer drafts each strip, and a person approves it before it posts. Becs is our AI host.</p>

@@ -39,3 +39,11 @@ export async function soFar(showId: string, today: string, q: Sql = sql): Promis
     order by week desc limit 1`;
   return row?.words ?? null;
 }
+
+/** @return [Promise<Strip | null>] one day's approved strip, or null when there is none or its day is after `latest` */
+export async function stripOn(date: string, latest: string, q: Sql = sql): Promise<Strip | null> {
+  const [strip] = await q<Strip[]>`
+    select strip_date as date, show_id as "showId", clock, today, lines, facts from editorial.backstage_strip
+    where strip_date = ${date} and strip_date <= ${latest} and approved_by is not null`;
+  return strip ?? null;
+}

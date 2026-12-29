@@ -1,0 +1,14 @@
+/* A skit's film, over the whole window and everything else on the page. The studio behind it has no site header to shade. */
+.film { position: fixed; inset: 0; z-index: 1000; isolation: isolate; overflow: hidden; background: #05070e; --stu-head-view: 0px !important; }
+.stage { position: absolute; inset: 0; }
+.where { position: absolute; left: 3.1vw; top: 5vh; margin: 0; padding: 1.7vh 1.6vw; border-radius: 1.3vh; background: rgba(7, 11, 22, 0.88); font: 600 2.4vh/1.4 var(--font-mono), ui-monospace, monospace; color: #e8ecf7; opacity: 0; transition: opacity 0.5s ease; }
+.film[data-part="skit"] .where { opacity: 1; }
+.veil { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 8.8vw; background: rgba(5, 8, 18, 0.62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: opacity 0.5s ease; }
+.film[data-part="skit"] .veil { opacity: 0; }
+.card { max-width: 78vw; }
+.card h1 { margin: 0; font: 600 11vh/1.05 var(--font-serif), Georgia, serif; color: #e8ecf7; }
+.kicker { margin: 0 0 3.2vh; font: 600 2.8vh/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: #e8d9a8; }
+.sub { margin: 2.8vh 0 0; font: 400 4vh/1.3 var(--font-serif), Georgia, serif; color: #c3cbe4; }
+.facts { list-style: none; margin: 0 0 4vh; padding: 0; font: 600 5vh/1.3 var(--font-serif), Georgia, serif; color: #e8ecf7; }
+.facts li + li { margin-top: 2vh; }
+.note { margin: 0.8vh 0 0; font: 400 3.1vh/1.45 var(--font-serif), Georgia, serif; color: #c3cbe4; }
