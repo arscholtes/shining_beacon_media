@@ -13,6 +13,9 @@
 .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 14, 0.94) 0, rgba(5, 7, 14, 0.94) var(--stu-head-page, 480px),
   rgba(5, 7, 14, 0.1) calc(var(--stu-head-page, 480px) + 150px), rgba(5, 7, 14, 0.1) 60%, rgba(5, 7, 14, 0.24)); }
 
+/* Nobody can see the studio while a video covers the screen, so its people hold still until the reader is back. */
+:global(html:has(iframe:fullscreen)) .studio * { animation-play-state: paused !important; }
+
 @keyframes pan0 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc((100vw - 533.34vh) * 0.3), 0, 0); } }
 @keyframes pan1 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc((100vw - 533.34vh) * 1), 0, 0); } }
 @keyframes pan2 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc((100vw - 533.34vh) * 1.12), 0, 0); } }
