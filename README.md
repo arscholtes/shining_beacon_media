@@ -252,6 +252,10 @@ first ping makes the check; its cron schedule and time zone are then set once on
 run that fails, or never comes, is an alert. A ping healthchecks.io does not take never stops a job: the run says so in
 its output and carries on.
 A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
+The nightly, morning and weekly jobs (history, daily, portraits, ucdp) get one second try, the `--again` lines in
+`crontab`: 30 minutes later, or for history once its 50 minutes are up. A second try runs only when the job's last run
+failed. A failed first try tells healthchecks.io only that it started, so one blip that the second try clears sends no
+alert; a failed second try sends one, with what both tries printed.
 
 | Every | Command | Why |
 |---|---|---|
