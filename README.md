@@ -244,6 +244,10 @@ scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a ru
 leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
 A vote job that exits cleanly but missed a vote is recorded as failed, with what it missed: its check compares the roll
 calls the House floor summary named, and the Senate's own list of votes, with what is stored (`sbm_data/checks.py`).
+A floor run fails the same way while the House sits and its floor file has not answered for 15 minutes, and an official
+run while it no longer asks an office that has refused us for a day. The offices in `official.SET_ASIDE` (the State
+Department and the U.S. Embassy Havana, which turn the collectors away) are left out of every run and of that check. One
+comes back once `collect.py official --again <source>` shows it answers and it is taken out of that set.
 With `SBM_HEALTHCHECKS_URL` set (healthchecks.io's ping address and the project's ping key, a secret), every run tells
 healthchecks.io when it starts and how it ended, under the job's name with `SBM_HEALTHCHECKS_PREFIX` before it. The
 first ping makes the check; its cron schedule and time zone are then set once on healthchecks.io to match `crontab`, so a
@@ -256,7 +260,7 @@ A morning job that finds yesterday's still running fails instead. `sbm_data/jobs
 | day, 5:00 a.m. | `scripts/daily.sh` | pulls the open datasets, rebuilds, loads the current Congress's bills, then records every event the store shows. The store ends up holding what its sources say that morning. Other runs look for events only in the tables they wrote |
 | 5 minutes | `collect.py floor` | four requests that mostly answer "unchanged": the House's day and week, the Senate's session days, and its Press Gallery's floor log |
 | 5 minutes | `collect.py votes --only-if-in-session` | new roll calls while a chamber sits |
-| 15 minutes | `collect.py official` | six requests for U.S. government notices, fewer once an office has refused us for a day; a topic that watches for a word lists the ones that hold it |
+| 15 minutes | `collect.py official` | a request for each office's U.S. government notices, none for an office set aside or one that has refused us for a day; a topic that watches for a word lists the ones that hold it |
 | hour | `collect.py votes` | always runs, so a wrong "not in session" cannot hide a vote |
 | week, Monday 9:00 a.m. | `positions.py waiting` | sent to Telegram, and only when a note on an odd part of the record has waited more than a week |
 | week, Monday 7:00 a.m. | `collect.py ucdp` | UCDP publishes its candidate events monthly on no fixed day; six requests that mostly answer "unchanged" |

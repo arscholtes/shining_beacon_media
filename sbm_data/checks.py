@@ -4,7 +4,8 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
-from .loaders import roll_calls
+from .fetch import duration, refused_for
+from .loaders import floor as floor_files, official as official_feeds, roll_calls
 
 # A House roll call the floor summary named, with when it first named it. The Clerk writes "Roll Call 383" when a vote
 # starts; the House numbers its roll calls from 1 again every session, so a number is matched with a stored vote of
@@ -19,6 +20,7 @@ UNSTORED_HOUSE = """
       AND NOT EXISTS (SELECT 1 FROM vote_event v WHERE v.body_id = 'us-house' AND v.roll_number = named.roll
                       AND v.date::date BETWEEN named_at::date - 1 AND named_at::date + 1)
     ORDER BY named_at"""
+HOUSE_FILE_WAIT = "15 minutes"  # while the House sits, how long its floor file may go unanswered; it has missed 26 of 8,000 requests
 
 
 def votes(con, started, root, lag, asks_senate, today=None):
@@ -55,3 +57,28 @@ def _senate(con, started, root, asks_senate, congress, session):
     if never:
         return f"the Senate lists vote {', '.join(map(str, never))} of the {congress}th Congress, session {session}, and the run never asked for it"
     return None
+
+
+
+def floor(con, started, root):
+    """Returns why a floor run left the sitting House's day out of date: its floor file has not answered for HOUSE_FILE_WAIT;
+    None while the House is out or the file answers. The Senate's floor sources refuse in bursts of up to three hours, so
+    they stay the loader's to count, up to fetch.QUIET_LIMIT."""
+    sits = con.execute("SELECT in_session FROM chamber_status WHERE body_id = 'us-house'").fetchone()
+    if not (sits and sits[0]):
+        return None
+    last, recent = con.execute("SELECT max(requested_at), max(requested_at) >= now() - %s::interval FROM fetch_log"
+                               " WHERE source_id = %s AND status IN (200, 304)", (HOUSE_FILE_WAIT, floor_files.HOUSE_DAY)).fetchone()
+    if recent:
+        return None
+    since = f"{last.astimezone(official_feeds.EASTERN):%-I:%M %p %b %-d}" if last else "it was first asked"
+    return f"the House is sitting and its floor file has not answered since {since}"
+
+
+def official(con, started, root):
+    """Returns the offices an official run no longer asks because they have refused us for official.DROP_AFTER; None when it
+    asks them all. A source refusing for less is the loader's to count; one in official.SET_ASIDE is left out by decision."""
+    dropped = [f"the {feed.name} has refused us for {duration(span)}, so the run no longer asks it"
+               for feed in official_feeds.FEEDS
+               if feed.source not in official_feeds.SET_ASIDE and (span := refused_for(con, feed.source)) >= official_feeds.DROP_AFTER]
+    return "; ".join(dropped) or None

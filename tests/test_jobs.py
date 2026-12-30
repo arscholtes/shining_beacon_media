@@ -207,6 +207,13 @@ def test_both_vote_jobs_check_that_they_loaded_every_vote_the_chambers_have_held
         assert jobs.JOBS[name].check.func is checks.votes
 
 
+def test_the_floor_and_official_jobs_check_their_work():
+    from sbm_data import checks, jobs
+
+    assert jobs.JOBS["floor"].check is checks.floor
+    assert jobs.JOBS["official"].check is checks.official
+
+
 def watched(monkeypatch, web, prefix=None):
     """Points the runner at the local server as its healthchecks.io address, under a made-up ping key. Returns that key."""
     monkeypatch.setenv("SBM_HEALTHCHECKS_URL", f"{web[1]}/made-up-ping-key")
