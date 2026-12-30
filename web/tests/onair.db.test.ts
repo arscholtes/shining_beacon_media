@@ -86,12 +86,12 @@ describe("a show's rundown", () => {
 });
 
 describe("roll calls asked for by id", () => {
-  test("are the ones the record holds, by date, with their counts", () => inRolledBackTransaction(async (tx) => {
+  test("are the ones the record holds, newest first, with their counts", () => inRolledBackTransaction(async (tx) => {
     await seedIndiana(tx);
     await tx`insert into public_record.vote_event (id, body_id, date, motion, yea, nay) values
       ('us-88-s-v302', 'us-senate', '1964-06-10', 'HR. 7152.', 71, 29), ('us-88-h-v128', 'us-house', '1964-02-10', 'H.R. 7152.  PASSAGE.', 290, 130)`;
     expect(await rollCalls(["us-88-h-v128", "us-88-s-v302", "us-88-s-v409"], tx)).toEqual([
-      { id: "us-88-h-v128", date: "1964-02-10", yea: 290, nay: 130 }, { id: "us-88-s-v302", date: "1964-06-10", yea: 71, nay: 29 },
+      { id: "us-88-s-v302", date: "1964-06-10", yea: 71, nay: 29 }, { id: "us-88-h-v128", date: "1964-02-10", yea: 290, nay: 130 },
     ]);
   }));
 });

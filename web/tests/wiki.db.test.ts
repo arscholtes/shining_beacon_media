@@ -58,20 +58,20 @@ describe("a Congress", () => {
     ]);
   }));
 
-  test("has its roll calls in the order they were taken, a page at a time", () => inRolledBackTransaction(async (tx) => {
+  test("has its roll calls newest first, a page at a time", () => inRolledBackTransaction(async (tx) => {
     await seedWiki(tx);
-    expect((await congressRollCalls(119, { page: 1, limit: 2 }, tx)).map((v) => v.id)).toEqual(["us-119-1-s-2", "us-119-1-h-5"]);
-    expect((await congressRollCalls(119, { page: 2, limit: 2 }, tx)).map((v) => v.id)).toEqual(["us-119-1-h-6"]);
+    expect((await congressRollCalls(119, { page: 1, limit: 2 }, tx)).map((v) => v.id)).toEqual(["us-119-1-h-6", "us-119-1-h-5"]);
+    expect((await congressRollCalls(119, { page: 2, limit: 2 }, tx)).map((v) => v.id)).toEqual(["us-119-1-s-2"]);
   }));
 });
 
 describe("on this day", () => {
-  test("is the roll calls taken on that month and day in any year, the oldest first", () => inRolledBackTransaction(async (tx) => {
+  test("is the roll calls taken on that month and day in any year, the newest first", () => inRolledBackTransaction(async (tx) => {
     await seedWiki(tx);
     expect(await onThisDay("11-29", { limit: 5 }, tx)).toEqual([
-      { id: "us-29-h-v30", chamber: "U.S. House", congress: 29, date: "1845-11-29", question: "TO TABLE A RESOLUTION", result: null,
-        yea: null, nay: null, bill: null, billTitle: null, sourceId: "test-votes" },
       { id: "us-119-1-h-5", chamber: "U.S. House", congress: 119, date: "2025-11-29", question: "On Passage", result: "Passed",
+        yea: null, nay: null, bill: null, billTitle: null, sourceId: "test-votes" },
+      { id: "us-29-h-v30", chamber: "U.S. House", congress: 29, date: "1845-11-29", question: "TO TABLE A RESOLUTION", result: null,
         yea: null, nay: null, bill: null, billTitle: null, sourceId: "test-votes" },
     ]);
   }));
@@ -81,11 +81,11 @@ describe("on this day", () => {
     expect((await tx`update public_record.vote_event set yea = 231, nay = 195, bill_id = 'us-119-hr-2' where id = 'us-119-1-h-5'`).count).toBe(1);
     await tx`insert into public_record.vote_event (id, body_id, congress, session, date, roll_number, question, result, source_id) values
       ('us-119-2-h-9', 'us-house', 119, 2, '2026-11-29', 9, 'On Passage', 'Failed', 'test-votes')`;
-    expect(await onThisDay("11-29", { limit: 1, newest: true, before: "2026-01-01" }, tx)).toEqual([
+    expect(await onThisDay("11-29", { limit: 1, before: "2026-01-01" }, tx)).toEqual([
       { id: "us-119-1-h-5", chamber: "U.S. House", congress: 119, date: "2025-11-29", question: "On Passage", result: "Passed",
         yea: 231, nay: 195, bill: "H.R. 2", billTitle: "Another", sourceId: "test-votes" },
     ]);
-    expect((await onThisDay("11-29", { limit: 5, newest: true }, tx)).map((v) => v.id)).toEqual(["us-119-2-h-9", "us-119-1-h-5", "us-29-h-v30"]);
+    expect((await onThisDay("11-29", { limit: 5 }, tx)).map((v) => v.id)).toEqual(["us-119-2-h-9", "us-119-1-h-5", "us-29-h-v30"]);
   }));
 });
 
