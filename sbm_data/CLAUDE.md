@@ -135,6 +135,16 @@ fact sheet's shape, so the writers' checker reads an answer as it reads a sheet.
 - An id the record does not hold raises `LookupError` naming it.
 - The command asks on a read-only connection, and a test asks every question on one, so a question that wrote would fail.
 
+## checks.py
+
+What a scheduled job must have done for its run to count. A job in `jobs.py` names its check; the check runs after the job
+exits cleanly, on its own connection, and returns None or the words for what was not done, which the run's `job_run` row
+keeps as `ran, but …`. A check that cannot run is recorded as a failure and raised.
+- The vote check compares the House roll calls the floor summary named (`floor_action`) with those stored, after a wait for
+  the Clerk to publish them, and the Senate's own list of votes, from the copy the run saved, with what the run stored or
+  asked for. It reads the store and that saved copy.
+- A refusal stays the loader's to count, up to `fetch.QUIET_LIMIT`; a check does not fail a run for one.
+
 ## build.py
 
 Runs the open-dataset loaders in a fixed order, because later ones look up rows earlier
