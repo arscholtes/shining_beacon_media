@@ -83,7 +83,7 @@ describe("the confirmation votes on ambassadors and envoys", () => {
 });
 
 describe("the resolutions to block an arms sale", () => {
-  test("are the joint resolutions of disapproval of a sale or export of defense articles in the Congress asked for, the newest filed first, each with its roll calls in the order they were held", () => inRolledBackTransaction(async (tx) => {
+  test("are the joint resolutions of disapproval of a sale or export of defense articles in the Congress asked for, the newest filed first, each with its roll calls newest first", () => inRolledBackTransaction(async (tx) => {
     await seedIndiana(tx);
     await tx`insert into public_record.bill (id, body_id, session, identifier, title, introduced) values
       ('us-119-sjres-900', 'us-senate', '119', 'S.J.Res. 900', 'A joint resolution providing for congressional disapproval of the proposed foreign military sale to a made-up country of certain defense articles and services.', '2026-03-19'),
@@ -104,8 +104,8 @@ describe("the resolutions to block an arms sale", () => {
     ]);
     expect(arms[0]!.votes).toEqual([]);
     expect(arms[1]!.votes).toEqual([
-      { id: "us-119-2-s-899", chamber: "U.S. Senate", date: "2026-04-14", question: "On the Motion to Proceed", result: "Motion to Proceed Rejected", yea: 40, nay: 59 },
       { id: "us-119-2-s-901", chamber: "U.S. Senate", date: "2026-04-15", question: "On the Motion to Discharge", result: "Motion to Discharge Rejected", yea: 36, nay: 63 },
+      { id: "us-119-2-s-899", chamber: "U.S. Senate", date: "2026-04-14", question: "On the Motion to Proceed", result: "Motion to Proceed Rejected", yea: 40, nay: 59 },
     ]);
   }));
 });

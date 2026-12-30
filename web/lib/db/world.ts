@@ -51,14 +51,14 @@ export async function ambassadorVotes(congress: number, q: Sql = sql): Promise<S
 
 /**
  * @param congress [number] the Congress to list
- * @return [Promise<ArmsResolution[]>] the joint resolutions of disapproval of a sale or export of defense articles, the newest filed first, each with its roll calls in the order they were held
+ * @return [Promise<ArmsResolution[]>] the joint resolutions of disapproval of a sale or export of defense articles, the newest filed first, each with its roll calls newest first
  */
 export async function armsResolutions(congress: number, q: Sql = sql): Promise<ArmsResolution[]> {
   return q<ArmsResolution[]>`
     select b.id, b.identifier, b.title, b.introduced, b.source_id as "sourceId",
            coalesce((select json_agg(json_build_object('id', v.id, 'chamber', bo.name, 'date', v.date, 'question', v.question,
                                                        'result', v.result, 'yea', v.yea, 'nay', v.nay)
-                                     order by v.date, v.roll_number nulls last, v.id)
+                                     order by v.date desc, v.roll_number desc nulls last, v.id desc)
                      from public_record.vote_event v join public_record.body bo on bo.id = v.body_id
                      where v.bill_id = b.id), '[]'::json) as votes
     from public_record.bill b

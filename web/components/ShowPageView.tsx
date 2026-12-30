@@ -147,20 +147,17 @@ function SignatureBody({ signature }: { signature: Signature }) {
         </div>
       );
     case "division": {
-      const held = new Map(signature.votes.map((v) => [v.id, v]));
+      const labels = new Map(DIVISION.map((d) => [d.id, d.label]));
       return (
         <>
           <ol className={styles.division}>
-            {DIVISION.filter((d) => held.has(d.id)).map((d) => {
-              const v = held.get(d.id)!;
-              return (
-                <li key={d.id}>
-                  <a href={`/votes/${v.id}`}><strong>{d.label}</strong></a>
-                  <span className="mono">{v.date && DAY.format(new Date(v.date))}</span>
-                  <span className={styles.yea}>{`Yea ${v.yea}`}</span><span className={styles.nay}>{`Nay ${v.nay}`}</span>
-                </li>
-              );
-            })}
+            {signature.votes.map((v) => (
+              <li key={v.id}>
+                <a href={`/votes/${v.id}`}><strong>{labels.get(v.id)}</strong></a>
+                <span className="mono">{v.date && DAY.format(new Date(v.date))}</span>
+                <span className={styles.yea}>{`Yea ${v.yea}`}</span><span className={styles.nay}>{`Nay ${v.nay}`}</span>
+              </li>
+            ))}
           </ol>
           <p className="small">The counts are the record’s, from Voteview.</p>
         </>

@@ -66,12 +66,16 @@ describe("the bills sent to the President", () => {
 });
 
 describe("the vetoes", () => {
-  test("are the bills with a veto in their Library of Congress history, newest first, each with its override votes in the source's words", () => inRolledBackTransaction(async (tx) => {
+  test("are the bills with a veto in their Library of Congress history, newest first, each with its override votes newest first, in the source's words", () => inRolledBackTransaction(async (tx) => {
     await seedWhiteHouse(tx);
+    await tx`insert into public_record.bill_action (bill_id, action_key, date, source_system, description, action_code) values
+      ('us-118-hr-9', 'o1', '2024-07-20', 'Library of Congress', 'Passed House over veto.', '32000'),
+      ('us-118-hr-9', 'o2', '2024-07-25', 'Library of Congress', 'Failed of passage in Senate over veto.', '35000')`;
     expect(await vetoes(10, tx)).toEqual([
       { id: "us-119-hr-2", identifier: "H.R. 2", title: "A vetoed bill", congress: "119", vetoed: "2025-12-29",
         overrides: [{ date: "2026-01-08", code: "33000", description: "Failed of passage in House over veto." }] },
-      { id: "us-118-hr-9", identifier: "H.R. 9", title: "An older veto", congress: "118", vetoed: "2024-07-11", overrides: [] },
+      { id: "us-118-hr-9", identifier: "H.R. 9", title: "An older veto", congress: "118", vetoed: "2024-07-11",
+        overrides: [{ date: "2024-07-25", code: "35000", description: "Failed of passage in Senate over veto." }, { date: "2024-07-20", code: "32000", description: "Passed House over veto." }] },
     ]);
   }));
 });

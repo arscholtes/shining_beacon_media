@@ -45,7 +45,7 @@ export async function sentToPresident(congress: number, q: Sql = sql): Promise<S
     order by p.presented desc, b.id`;
 }
 
-/** @return [Promise<Veto[]>] the `limit` latest bills with a veto in their Library of Congress history, each with its override votes */
+/** @return [Promise<Veto[]>] the `limit` latest bills with a veto in their Library of Congress history, each with its override votes, newest first */
 export async function vetoes(limit: number, q: Sql = sql): Promise<Veto[]> {
   return q<Veto[]>`
     with vetoed as (
@@ -55,7 +55,7 @@ export async function vetoes(limit: number, q: Sql = sql): Promise<Veto[]> {
     )
     select b.id, b.identifier, coalesce(b.title, b.short_title) as title, b.session as congress, v.vetoed,
            coalesce((select json_agg(json_build_object('date', o.date, 'code', o.action_code, 'description', o.description)
-                                     order by o.date, o.action_code)
+                                     order by o.date desc, o.action_code desc)
                      from public_record.bill_action o
                      where o.bill_id = b.id and o.source_system = 'Library of Congress'
                        and o.action_code in ('32000', '33000', '34000', '35000')), '[]') as overrides

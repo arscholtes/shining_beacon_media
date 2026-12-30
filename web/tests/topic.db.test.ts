@@ -66,7 +66,7 @@ describe("a topic's page", () => {
     expect(await topicPage("no-such-topic", tx)).toBeNull();
   }));
 
-  test("gives what is known in the order it happened, then what is not known, and nothing that was withdrawn", () => inRolledBackTransaction(async (tx) => {
+  test("gives what is known newest first, then what is not known, and nothing that was withdrawn", () => inRolledBackTransaction(async (tx) => {
     await seedTopics(tx);
     const by = "A. Made-up General", url = "https://example.org/a", editor = "A. Made-up Editor";
     await tx`insert into editorial.topic_fact (topic_id, day, clock, says, said_by, source_url, war_powers_step, added_by, withdrawn_by, withdrawn_at) values
@@ -78,7 +78,7 @@ describe("a topic's page", () => {
       ('budget', '2026-12-28', '02:00', 'Withdrawn.', ${by}, ${url}, null, ${editor}, ${editor}, now()),
       ('second', '2026-12-28', '02:00', 'Another topic.', ${by}, ${url}, null, ${editor}, null, null)`;
     const page = await topicPage("budget", tx);
-    expect(page?.facts.map((f) => f.says)).toEqual(["First.", "Second.", "Third.", "Fourth, at no known time.", "What is not known."]);
+    expect(page?.facts.map((f) => f.says)).toEqual(["Third.", "Second.", "Fourth, at no known time.", "First.", "What is not known."]);
     expect(page?.facts[1]).toMatchObject({ day: "2026-12-28", clock: "01:57", saidBy: by, source: url, step: "hostilities" });
   }));
 

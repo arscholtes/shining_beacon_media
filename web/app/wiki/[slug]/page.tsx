@@ -51,7 +51,7 @@ async function Congress({ number, page }: { number: number; page: number }) {
       ))}
 
       <section aria-labelledby="rc-h" className="member-section">
-        <div className="section-head"><h2 id="rc-h">Roll calls, in the order taken</h2><span className="mono small">{total.toLocaleString("en-US")} IN ALL</span></div>
+        <div className="section-head"><h2 id="rc-h">Roll calls, newest first</h2><span className="mono small">{total.toLocaleString("en-US")} IN ALL</span></div>
         {rolls.length > 0 ? (
           <ol className={styles.rolls}>
             {rolls.map((v) => (
@@ -61,8 +61,8 @@ async function Congress({ number, page }: { number: number; page: number }) {
           </ol>
         ) : <p className="small">No roll call on this page.</p>}
         <nav aria-label="Pages of roll calls" className={styles.pager}>
-          {page > 1 ? <a href={`/wiki/${congressSlug(number)}?page=${page - 1}#rc-h`}>← Earlier</a> : <span />}
-          {page * PAGE < total && <a href={`/wiki/${congressSlug(number)}?page=${page + 1}#rc-h`}>Later →</a>}
+          {page > 1 ? <a href={`/wiki/${congressSlug(number)}?page=${page - 1}#rc-h`}>← Newer</a> : <span />}
+          {page * PAGE < total && <a href={`/wiki/${congressSlug(number)}?page=${page + 1}#rc-h`}>Older →</a>}
         </nav>
       </section>
 
