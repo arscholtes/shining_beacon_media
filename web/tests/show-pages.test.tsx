@@ -209,6 +209,13 @@ describe("a signature segment from the record", () => {
     expect(html).not.toContain("Senate passes the bill");
   });
 
+  test("In Congress Assembled's Division lists its roll calls newest first, as the record gives them", () => {
+    const html = page("in-congress-assembled", { signature: { kind: "division", votes: [...DIVISION].reverse() } });
+    const labels = ["House passes H.R. 7152", "Senate invokes cloture", "Senate passes the bill, amended", "House agrees to the Senate version"];
+    expect(labels.sort((a, b) => html.indexOf(a) - html.indexOf(b)))
+      .toEqual(["House agrees to the Senate version", "Senate passes the bill, amended", "Senate invokes cloture", "House passes H.R. 7152"]);
+  });
+
   test("So Ordered's Bench seats the justices as the Court sits, each linked to their page", () => {
     const html = page("so-ordered");
     const order = BENCH.map((j) => j.name).sort((a, b) => html.indexOf(a) - html.indexOf(b));
