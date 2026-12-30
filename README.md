@@ -244,6 +244,11 @@ scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a ru
 leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
 A vote job that exits cleanly but missed a vote is recorded as failed, with what it missed: its check compares the roll
 calls the House floor summary named, and the Senate's own list of votes, with what is stored (`sbm_data/checks.py`).
+With `SBM_HEALTHCHECKS_URL` set (healthchecks.io's ping address and the project's ping key, a secret), every run tells
+healthchecks.io when it starts and how it ended, under the job's name with `SBM_HEALTHCHECKS_PREFIX` before it. The
+first ping makes the check; its cron schedule and time zone are then set once on healthchecks.io to match `crontab`, so a
+run that fails, or never comes, is an alert. A ping healthchecks.io does not take never stops a job: the run says so in
+its output and carries on.
 A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
 
 | Every | Command | Why |
