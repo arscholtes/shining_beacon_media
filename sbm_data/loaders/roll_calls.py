@@ -179,6 +179,13 @@ def _store(con, event, cast, expected, tallied):
     con.commit()
 
 
+def sitting(today):
+    """Returns the Congress and session sitting on `today`, a date: (119, 2) on Dec. 30, 2026. A Congress convenes on
+    January 3 of an odd year, and its second session on January 3 of the next."""
+    term_year = today.year - (1 if (today.month, today.day) < (1, 3) else 0)
+    return (term_year - 1789) // 2 + 1, 2 - term_year % 2
+
+
 def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0,
          chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY, quiet_limit=QUIET_LIMIT):
     """Fetch and load every roll call of one session that is not yet in the store.

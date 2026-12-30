@@ -1,13 +1,14 @@
 """What a vote job must have done for its run to count: every roll call the House floor named is stored, and every vote the
 Senate lists was stored or asked for."""
 import shutil
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # people and site are the roll-call tests' fixtures, used here by name
 from test_roll_calls import VOTES, load, people, senate_has_not_published, senate_lists, site
 
+SESSION_DAY = date(2025, 2, 11)  # a day of the 119th Congress's first session, which the fixture votes are from
 EASTERN = ZoneInfo("America/New_York")
 PENDING = "On motion to suspend the rules and agree to the Senate amendments Roll Call {} - 2/3 Yea and Nay vote pending."
 
@@ -35,7 +36,7 @@ def hourly(con, since, root):
     """Runs the hourly vote job's check."""
     from sbm_data import checks
 
-    return checks.votes(con, since, root, lag="90 minutes", asks_senate=True)
+    return checks.votes(con, since, root, lag="90 minutes", asks_senate=True, today=SESSION_DAY)
 
 
 def archived_menu(con):
