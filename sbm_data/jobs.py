@@ -8,27 +8,30 @@ import urllib.request
 from collections import deque, namedtuple
 from functools import partial
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import checks, db
 from .fetch import NO_ANSWER
 
 BUSY = 75  # the status a run ends with when it may not start; lockf gives herald's wrappers the same one
 TAIL = 20  # lines of a failed run's output kept in job_run.error
+EASTERN = ZoneInfo("America/New_York")  # the crontab file's time zone, for the times a second try reports
 PING_SECONDS = 10  # the longest a run waits for healthchecks.io before carrying on without it
 UNDONE = 1  # the status a run ends with when its job exited cleanly but its check found the work not done
-Job = namedtuple("Job", "command lock busy_fails check", defaults=(False, None))
+Job = namedtuple("Job", "command lock busy_fails check retry", defaults=(False, None, False))
 JOBS = {
     "floor": Job(("scripts/collect.py", "floor"), "floor", check=checks.floor),
     # The two vote jobs share a lock, so they never load the same votes at once.
     # The sitting job runs every 5 minutes, so it may expect a vote sooner; it asks the Senate only while a chamber sits.
     "votes-sitting": Job(("scripts/collect.py", "votes", "--only-if-in-session"), "votes", check=partial(checks.votes, lag="45 minutes", asks_senate=False)),
     "votes": Job(("scripts/collect.py", "votes"), "votes", check=partial(checks.votes, lag="90 minutes", asks_senate=True)),
-    "history": Job(("scripts/collect.py", "history", "--minutes", "50"), "history"),
+    # The jobs that run once a night, a morning or a week get a second try (crontab), so one blip costs a run, not a day.
+    "history": Job(("scripts/collect.py", "history", "--minutes", "50"), "history", retry=True),
     # A morning job still going a day later is something to look at, so the next one fails instead of skipping.
-    "daily": Job(("scripts/daily.sh",), "daily", busy_fails=True),
-    "portraits": Job(("scripts/collect.py", "portraits"), "portraits"),
+    "daily": Job(("scripts/daily.sh",), "daily", busy_fails=True, retry=True),
+    "portraits": Job(("scripts/collect.py", "portraits"), "portraits", retry=True),
     "official": Job(("scripts/collect.py", "official"), "official", check=checks.official),
-    "ucdp": Job(("scripts/collect.py", "ucdp"), "ucdp"),
+    "ucdp": Job(("scripts/collect.py", "ucdp"), "ucdp", retry=True),
 }
 
 
@@ -41,12 +44,18 @@ def _record(url, sql, params):
     return row
 
 
-def run(url, name, root):
-    """Runs one job in the repo folder `root` unless its lock is held, records the run in job_run, and returns its exit status."""
+def run(url, name, root, again=False):
+    """Runs one job in the repo folder `root` unless its lock is held, records the run in job_run, and returns its exit status.
+
+    again: run as the job's second try, only when its newest run failed; a failed second try reports both tries."""
     if name not in JOBS:
         raise ValueError(f"no job named {name}; the jobs are {', '.join(JOBS)}")
     job = JOBS[name]
     root = Path(root)
+    first = _record(url, "SELECT started_at, result, error FROM job_run WHERE job = %s ORDER BY id DESC LIMIT 1", (name,)) if again else None
+    if again and (first is None or first[1] != "failed"):
+        print(f"{name}: no second try, its last run did not fail")
+        return 0
     with open(root / "data" / f"{job.lock}.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -82,7 +91,13 @@ def run(url, name, root):
                 print(error)
         _record(url, "UPDATE job_run SET finished_at = now(), result = %s, error = %s WHERE id = %s RETURNING id", (result, error, run_id))
         # A run the system killed has a negative status, and healthchecks.io takes exit statuses from 0 to 255 only.
-        _ping(name, "fail" if status < 0 else str(status), error or "")
+        signal = "fail" if status < 0 else str(status)
+        if status and job.retry and not again:
+            print(f"{name} failed; it is tried once more at its second time in the crontab file")
+        elif status and again:
+            _ping(name, signal, f"second try. The first, at {first[0].astimezone(EASTERN):%-I:%M %p}, failed: {first[2]}\nThis one: {error}")
+        else:
+            _ping(name, signal, error or "")
         return status
 
 

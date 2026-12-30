@@ -1,6 +1,7 @@
 # The collectors' schedule. supercronic reads this file in the production image (Dockerfile.production).
 # Every job goes through scripts/run_job.py, which keeps two runs of a job apart and records each run in job_run.
 # A new job is a line here and an entry in sbm_data/jobs.py.
+# A line ending --again is a job's second try: it runs only when that job's last run failed.
 
 # The times below are Eastern.
 CRON_TZ=America/New_York
@@ -11,7 +12,11 @@ CRON_TZ=America/New_York
 */15 * * * * python3 scripts/run_job.py official
 # history backfills old Congresses for up to 50 minutes a run: once a night, so the database keeps room for the site.
 10 1 * * * python3 scripts/run_job.py history
+10 2 * * * python3 scripts/run_job.py history --again
 0 5 * * * python3 scripts/run_job.py daily
+30 5 * * * python3 scripts/run_job.py daily --again
 0 6 * * 0 python3 scripts/run_job.py portraits
+30 6 * * 0 python3 scripts/run_job.py portraits --again
 # UCDP publishes its candidate events monthly on no fixed day; a weekly look costs one short request per unchanged file.
 0 7 * * 1 python3 scripts/run_job.py ucdp
+30 7 * * 1 python3 scripts/run_job.py ucdp --again
