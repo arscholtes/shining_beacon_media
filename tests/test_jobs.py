@@ -325,7 +325,7 @@ def test_a_first_try_that_fails_tells_healthchecks_only_that_it_started_and_says
     watched(monkeypatch, web)
     assert jobs.run(database_url, "history", repo(tmp_path, 'import sys\nprint("voteview timed out")\nsys.exit(1)')) == 1
     assert posted == [("/made-up-ping-key/history/start?create=1", "")]
-    assert runs(con) == [("history", "failed", True, "exit status 1: voteview timed out")]
+    assert runs(con) == [("history", "failed", True, "exit 1\nvoteview timed out\n")]
     assert "it is tried once more" in capsys.readouterr().out
 
 
