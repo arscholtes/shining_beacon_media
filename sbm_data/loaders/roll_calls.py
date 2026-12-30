@@ -205,15 +205,24 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     roll = max(stored("us-house"), default=0) + 1
     refused = {}
     try:
-        while "house" in chambers and not late():  # the Clerk publishes no list; a missing vote comes back as a short error document
+        # The Clerk publishes no list. A missing vote comes back as a short error document, or as a 500 that its page explains.
+        while "house" in chambers and not late():
             url = f"{house_url}/evs/{year}/roll{roll:03d}.xml"
             try:
                 root = ET.parse(fetch(con, HOUSE, url, archive_dir).path).getroot()
             except urllib.error.HTTPError as error:
-                if roll <= LAST_XML or error.code != 404:
+                past_xml = roll > LAST_XML and error.code == 404
+                if not past_xml and error.code != 500:
                     raise
                 page = f"{house_url}/Votes/{year}{roll}"
-                vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
+                try:
+                    vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
+                except urllib.error.URLError:
+                    if past_xml:
+                        raise
+                    raise error  # with no page to say whether the vote was held, the file's 500 stands
+                if vote is not None and not past_xml:
+                    raise error  # a vote that was held but whose file the Clerk cannot serve is never skipped
             else:
                 vote = _house_vote(con, congress, session, url, root) if root.tag == "rollcall-vote" else None
             if vote is None:
