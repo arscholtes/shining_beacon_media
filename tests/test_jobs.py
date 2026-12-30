@@ -142,3 +142,66 @@ def test_a_job_the_runner_does_not_know_is_refused_by_name(database_url, tmp_pat
 def test_a_run_is_recorded_as_succeeded_or_failed_and_nothing_else(con):
     with pytest.raises(psycopg.errors.CheckViolation):
         con.execute("INSERT INTO job_run (job, result) VALUES ('floor', 'skipped')")
+
+
+def checked(monkeypatch, name, check):
+    """Gives the job `name` the check `check` for this test, and returns what the check was handed on each call."""
+    from sbm_data import jobs
+
+    calls = []
+
+    def recording(con, started, root):
+        calls.append((started, root))
+        return check(con, started, root)
+
+    monkeypatch.setitem(jobs.JOBS, name, jobs.JOBS[name]._replace(check=recording))
+    return calls
+
+
+def test_a_run_whose_check_finds_its_work_not_done_is_recorded_as_failed_with_the_reason(con, database_url, tmp_path, monkeypatch):
+    from sbm_data import jobs
+
+    checked(monkeypatch, "floor", lambda con, started, root: "the floor named roll call 384 and it is not stored")
+    assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == jobs.UNDONE
+    assert runs(con) == [("floor", "failed", True, "ran, but the floor named roll call 384 and it is not stored")]
+
+
+def test_a_run_whose_check_passes_is_recorded_as_succeeded_and_the_check_is_given_the_runs_start_and_the_repo(con, database_url, tmp_path, monkeypatch):
+    from sbm_data import jobs
+
+    calls = checked(monkeypatch, "floor", lambda con, started, root: None)
+    root = repo(tmp_path, 'print("loaded")')
+    assert jobs.run(database_url, "floor", root) == 0
+    assert runs(con) == [("floor", "succeeded", True, None)]
+    [(started, given)] = calls
+    assert started == con.execute("SELECT started_at FROM job_run").fetchone()[0]
+    assert given == root
+
+
+def test_a_job_that_fails_is_not_checked(con, database_url, tmp_path, monkeypatch):
+    from sbm_data import jobs
+
+    calls = checked(monkeypatch, "floor", lambda con, started, root: None)
+    assert jobs.run(database_url, "floor", repo(tmp_path, "import sys\nsys.exit(3)")) == 3
+    assert calls == []
+
+
+def test_a_check_that_cannot_run_is_recorded_as_a_failure_and_raised(con, database_url, tmp_path, monkeypatch):
+    from sbm_data import jobs
+
+    def broken(con, started, root):
+        raise LookupError("no table named floor_day")
+
+    checked(monkeypatch, "floor", broken)
+    with pytest.raises(LookupError):
+        jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")'))
+    [(job, result, finished, error)] = runs(con)
+    assert (job, result, finished) == ("floor", "failed", True)
+    assert error == "its check could not run: LookupError('no table named floor_day')"
+
+
+def test_both_vote_jobs_check_that_they_loaded_every_vote_the_chambers_have_held():
+    from sbm_data import checks, jobs
+
+    for name in ("votes", "votes-sitting"):
+        assert jobs.JOBS[name].check.func is checks.votes
