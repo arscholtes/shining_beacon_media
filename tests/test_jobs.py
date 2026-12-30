@@ -403,3 +403,16 @@ def test_a_run_killed_by_a_signal_tells_healthchecks_it_failed_with_the_end_of_w
     (path, body) = posted[-1]
     assert path == "/made-up-ping-key/floor/fail?create=1"
     assert "loading the floor" in body
+
+
+def test_a_second_try_killed_by_a_signal_tells_healthchecks_it_failed_and_reports_both_tries(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, 'import sys\nprint("voteview timed out")\nsys.exit(1)')
+    jobs.run(database_url, "history", root)
+    (root / "scripts" / "collect.py").write_text('import os, signal\nprint("loading the backfill", flush=True)\nos.kill(os.getpid(), signal.SIGKILL)')
+    jobs.run(database_url, "history", root, again=True)
+    (path, body) = posted[-1]
+    assert path == "/made-up-ping-key/history/fail?create=1"
+    assert "voteview timed out" in body and "loading the backfill" in body
