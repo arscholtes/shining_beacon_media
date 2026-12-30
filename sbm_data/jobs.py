@@ -3,6 +3,8 @@ import fcntl
 import os
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from collections import deque, namedtuple
 from functools import partial
 from pathlib import Path
@@ -11,6 +13,7 @@ from . import checks, db
 
 BUSY = 75  # the status a run ends with when it may not start; lockf gives herald's wrappers the same one
 TAIL = 20  # lines of a failed run's output kept in job_run.error
+PING_SECONDS = 10  # the longest a run waits for healthchecks.io before carrying on without it
 UNDONE = 1  # the status a run ends with when its job exited cleanly but its check found the work not done
 Job = namedtuple("Job", "command lock busy_fails check", defaults=(False, None))
 JOBS = {
@@ -53,8 +56,10 @@ def run(url, name, root):
             error = f"{name} did not start: the last run is still running (lock {lock.name})"
             _record(url, "INSERT INTO job_run (job, finished_at, result, error) VALUES (%s, now(), 'failed', %s) RETURNING id", (name, error))
             print(error)
+            _ping(name, str(BUSY), error)
             return BUSY
         run_id, started = _record(url, "INSERT INTO job_run (job) VALUES (%s) RETURNING id, started_at", (name,))
+        _ping(name, "start")
         program = [sys.executable] if job.command[0].endswith(".py") else ["bash"]
         env = {**os.environ, "SBM_DATABASE_URL": url, "SBM_PYTHON": sys.executable}
         process = subprocess.Popen([*program, *job.command], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -75,7 +80,25 @@ def run(url, name, root):
                 result, error, status = "failed", f"ran, but {undone}", UNDONE
                 print(error)
         _record(url, "UPDATE job_run SET finished_at = now(), result = %s, error = %s WHERE id = %s RETURNING id", (result, error, run_id))
+        _ping(name, str(status), error or "")
         return status
+
+
+def _ping(name, signal, body=""):
+    """Tells healthchecks.io a job's `signal` ("start", or its exit status) under its name, when SBM_HEALTHCHECKS_URL is set.
+
+    The address holds the project's ping key, so it is never printed. healthchecks.io knows each job's schedule and sends the
+    alert, so a ping it does not take only costs that one message: the run carries on and says so in its own output."""
+    if "SBM_HEALTHCHECKS_URL" not in os.environ:
+        return
+    slug = os.environ.get("SBM_HEALTHCHECKS_PREFIX", "") + name
+    request = urllib.request.Request(f"{os.environ['SBM_HEALTHCHECKS_URL']}/{slug}/{signal}?create=1", data=body.encode(), method="POST")
+    try:
+        urllib.request.urlopen(request, timeout=PING_SECONDS).close()
+    except urllib.error.HTTPError as error:
+        print(f"healthchecks.io did not take the {signal} ping for {slug}: it answered {error.code}")
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"healthchecks.io did not take the {signal} ping for {slug}: {getattr(error, 'reason', error)}")
 
 
 def _checked(url, check, started, root):
