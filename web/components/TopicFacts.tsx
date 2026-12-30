@@ -2,7 +2,7 @@ import type { TopicFact } from "../lib/db/topic.ts";
 import { factWhen } from "../lib/topic.ts";
 import styles from "./TopicFacts.module.css";
 
-/** What is known about a topic, in the order it happened, each with who says so; then what is not known. */
+/** What is known about a topic, newest first, each with who says so; then what is not known. */
 export function TopicFacts({ facts }: { facts: TopicFact[] }) {
   return (
     <ol className={styles.facts}>
