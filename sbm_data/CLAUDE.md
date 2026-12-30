@@ -141,8 +141,9 @@ What a scheduled job must have done for its run to count. A job in `jobs.py` nam
 exits cleanly, on its own connection, and returns None or the words for what was not done, which the run's `job_run` row
 keeps as `ran, but …`. A check that cannot run is recorded as a failure and raised.
 - The vote check compares the House roll calls the floor summary named (`floor_action`) with those stored, after a wait for
-  the Clerk to publish them, and the Senate's own list of votes, from the copy the run saved, with what the run stored or
-  asked for. It reads the store and that saved copy.
+  the Clerk to publish them, and the Senate's own list of votes for the Congress and session sitting today, from the copy
+  the run saved, with what the run stored or asked for. It reads the store and that saved copy. `roll_calls.sitting` works
+  out that session, as it does for `collect.py`, so a past session's list the history job asked for never counts.
 - The floor check fails while the House sits and its floor file has not answered for 15 minutes. The Senate's floor
   sources refuse in bursts of up to three hours, so they stay the loader's to count.
 - The official check names each office the run no longer asks because it has refused us for a day (`official.DROP_AFTER`).

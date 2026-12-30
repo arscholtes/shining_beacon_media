@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 
 from . import checks, db
+from .fetch import NO_ANSWER
 
 BUSY = 75  # the status a run ends with when it may not start; lockf gives herald's wrappers the same one
 TAIL = 20  # lines of a failed run's output kept in job_run.error
@@ -80,12 +81,13 @@ def run(url, name, root):
                 result, error, status = "failed", f"ran, but {undone}", UNDONE
                 print(error)
         _record(url, "UPDATE job_run SET finished_at = now(), result = %s, error = %s WHERE id = %s RETURNING id", (result, error, run_id))
-        _ping(name, str(status), error or "")
+        # A run the system killed has a negative status, and healthchecks.io takes exit statuses from 0 to 255 only.
+        _ping(name, "fail" if status < 0 else str(status), error or "")
         return status
 
 
 def _ping(name, signal, body=""):
-    """Tells healthchecks.io a job's `signal` ("start", or its exit status) under its name, when SBM_HEALTHCHECKS_URL is set.
+    """Tells healthchecks.io a job's `signal` ("start", "fail", or its exit status) under its name, when SBM_HEALTHCHECKS_URL is set.
 
     The address holds the project's ping key, so it is never printed. healthchecks.io knows each job's schedule and sends the
     alert, so a ping it does not take only costs that one message: the run carries on and says so in its own output."""
@@ -97,7 +99,7 @@ def _ping(name, signal, body=""):
         urllib.request.urlopen(request, timeout=PING_SECONDS).close()
     except urllib.error.HTTPError as error:
         print(f"healthchecks.io did not take the {signal} ping for {slug}: it answered {error.code}")
-    except (urllib.error.URLError, TimeoutError) as error:
+    except (urllib.error.URLError, *NO_ANSWER) as error:
         print(f"healthchecks.io did not take the {signal} ping for {slug}: {getattr(error, 'reason', error)}")
 
 

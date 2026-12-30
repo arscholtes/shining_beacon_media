@@ -1,12 +1,14 @@
 """What a vote job must have done for its run to count: every roll call the House floor named is stored, and every vote the
 Senate lists was stored or asked for."""
-from datetime import datetime, timedelta
+import shutil
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # people and site are the roll-call tests' fixtures, used here by name
-from test_roll_calls import load, people, senate_has_not_published, senate_lists, site
+from test_roll_calls import VOTES, load, people, senate_has_not_published, senate_lists, site
 
+SESSION_DAY = date(2025, 2, 11)  # a day of the 119th Congress's first session, which the fixture votes are from
 EASTERN = ZoneInfo("America/New_York")
 PENDING = "On motion to suspend the rules and agree to the Senate amendments Roll Call {} - 2/3 Yea and Nay vote pending."
 
@@ -34,7 +36,7 @@ def hourly(con, since, root):
     """Runs the hourly vote job's check."""
     from sbm_data import checks
 
-    return checks.votes(con, since, root, lag="90 minutes", asks_senate=True)
+    return checks.votes(con, since, root, lag="90 minutes", asks_senate=True, today=SESSION_DAY)
 
 
 def archived_menu(con):
@@ -212,3 +214,30 @@ def test_an_office_set_aside_does_not_fail_the_official_check(con):
     has_been(con, "official-state", 200, 60)
     has_been(con, "official-state", 407, 26, 12, 1)
     assert official_check(con) is None
+
+
+def history_asked(con, tmp_path, congress, session):
+    """Records the nightly history job asking the Senate for a past session's list of votes, as fetch() records a download."""
+    menu = tmp_path / f"vote_menu_{congress}_{session}.xml"
+    shutil.copy(VOTES / "legislative/LIS/roll_call_lists/vote_menu_119_1.xml", menu)
+    con.execute("INSERT INTO fetch_log (source_id, url, status, archive_path) VALUES ('senate-votes', %s, 200, %s)",
+                (f"https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", str(menu)))
+    con.commit()
+
+
+def test_a_sitting_run_that_asked_nothing_is_not_judged_by_a_past_sessions_list_the_history_job_asked_for(people, site, tmp_path):
+    from sbm_data import checks
+
+    load(people, site, tmp_path)
+    since = started(people)
+    history_asked(people, tmp_path, 118, 2)
+    assert checks.votes(people, since, tmp_path, lag="45 minutes", asks_senate=False) is None
+
+
+def test_an_hourly_run_that_did_not_ask_the_senate_fails_even_when_the_history_job_asked_for_a_past_sessions_list(people, site, tmp_path):
+    from sbm_data.loaders import roll_calls
+
+    since = started(people)
+    roll_calls.load(people, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1], delay=0, senate_delay=0, chambers=("house",))
+    history_asked(people, tmp_path, 118, 2)
+    assert "did not ask the Senate" in hourly(people, since, tmp_path)
