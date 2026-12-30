@@ -205,3 +205,92 @@ def test_both_vote_jobs_check_that_they_loaded_every_vote_the_chambers_have_held
 
     for name in ("votes", "votes-sitting"):
         assert jobs.JOBS[name].check.func is checks.votes
+
+
+def watched(monkeypatch, web, prefix=None):
+    """Points the runner at the local server as its healthchecks.io address, under a made-up ping key. Returns that key."""
+    monkeypatch.setenv("SBM_HEALTHCHECKS_URL", f"{web[1]}/made-up-ping-key")
+    if prefix:
+        monkeypatch.setenv("SBM_HEALTHCHECKS_PREFIX", prefix)
+    return "made-up-ping-key"
+
+
+def test_a_run_tells_healthchecks_it_started_and_that_it_succeeded_under_the_jobs_name(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == 0
+    assert posted == [("/made-up-ping-key/floor/start?create=1", ""), ("/made-up-ping-key/floor/0?create=1", "")]
+
+
+def test_a_failed_run_tells_healthchecks_its_exit_status_and_the_end_of_what_it_printed(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    jobs.run(database_url, "floor", repo(tmp_path, 'import sys\nprint("the source refused every request")\nsys.exit(3)'))
+    (path, body) = posted[-1]
+    assert path == "/made-up-ping-key/floor/3?create=1"
+    assert "the source refused every request" in body
+
+
+def test_a_run_whose_check_finds_its_work_not_done_tells_healthchecks_it_failed_and_why(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    checked(monkeypatch, "floor", lambda con, started, root: "the floor named roll call 384 and it is not stored")
+    jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")'))
+    assert posted[-1] == (f"/made-up-ping-key/floor/{jobs.UNDONE}?create=1", "ran, but the floor named roll call 384 and it is not stored")
+
+
+def test_a_morning_job_that_cannot_start_tells_healthchecks_it_failed(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, "")
+    with held(root, "daily"):
+        jobs.run(database_url, "daily", root)
+    [(path, body)] = posted
+    assert path == f"/made-up-ping-key/daily/{jobs.BUSY}?create=1"
+    assert "still running" in body
+
+
+def test_a_run_that_leaves_the_work_to_the_one_still_going_tells_healthchecks_nothing(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, "")
+    with held(root, "floor"):
+        jobs.run(database_url, "floor", root)
+    assert posted == []
+
+
+def test_the_name_on_healthchecks_carries_the_machines_prefix(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web, prefix="mac-")
+    jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")'))
+    assert [path for path, body in posted] == ["/made-up-ping-key/mac-floor/start?create=1", "/made-up-ping-key/mac-floor/0?create=1"]
+
+
+def test_a_job_runs_and_is_recorded_as_usual_when_healthchecks_does_not_answer_and_the_key_is_never_printed(con, database_url, tmp_path, monkeypatch, capsys):
+    import socket
+
+    from sbm_data import jobs
+
+    with socket.socket() as unused:
+        unused.bind(("127.0.0.1", 0))
+        port = unused.getsockname()[1]
+    monkeypatch.setenv("SBM_HEALTHCHECKS_URL", f"http://127.0.0.1:{port}/made-up-ping-key")
+    assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == 0
+    assert runs(con) == [("floor", "succeeded", True, None)]
+    printed = capsys.readouterr().out
+    assert "healthchecks.io did not take" in printed
+    assert "made-up-ping-key" not in printed
+
+
+def test_a_run_sends_no_ping_when_no_healthchecks_address_is_set(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    monkeypatch.delenv("SBM_HEALTHCHECKS_URL", raising=False)
+    assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == 0
+    assert posted == []

@@ -37,10 +37,12 @@ def con(database_url):
 
 
 class _Served(http.server.SimpleHTTPRequestHandler):
-    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None."""
+    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None. Takes
+    any POST, keeping its path and body in `posted`, and answers 200 unless the path is refused."""
 
-    def __init__(self, *args, refuse, **kwargs):
+    def __init__(self, *args, refuse, posted, **kwargs):
         self.refuse = refuse  # set first: the base class handles the whole request inside its __init__
+        self.posted = posted
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
@@ -49,6 +51,22 @@ class _Served(http.server.SimpleHTTPRequestHandler):
         if self.refuse[self.path] is not None:
             self.send_error(self.refuse[self.path])
         # None sends nothing: the connection closes unanswered, as a server that never replies looks to the client
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        self.posted.append((self.path, body))
+        if self.path not in self.refuse:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"OK")
+        elif self.refuse[self.path] is not None:
+            self.send_error(self.refuse[self.path])
+
+
+@pytest.fixture
+def posted():
+    """What the `web` server was sent by POST, in order, as (path with its query, body)."""
+    return []
 
 
 @pytest.fixture
@@ -59,11 +77,11 @@ def refuse():
 
 
 @pytest.fixture
-def web(tmp_path, refuse):
+def web(tmp_path, refuse, posted):
     """A local web server. Returns (directory it serves, its base URL)."""
     served = tmp_path / "served"
     served.mkdir()
-    handler = lambda *a: _Served(*a, directory=str(served), refuse=refuse)
+    handler = lambda *a: _Served(*a, directory=str(served), refuse=refuse, posted=posted)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield served, f"http://127.0.0.1:{server.server_port}"
