@@ -124,3 +124,83 @@ def test_a_run_that_loaded_every_vote_passes(people, site, tmp_path):
     load(people, site, tmp_path)
     floor_names(people, 2, "2025-01-03T13:00:00")
     assert hourly(people, since, tmp_path) is None
+
+
+def house_sits(con, sitting=True):
+    """Records a House sitting that began two hours ago, still going unless `sitting` is False."""
+    from sbm_data.db import add_source
+
+    add_source(con, "house-floor-day", "House floor proceedings for the current day", "https://live.house.gov/data/floor.json", "public domain")
+    con.execute("INSERT INTO floor_day (body_id, convened_at, adjourned_at, source_id) VALUES ('us-house', %s, %s, 'house-floor-day')",
+                (minutes_ago(120), None if sitting else minutes_ago(30)))
+    con.commit()
+
+
+def asked(con, source, status, minutes):
+    """Records a request to `source` `minutes` ago that ended in `status`, or in no answer for None."""
+    con.execute("INSERT INTO fetch_log (source_id, url, status, requested_at) VALUES (%s, 'https://example.gov/file', %s, now() - make_interval(mins => %s))",
+                (source, status, minutes))
+    con.commit()
+
+
+def floor_check(con):
+    from sbm_data import checks
+
+    return checks.floor(con, started(con), Path("."))
+
+
+def test_while_the_house_sits_a_floor_run_fails_when_its_floor_file_has_not_answered_for_15_minutes(people):
+    house_sits(people)
+    asked(people, "house-floor-day", 200, 20)
+    asked(people, "house-floor-day", 503, 15)
+    asked(people, "house-floor-day", None, 10)
+    asked(people, "house-floor-day", 503, 5)
+    assert "the House is sitting and its floor file has not answered since" in floor_check(people)
+
+
+def test_while_the_house_sits_a_floor_file_that_answered_in_the_last_15_minutes_passes_changed_or_not(people):
+    house_sits(people)
+    asked(people, "house-floor-day", 200, 20)
+    asked(people, "house-floor-day", 304, 4)
+    assert floor_check(people) is None
+
+
+def test_while_the_house_is_out_its_unanswered_floor_file_is_left_to_the_loader_to_count(people):
+    house_sits(people, sitting=False)
+    asked(people, "house-floor-day", 200, 90)
+    asked(people, "house-floor-day", 503, 5)
+    assert floor_check(people) is None
+
+
+def test_the_senates_floor_sources_keep_the_loaders_three_hours_and_do_not_fail_the_floor_check(people):
+    from sbm_data.db import add_source
+
+    add_source(people, "senate-floor-days", "Senate session days", "https://www.senate.gov/", "public domain")
+    people.execute("INSERT INTO floor_day (body_id, convened_at, source_id) VALUES ('us-senate', %s, 'senate-floor-days')", (minutes_ago(180),))
+    people.commit()
+    asked(people, "senate-floor-days", 403, 100)
+    asked(people, "senate-floor-days", 403, 5)
+    assert floor_check(people) is None
+
+
+def official_check(con):
+    from sbm_data import checks
+
+    return checks.official(con, started(con), Path("."))
+
+
+def test_an_official_run_that_no_longer_asks_a_source_for_refusing_us_fails_naming_it(con):
+    from test_official import has_been
+
+    has_been(con, "official-state", 200, 60)
+    has_been(con, "official-state", 407, 26, 12, 1)
+    assert "the State Department has refused us for 25 h 0 min, so the run no longer asks it" in official_check(con)
+
+
+def test_an_official_run_passes_while_a_source_refuses_for_less_than_a_day(con):
+    from test_official import has_been
+
+    has_been(con, "official-state", 200, 6)
+    has_been(con, "official-state", 407, 5, 1)
+    has_been(con, "official-white-house", 200, 0)
+    assert official_check(con) is None
