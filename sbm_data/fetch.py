@@ -15,6 +15,8 @@ CRAWLER_AGENT = "Mozilla/5.0 (compatible; civic-data-collector/0.1; +https://shi
 SECRET = re.compile(r"(?i)\b(api_key|apikey|key|token)=[^&\s]+")
 # Forbidden, Too Many Requests, and 407, which some networks answer a server they turn away: a refusal for now, not word that the file is gone.
 REFUSED = (403, 407, 429)
+# A request that got no answer: urllib leaves these unwrapped once the connection is open.
+NO_ANSWER = (TimeoutError, ConnectionError, http.client.HTTPException)
 QUIET_LIMIT = timedelta(hours=3)  # how long a source may refuse or ignore every request before a run fails
 
 
@@ -77,7 +79,7 @@ def fetch(con, source_id, url, archive_dir, fresh=False, agent=USER_AGENT):
     except urllib.error.URLError as e:
         _log(con, source_id, url, error=redact(str(e)))
         raise
-    except (TimeoutError, ConnectionError, http.client.HTTPException) as e:  # urllib leaves these unwrapped once the connection is open
+    except NO_ANSWER as e:
         _log(con, source_id, url, error=redact(f"{type(e).__name__}: {e}"))
         raise urllib.error.URLError(e) from e
     sha256 = hashlib.sha256(body).hexdigest()

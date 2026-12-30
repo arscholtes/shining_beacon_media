@@ -350,6 +350,40 @@ def test_a_server_error_still_stops_the_run(people, site, refuse, tmp_path):
         load(people, site, tmp_path)
 
 
+def page_asked(con, path):
+    """Returns how many times a run asked for a vote's page on the Clerk's site."""
+    return con.execute("SELECT count(*) FROM fetch_log WHERE url LIKE %s", (f"%{path}",)).fetchone()[0]
+
+
+def test_a_vote_file_the_clerk_answers_500_ends_the_house_list_when_its_page_says_not_found(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll003.xml"] = 500
+    shutil.copy(VOTES / "Votes/20071002", site[0] / "Votes/20253")
+
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": [], "refused": {}}
+    assert page_asked(people, "/Votes/20253") == 1
+
+
+def test_a_500_on_a_vote_whose_page_shows_it_still_stops_the_run(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll003.xml"] = 500
+    shutil.copy(VOTES / "Votes/20071000", site[0] / "Votes/20253")
+
+    with pytest.raises(urllib.error.HTTPError, match="500"):
+        load(people, site, tmp_path)
+    assert page_asked(people, "/Votes/20253") == 1
+
+
+def test_a_500_on_a_vote_whose_page_is_neither_a_vote_nor_not_found_still_stops_the_run(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll003.xml"] = 500
+    page = (VOTES / "Votes/20071000").read_text()
+    held = page[:page.index('<tbody id="member-votes"')]
+    assert "Roll Call 1000" in held and "member-votes" not in held and "Roll Call Vote not found." not in held
+    (site[0] / "Votes/20253").write_text(held)
+
+    with pytest.raises(urllib.error.HTTPError, match="500"):
+        load(people, site, tmp_path)
+    assert page_asked(people, "/Votes/20253") == 1
+
+
 def test_a_source_refusing_everything_for_longer_than_three_hours_stops_the_run_naming_it_and_how_long(people, site, refuse, tmp_path):
     refuse[MENU] = 403
     load(people, site, tmp_path)
@@ -367,3 +401,14 @@ def test_a_refusal_after_days_with_no_request_is_not_counted_as_days_quiet(peopl
     refuse[MENU] = 403
 
     assert load(people, site, tmp_path)["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"}
+
+
+def test_the_sitting_congress_and_session_turn_over_on_january_3():
+    from datetime import date
+
+    from sbm_data.loaders import roll_calls
+
+    assert roll_calls.sitting(date(2025, 2, 11)) == (119, 1)
+    assert roll_calls.sitting(date(2026, 1, 2)) == (119, 1)
+    assert roll_calls.sitting(date(2026, 12, 30)) == (119, 2)
+    assert roll_calls.sitting(date(2027, 1, 3)) == (120, 1)

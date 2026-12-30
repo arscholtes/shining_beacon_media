@@ -371,3 +371,35 @@ def test_a_second_try_does_nothing_while_the_first_is_still_going(con, database_
     con.commit()
     assert jobs.run(database_url, "history", repo(tmp_path, 'print("loaded")'), again=True) == 0
     assert len(runs(con)) == 1 and posted == []
+
+
+def test_a_job_runs_and_is_recorded_as_usual_when_healthchecks_takes_the_start_ping_and_closes_without_answering(con, database_url, tmp_path, monkeypatch, web, refuse, capsys):
+    from sbm_data import jobs
+
+    key = watched(monkeypatch, web)
+    refuse[f"/{key}/floor/start?create=1"] = None
+    assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == 0
+    assert runs(con) == [("floor", "succeeded", True, None)]
+    printed = capsys.readouterr().out
+    assert "healthchecks.io did not take the start ping for floor" in printed
+    assert key not in printed
+
+
+def test_a_run_ends_with_its_jobs_own_status_when_healthchecks_closes_the_end_ping_without_answering(con, database_url, tmp_path, monkeypatch, web, refuse, capsys):
+    from sbm_data import jobs
+
+    key = watched(monkeypatch, web)
+    refuse[f"/{key}/floor/3?create=1"] = None
+    assert jobs.run(database_url, "floor", repo(tmp_path, "import sys\nsys.exit(3)")) == 3
+    assert runs(con)[0][:3] == ("floor", "failed", True)
+    assert key not in capsys.readouterr().out
+
+
+def test_a_run_killed_by_a_signal_tells_healthchecks_it_failed_with_the_end_of_what_it_printed(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    jobs.run(database_url, "floor", repo(tmp_path, 'import os, signal\nprint("loading the floor", flush=True)\nos.kill(os.getpid(), signal.SIGKILL)'))
+    (path, body) = posted[-1]
+    assert path == "/made-up-ping-key/floor/fail?create=1"
+    assert "loading the floor" in body

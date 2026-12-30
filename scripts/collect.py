@@ -20,16 +20,15 @@ from sbm_data import db, editorial, events, history
 from sbm_data.loaders import commons_portraits, congress_photos, floor, govinfo_bills, official, roll_calls, ucdp
 
 today = date.today()
-term_year = today.year - (1 if (today.month, today.day) < (1, 3) else 0)   # a Congress convenes on January 3
+sitting, sitting_session = roll_calls.sitting(today)
 ap = argparse.ArgumentParser()
 ap.add_argument("source", choices=["bills", "votes", "floor", "portraits", "official", "ucdp", "history", "detect"])
-sitting = (term_year - 1789) // 2 + 1
 ap.add_argument("--congress", type=int)
 ap.add_argument("--oldest", type=int, default=history.OLDEST, help="history: the oldest Congress to load")
 ap.add_argument("--minutes", type=float, default=50, help="history: stop between two roll calls after this long")
 ap.add_argument("--status", action="store_true", help="history: print what is held and what failed, and load nothing")
 ap.add_argument("--record", default="data/logs/history.json", help="history: the record of parts done and failed")
-ap.add_argument("--session", type=int, choices=[1, 2], default=2 - term_year % 2)
+ap.add_argument("--session", type=int, choices=[1, 2], default=sitting_session)
 ap.add_argument("--only-if-in-session", action="store_true", help="votes: do nothing unless a chamber is sitting")
 ap.add_argument("--today", default=today.isoformat(), help="floor: any day in the House week to load")
 ap.add_argument("--again", action="append", default=[], metavar="SOURCE", help="official: ask a source that was dropped for refusing us, or set aside, such as official-state")
