@@ -13,8 +13,8 @@ from ..fetch import CRAWLER_AGENT, QUIET_LIMIT, USER_AGENT, fetch, mark_loaded, 
 
 EASTERN = ZoneInfo("America/New_York")
 DROP_AFTER = timedelta(days=1)  # a source that has refused us for this long is not asked again
-# Offices that turn the collectors away (407), left out of every run by decision until a person asks them again with
-# --again and they answer. Each stays listed for readers with the notices already stored.
+# Offices that turn the collectors away (407), left out of every run by decision. One comes back once a run with
+# --again shows it answers and it is taken out of this set. Each stays listed for readers with the notices already stored.
 SET_ASIDE = {"official-state", "official-embassy-havana"}
 DAY_ONLY = re.compile(r"\w{3}, \d{1,2} \w{3} \d{4}")
 WAR = "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?Site=945&max=20&ContentType="

@@ -246,8 +246,8 @@ A vote job that exits cleanly but missed a vote is recorded as failed, with what
 calls the House floor summary named, and the Senate's own list of votes, with what is stored (`sbm_data/checks.py`).
 A floor run fails the same way while the House sits and its floor file has not answered for 15 minutes, and an official
 run while it no longer asks an office that has refused us for a day. The offices in `official.SET_ASIDE` (the State
-Department and the U.S. Embassy Havana, which turn the collectors away) are left out of every run and of that check until
-someone asks them again with `collect.py official --again <source>` and they answer.
+Department and the U.S. Embassy Havana, which turn the collectors away) are left out of every run and of that check. One
+comes back once `collect.py official --again <source>` shows it answers and it is taken out of that set.
 With `SBM_HEALTHCHECKS_URL` set (healthchecks.io's ping address and the project's ping key, a secret), every run tells
 healthchecks.io when it starts and how it ended, under the job's name with `SBM_HEALTHCHECKS_PREFIX` before it. The
 first ping makes the check; its cron schedule and time zone are then set once on healthchecks.io to match `crontab`, so a
