@@ -192,9 +192,9 @@ def official_check(con):
 def test_an_official_run_that_no_longer_asks_a_source_for_refusing_us_fails_naming_it(con):
     from test_official import has_been
 
-    has_been(con, "official-state", 200, 60)
-    has_been(con, "official-state", 407, 26, 12, 1)
-    assert "the State Department has refused us for 25 h 0 min, so the run no longer asks it" in official_check(con)
+    has_been(con, "official-white-house", 200, 60)
+    has_been(con, "official-white-house", 407, 26, 12, 1)
+    assert "the White House has refused us for 25 h 0 min, so the run no longer asks it" in official_check(con)
 
 
 def test_an_official_run_passes_while_a_source_refuses_for_less_than_a_day(con):
@@ -203,4 +203,12 @@ def test_an_official_run_passes_while_a_source_refuses_for_less_than_a_day(con):
     has_been(con, "official-state", 200, 6)
     has_been(con, "official-state", 407, 5, 1)
     has_been(con, "official-white-house", 200, 0)
+    assert official_check(con) is None
+
+
+def test_an_office_set_aside_does_not_fail_the_official_check(con):
+    from test_official import has_been
+
+    has_been(con, "official-state", 200, 60)
+    has_been(con, "official-state", 407, 26, 12, 1)
     assert official_check(con) is None

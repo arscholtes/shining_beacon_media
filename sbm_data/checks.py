@@ -78,7 +78,8 @@ def floor(con, started, root):
 
 def official(con, started, root):
     """Returns the offices an official run no longer asks because they have refused us for official.DROP_AFTER; None when it
-    asks them all. A source refusing for less is the loader's to count."""
+    asks them all. A source refusing for less is the loader's to count; one in official.SET_ASIDE is left out by decision."""
     dropped = [f"the {feed.name} has refused us for {duration(span)}, so the run no longer asks it"
-               for feed in official_feeds.FEEDS if (span := refused_for(con, feed.source)) >= official_feeds.DROP_AFTER]
+               for feed in official_feeds.FEEDS
+               if feed.source not in official_feeds.SET_ASIDE and (span := refused_for(con, feed.source)) >= official_feeds.DROP_AFTER]
     return "; ".join(dropped) or None

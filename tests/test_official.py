@@ -23,9 +23,10 @@ def feeds(web):
 
 
 def load(con, tmp_path, feeds, **options):
+    """Runs the loader on the served feeds, every office asked unless the test sets some aside."""
     from sbm_data.loaders import official
 
-    return official.load(con, tmp_path / "archive", feeds=feeds, **options)
+    return official.load(con, tmp_path / "archive", feeds=feeds, **{"set_aside": (), **options})
 
 
 def notice(con, title):
@@ -203,3 +204,16 @@ def test_a_topics_words_need_a_named_editor_and_are_plain_words(followed):
         with pytest.raises(ValueError):
             editorial.watch_topic(followed, "cuba", words, editor)
     assert listed(followed) == []
+
+
+def test_the_offices_that_turn_the_collectors_away_are_set_aside():
+    from sbm_data.loaders import official
+
+    assert official.SET_ASIDE == {"official-state", "official-embassy-havana"}
+
+
+def test_an_office_set_aside_is_not_asked_but_stays_listed_until_someone_asks_it_again(con, tmp_path, feeds):
+    result = load(con, tmp_path, feeds, set_aside={"official-state"})
+    assert result["set_aside"] == ["official-state"] and asked(con, "official-state") == 0
+    assert con.execute("SELECT name FROM source WHERE id = 'official-state'").fetchone() == ("State Department",)
+    assert load(con, tmp_path, feeds, set_aside={"official-state"}, again=("official-state",))["notices"]["official-state"] == 2

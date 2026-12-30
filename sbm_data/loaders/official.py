@@ -13,6 +13,9 @@ from ..fetch import CRAWLER_AGENT, QUIET_LIMIT, USER_AGENT, fetch, mark_loaded, 
 
 EASTERN = ZoneInfo("America/New_York")
 DROP_AFTER = timedelta(days=1)  # a source that has refused us for this long is not asked again
+# Offices that turn the collectors away (407), left out of every run by decision until a person asks them again with
+# --again and they answer. Each stays listed for readers with the notices already stored.
+SET_ASIDE = {"official-state", "official-embassy-havana"}
 DAY_ONLY = re.compile(r"\w{3}, \d{1,2} \w{3} \d{4}")
 WAR = "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?Site=945&max=20&ContentType="
 
@@ -63,19 +66,23 @@ def _notices(path):
     return rows
 
 
-def load(con, archive_dir, feeds=FEEDS, quiet_limit=QUIET_LIMIT, again=()):
+def load(con, archive_dir, feeds=FEEDS, quiet_limit=QUIET_LIMIT, again=(), set_aside=SET_ASIDE):
     """Fetch every feed and store its notices. One that leaves its feed is kept; one its office changes is changed.
 
     quiet_limit: how long a source may refuse or ignore every request before the run fails.
-    again: sources to ask even though they were dropped, having refused us for DROP_AFTER.
+    again: sources to ask even though they were dropped, having refused us for DROP_AFTER, or are set aside.
+    set_aside: sources not asked unless named in `again`.
     Returns {"notices": {source: notices in its feed, None when it was not loaded}, "refused": {source: why}, "dropped":
-    [sources not asked]}. Raises ValueError naming each feed that failed any other way, once the others are stored.
+    [sources not asked for refusing us], "set_aside": [sources not asked by decision]}. Raises ValueError naming each feed that failed any other way, once the others are stored.
     """
-    notices, refused, dropped, failed = {feed.source: None for feed in feeds}, {}, [], []
+    notices, refused, dropped, failed, aside = {feed.source: None for feed in feeds}, {}, [], [], []
     for feed in feeds:
         add_source(con, feed.source, feed.name, feed.page, "public domain")
     con.commit()
     for feed in feeds:
+        if feed.source in set_aside and feed.source not in again:
+            aside.append(feed.source)
+            continue
         if feed.source not in again and refused_for(con, feed.source) >= DROP_AFTER:
             dropped.append(feed.source)
             continue
@@ -98,4 +105,4 @@ def load(con, archive_dir, feeds=FEEDS, quiet_limit=QUIET_LIMIT, again=()):
         notices[feed.source] = len(rows)
     if failed:
         raise ValueError("; ".join(failed))
-    return {"notices": notices, "refused": refused, "dropped": dropped}
+    return {"notices": notices, "refused": refused, "dropped": dropped, "set_aside": aside}

@@ -146,6 +146,7 @@ keeps as `ran, but …`. A check that cannot run is recorded as a failure and ra
 - The floor check fails while the House sits and its floor file has not answered for 15 minutes. The Senate's floor
   sources refuse in bursts of up to three hours, so they stay the loader's to count.
 - The official check names each office the run no longer asks because it has refused us for a day (`official.DROP_AFTER`).
+  An office in `official.SET_ASIDE` is left out of the run by decision, so the check does not count it.
 - A refusal stays the loader's to count, up to `fetch.QUIET_LIMIT`; a check does not fail a run for one.
 
 ## build.py
