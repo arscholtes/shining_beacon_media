@@ -17,6 +17,13 @@ ROSTER = FIXTURES / "members.json"
 SCHEMAS = ("public_record", "editorial")
 
 
+@pytest.fixture(autouse=True)
+def no_healthchecks(monkeypatch):
+    """Unsets the healthchecks.io address for every test, so a run in a test never pings the real service, whatever the shell holds."""
+    monkeypatch.delenv("SBM_HEALTHCHECKS_URL", raising=False)
+    monkeypatch.delenv("SBM_HEALTHCHECKS_PREFIX", raising=False)
+
+
 @pytest.fixture
 def database_url():
     """URL of an empty test database; every schema this repo owns is dropped first."""
