@@ -19,6 +19,7 @@ TALLY = {"Yea": "yea", "Aye": "yea", "Guilty": "yea", "Nay": "nay", "No": "nay",
          "Present": "present", "Present, Giving Live Pair": "present", "Not Voting": "not_voting"}
 TOTALS = ("yea", "nay", "present", "not_voting")
 LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
+NOT_FOUND = "Roll Call Vote not found."  # the Clerk's page for a vote not held, the one page that may end the House list after a 500
 SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which refused about 1,600 an hour on Nov. 29, 2026
 # senate.gov redirects the file of a vote its menu lists but has not published yet to this page.
 UNPUBLISHED = "<title>U.S. Senate: Roll Call Vote Unavailable</title>"
@@ -216,13 +217,14 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
                     raise
                 page = f"{house_url}/Votes/{year}{roll}"
                 try:
-                    vote = _house_page(con, congress, session, page, fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8"))
+                    html = fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8")
                 except urllib.error.URLError:
                     if past_xml:
                         raise
                     raise error  # with no page to say whether the vote was held, the file's 500 stands
-                if vote is not None and not past_xml:
-                    raise error  # a vote that was held but whose file the Clerk cannot serve is never skipped
+                vote = _house_page(con, congress, session, page, html)
+                if not past_xml and (vote is not None or NOT_FOUND not in html):
+                    raise error  # only the "not found" page says a vote was not held; a held vote, or any other page, keeps the file's 500
             else:
                 vote = _house_vote(con, congress, session, url, root) if root.tag == "rollcall-vote" else None
             if vote is None:
