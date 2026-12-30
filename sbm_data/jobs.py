@@ -17,7 +17,7 @@ PING_SECONDS = 10  # the longest a run waits for healthchecks.io before carrying
 UNDONE = 1  # the status a run ends with when its job exited cleanly but its check found the work not done
 Job = namedtuple("Job", "command lock busy_fails check", defaults=(False, None))
 JOBS = {
-    "floor": Job(("scripts/collect.py", "floor"), "floor"),
+    "floor": Job(("scripts/collect.py", "floor"), "floor", check=checks.floor),
     # The two vote jobs share a lock, so they never load the same votes at once.
     # The sitting job runs every 5 minutes, so it may expect a vote sooner; it asks the Senate only while a chamber sits.
     "votes-sitting": Job(("scripts/collect.py", "votes", "--only-if-in-session"), "votes", check=partial(checks.votes, lag="45 minutes", asks_senate=False)),
@@ -26,7 +26,7 @@ JOBS = {
     # A morning job still going a day later is something to look at, so the next one fails instead of skipping.
     "daily": Job(("scripts/daily.sh",), "daily", busy_fails=True),
     "portraits": Job(("scripts/collect.py", "portraits"), "portraits"),
-    "official": Job(("scripts/collect.py", "official"), "official"),
+    "official": Job(("scripts/collect.py", "official"), "official", check=checks.official),
     "ucdp": Job(("scripts/collect.py", "ucdp"), "ucdp"),
 }
 

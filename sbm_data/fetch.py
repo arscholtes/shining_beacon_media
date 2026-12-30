@@ -119,8 +119,8 @@ def refusal(con, source_id, error, quiet_limit=QUIET_LIMIT):
     host = urlsplit(url).netloc
     line = f"refused by {host} ({error.code} {error.reason})" if isinstance(error, urllib.error.HTTPError) else f"no answer from {host}"
     if quiet > quiet_limit:
-        raise RuntimeError(f"{source_id} has refused or not answered every request for {_duration(quiet)}, past the "
-                           f"{_duration(quiet_limit)} it may: {line}") from error
+        raise RuntimeError(f"{source_id} has refused or not answered every request for {duration(quiet)}, past the "
+                           f"{duration(quiet_limit)} it may: {line}") from error
     return line
 
 
@@ -133,6 +133,7 @@ def refused_for(con, source_id):
     return span or timedelta(0)
 
 
-def _duration(span):
+def duration(span):
+    """Returns a timedelta as hours and minutes, the way refusals are reported: "25 h 0 min"."""
     minutes = int(span.total_seconds()) // 60
     return f"{minutes // 60} h {minutes % 60} min"
