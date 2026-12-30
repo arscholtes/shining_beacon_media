@@ -74,23 +74,22 @@ export async function congressMembers(number: number, q: Sql = sql): Promise<Con
     order by chamber, place, name`;
 }
 
-/** @return [Promise<WikiRollCall[]>] one page of the Congress's roll calls, in the order they were taken */
+/** @return [Promise<WikiRollCall[]>] one page of the Congress's roll calls, newest first */
 export async function congressRollCalls(number: number, { page, limit }: { page: number; limit: number }, q: Sql = sql): Promise<WikiRollCall[]> {
   return q<WikiRollCall[]>`
     select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result
     from public_record.vote_event v join public_record.body b on b.id = v.body_id
     where v.congress = ${number}
-    order by v.date nulls last, v.time nulls first, v.roll_number nulls last, v.id
+    order by v.date desc nulls last, v.time desc nulls last, v.roll_number desc nulls last, v.id desc
     limit ${limit} offset ${(page - 1) * limit}`;
 }
 
 /**
  * @param monthDay [string] "MM-DD"
- * @param newest [boolean] newest first; otherwise the oldest first
  * @param before [string | undefined] only roll calls taken before this day, YYYY-MM-DD
- * @return [Promise<OnThisDayRollCall[]>] up to `limit` roll calls taken on the month and day, with their counts, bills and sources
+ * @return [Promise<OnThisDayRollCall[]>] up to `limit` roll calls taken on the month and day, newest first, with their counts, bills and sources
  */
-export async function onThisDay(monthDay: string, { limit, newest = false, before }: { limit: number; newest?: boolean; before?: string },
+export async function onThisDay(monthDay: string, { limit, before }: { limit: number; before?: string },
                                 q: Sql = sql): Promise<OnThisDayRollCall[]> {
   return q<OnThisDayRollCall[]>`
     select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result,
@@ -98,7 +97,7 @@ export async function onThisDay(monthDay: string, { limit, newest = false, befor
     from public_record.vote_event v join public_record.body b on b.id = v.body_id
     left join public_record.bill bl on bl.id = v.bill_id
     where substring(v.date from 6 for 5) = ${monthDay} ${before ? q`and v.date < ${before}` : q``}
-    order by ${newest ? q`v.date desc, v.time desc nulls last, v.id desc` : q`v.date, v.time nulls first, v.id`}
+    order by v.date desc, v.time desc nulls last, v.id desc
     limit ${limit}`;
 }
 

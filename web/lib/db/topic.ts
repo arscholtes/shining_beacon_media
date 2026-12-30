@@ -72,7 +72,7 @@ async function officialWord(topicId: string, q: Sql): Promise<Official> {
 /**
  * @param id [string] a topic's id
  * @return [Promise<TopicPage | null>] the topic, its bills with the newest step first, the roll calls on those bills with
- *   the newest first, its standing facts in the order they happened, and the government notices that name it; null for a topic that was never opened
+ *   the newest first, its standing facts newest first, and the government notices that name it; null for a topic that was never opened
  */
 export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | null> {
   const [found] = await q<(Topic & { watching: boolean })[]>`
@@ -103,6 +103,6 @@ export async function topicPage(id: string, q: Sql = sql): Promise<TopicPage | n
   const facts = await q<TopicFact[]>`
     select id::int, day, clock, says, said_by as "saidBy", source_url as source, war_powers_step as step
     from editorial.topic_fact where topic_id = ${id} and withdrawn_at is null
-    order by day nulls last, clock nulls last, id`;
+    order by day desc nulls last, clock desc nulls last, id desc`;
   return { topic, bills, votes, facts, official: watching ? await officialWord(id, q) : null };
 }

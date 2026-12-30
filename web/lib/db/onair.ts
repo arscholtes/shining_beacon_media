@@ -28,9 +28,9 @@ export async function rundown(showId: string, q: Sql = sql): Promise<Segment[]> 
   return q<Segment[]>`select name, minutes, about from editorial.show_segment where show_id = ${showId} order by position`;
 }
 
-/** @return [Promise<RollCall[]>] those of the roll calls named that the record holds, by date, with their counts */
+/** @return [Promise<RollCall[]>] those of the roll calls named that the record holds, newest first, with their counts */
 export async function rollCalls(ids: string[], q: Sql = sql): Promise<RollCall[]> {
-  return q<RollCall[]>`select id, date, yea, nay from public_record.vote_event where id = any(${ids}::text[]) order by date, id`;
+  return q<RollCall[]>`select id, date, yea, nay from public_record.vote_event where id = any(${ids}::text[]) order by date desc, id desc`;
 }
 
 /** @return [Promise<FloorAction[]>] the House's `limit` latest floor actions, as the Clerk's feed gives them */
