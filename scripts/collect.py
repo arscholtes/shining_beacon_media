@@ -32,7 +32,7 @@ ap.add_argument("--record", default="data/logs/history.json", help="history: the
 ap.add_argument("--session", type=int, choices=[1, 2], default=2 - term_year % 2)
 ap.add_argument("--only-if-in-session", action="store_true", help="votes: do nothing unless a chamber is sitting")
 ap.add_argument("--today", default=today.isoformat(), help="floor: any day in the House week to load")
-ap.add_argument("--again", action="append", default=[], metavar="SOURCE", help="official: ask a source that was dropped for refusing us, such as official-state")
+ap.add_argument("--again", action="append", default=[], metavar="SOURCE", help="official: ask a source that was dropped for refusing us, or set aside, such as official-state")
 ap.add_argument("--archive", default="data/archive")
 a = ap.parse_args()
 congress = a.congress or (sitting - 1 if a.source == "history" else sitting)
