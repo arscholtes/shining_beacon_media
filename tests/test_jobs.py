@@ -16,7 +16,7 @@ HERALD = {
     "daily": "0 5 * * *",
     "portraits": "0 6 * * 0",
 }
-ENTRY = re.compile(r"^(\S+ \S+ \S+ \S+ \S+) python3 scripts/run_job\.py (\S+)$")
+ENTRY = re.compile(r"^(\S+ \S+ \S+ \S+ \S+) python3 scripts/run_job\.py (\S+)( --again)?$")
 
 
 def scheduled():
@@ -26,8 +26,14 @@ def scheduled():
     for line in lines:
         entry = ENTRY.match(line)
         assert entry, f"the schedule holds a line that is not a job: {line}"
-        found[entry.group(2)] = entry.group(1)
+        if not entry.group(3):
+            found[entry.group(2)] = entry.group(1)
     return found
+
+
+def retried():
+    """Returns {job: its five cron fields} for the schedule file's second tries."""
+    return {e.group(2): e.group(1) for e in map(ENTRY.match, SCHEDULE.read_text().splitlines()) if e and e.group(3)}
 
 
 def repo(tmp_path, collector):
@@ -301,3 +307,67 @@ def test_a_run_sends_no_ping_when_no_healthchecks_address_is_set(con, database_u
     monkeypatch.delenv("SBM_HEALTHCHECKS_URL", raising=False)
     assert jobs.run(database_url, "floor", repo(tmp_path, 'print("loaded")')) == 0
     assert posted == []
+
+
+def test_the_morning_nightly_and_weekly_jobs_get_one_second_try_and_the_others_none():
+    from sbm_data import jobs
+
+    assert {name for name, job in jobs.JOBS.items() if job.retry} == {"history", "daily", "portraits", "ucdp"}
+
+
+def test_the_schedule_tries_each_of_them_again_30_minutes_later_and_history_once_its_50_minutes_are_up():
+    assert retried() == {"history": "10 2 * * *", "daily": "30 5 * * *", "portraits": "30 6 * * 0", "ucdp": "30 7 * * 1"}
+
+
+def test_a_first_try_that_fails_tells_healthchecks_only_that_it_started_and_says_when_it_is_tried_again(con, database_url, tmp_path, monkeypatch, web, posted, capsys):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    assert jobs.run(database_url, "history", repo(tmp_path, 'import sys\nprint("voteview timed out")\nsys.exit(1)')) == 1
+    assert posted == [("/made-up-ping-key/history/start?create=1", "")]
+    assert runs(con) == [("history", "failed", True, "exit status 1: voteview timed out")]
+    assert "it is tried once more" in capsys.readouterr().out
+
+
+def test_a_second_try_runs_after_a_failed_first_and_reports_both_when_it_fails_too(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, 'import sys\nprint("voteview timed out")\nsys.exit(1)')
+    jobs.run(database_url, "history", root)
+    assert jobs.run(database_url, "history", root, again=True) == 1
+    (path, body) = posted[-1]
+    assert path == "/made-up-ping-key/history/1?create=1"
+    assert body.startswith("second try. The first, at ") and body.count("voteview timed out") == 2
+    assert [r[1] for r in runs(con)] == ["failed", "failed"]
+
+
+def test_a_second_try_that_succeeds_tells_healthchecks_the_job_is_done(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, 'import sys\nprint("voteview timed out")\nsys.exit(1)')
+    jobs.run(database_url, "history", root)
+    (root / "scripts" / "collect.py").write_text('print("loaded")')
+    assert jobs.run(database_url, "history", root, again=True) == 0
+    assert posted[-2:] == [("/made-up-ping-key/history/start?create=1", ""), ("/made-up-ping-key/history/0?create=1", "")]
+
+
+def test_a_second_try_does_nothing_when_the_last_run_succeeded(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    root = repo(tmp_path, 'print("loaded")')
+    jobs.run(database_url, "history", root)
+    assert jobs.run(database_url, "history", root, again=True) == 0
+    assert len(runs(con)) == 1 and len(posted) == 2
+
+
+def test_a_second_try_does_nothing_while_the_first_is_still_going(con, database_url, tmp_path, monkeypatch, web, posted):
+    from sbm_data import jobs
+
+    watched(monkeypatch, web)
+    con.execute("INSERT INTO job_run (job) VALUES ('history')")
+    con.commit()
+    assert jobs.run(database_url, "history", repo(tmp_path, 'print("loaded")'), again=True) == 0
+    assert len(runs(con)) == 1 and posted == []
