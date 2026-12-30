@@ -242,6 +242,8 @@ that follows `main`, so a schedule only ever runs merged code.
 The six data jobs (every row but the Monday reminder) are also in the `crontab` file, which the production image's
 scheduler reads. There each one runs as `python3 scripts/run_job.py <job>`: a run that finds the last one still going
 leaves the work to it, the two vote jobs never run at once, and every run is a row in `job_run`, succeeded or failed.
+A vote job that exits cleanly but missed a vote is recorded as failed, with what it missed: its check compares the roll
+calls the House floor summary named, and the Senate's own list of votes, with what is stored (`sbm_data/checks.py`).
 A morning job that finds yesterday's still running fails instead. `sbm_data/jobs.py` names each job's command.
 
 | Every | Command | Why |

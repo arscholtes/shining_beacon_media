@@ -4,18 +4,21 @@ import os
 import subprocess
 import sys
 from collections import deque, namedtuple
+from functools import partial
 from pathlib import Path
 
-from . import db
+from . import checks, db
 
 BUSY = 75  # the status a run ends with when it may not start; lockf gives herald's wrappers the same one
 TAIL = 20  # lines of a failed run's output kept in job_run.error
-Job = namedtuple("Job", "command lock busy_fails", defaults=(False,))
+UNDONE = 1  # the status a run ends with when its job exited cleanly but its check found the work not done
+Job = namedtuple("Job", "command lock busy_fails check", defaults=(False, None))
 JOBS = {
     "floor": Job(("scripts/collect.py", "floor"), "floor"),
     # The two vote jobs share a lock, so they never load the same votes at once.
-    "votes-sitting": Job(("scripts/collect.py", "votes", "--only-if-in-session"), "votes"),
-    "votes": Job(("scripts/collect.py", "votes"), "votes"),
+    # The sitting job runs every 5 minutes, so it may expect a vote sooner; it asks the Senate only while a chamber sits.
+    "votes-sitting": Job(("scripts/collect.py", "votes", "--only-if-in-session"), "votes", check=partial(checks.votes, lag="45 minutes", asks_senate=False)),
+    "votes": Job(("scripts/collect.py", "votes"), "votes", check=partial(checks.votes, lag="90 minutes", asks_senate=True)),
     "history": Job(("scripts/collect.py", "history", "--minutes", "50"), "history"),
     # A morning job still going a day later is something to look at, so the next one fails instead of skipping.
     "daily": Job(("scripts/daily.sh",), "daily", busy_fails=True),
@@ -51,7 +54,7 @@ def run(url, name, root):
             _record(url, "INSERT INTO job_run (job, finished_at, result, error) VALUES (%s, now(), 'failed', %s) RETURNING id", (name, error))
             print(error)
             return BUSY
-        (run_id,) = _record(url, "INSERT INTO job_run (job) VALUES (%s) RETURNING id", (name,))
+        run_id, started = _record(url, "INSERT INTO job_run (job) VALUES (%s) RETURNING id, started_at", (name,))
         program = [sys.executable] if job.command[0].endswith(".py") else ["bash"]
         env = {**os.environ, "SBM_DATABASE_URL": url, "SBM_PYTHON": sys.executable}
         process = subprocess.Popen([*program, *job.command], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -61,5 +64,24 @@ def run(url, name, root):
             tail.append(line)
         status = process.wait()
         result, error = ("succeeded", None) if status == 0 else ("failed", f"exit {status}\n{''.join(tail)}")
+        if status == 0 and job.check:
+            try:
+                undone = _checked(url, job.check, started, root)
+            except Exception as problem:  # recorded, so the run does not look killed, then raised as it came
+                _record(url, "UPDATE job_run SET finished_at = now(), result = 'failed', error = %s WHERE id = %s RETURNING id",
+                        (f"its check could not run: {problem!r}", run_id))
+                raise
+            if undone:
+                result, error, status = "failed", f"ran, but {undone}", UNDONE
+                print(error)
         _record(url, "UPDATE job_run SET finished_at = now(), result = %s, error = %s WHERE id = %s RETURNING id", (result, error, run_id))
         return status
+
+
+def _checked(url, check, started, root):
+    """Runs a job's check on its own connection and returns what it found not done, or None."""
+    con = db.connect(url)
+    try:
+        return check(con, started, root)
+    finally:
+        con.close()

@@ -401,3 +401,14 @@ def test_a_refusal_after_days_with_no_request_is_not_counted_as_days_quiet(peopl
     refuse[MENU] = 403
 
     assert load(people, site, tmp_path)["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"}
+
+
+def test_the_sitting_congress_and_session_turn_over_on_january_3():
+    from datetime import date
+
+    from sbm_data.loaders import roll_calls
+
+    assert roll_calls.sitting(date(2025, 2, 11)) == (119, 1)
+    assert roll_calls.sitting(date(2026, 1, 2)) == (119, 1)
+    assert roll_calls.sitting(date(2026, 12, 30)) == (119, 2)
+    assert roll_calls.sitting(date(2027, 1, 3)) == (120, 1)
