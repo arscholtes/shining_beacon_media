@@ -85,18 +85,18 @@ export async function congressRollCalls(number: number, { page, limit }: { page:
 }
 
 /**
- * @param monthDay [string] "MM-DD"
- * @param before [string | undefined] only roll calls taken before this day, YYYY-MM-DD
- * @return [Promise<OnThisDayRollCall[]>] up to `limit` roll calls taken on the month and day, newest first, with their counts, bills and sources
+ * @param today [string] YYYY-MM-DD
+ * @return [Promise<OnThisDayRollCall[]>] up to `limit` roll calls taken on today's month and day in the years before this one, newest first,
+ *   with their counts, bills and sources
  */
-export async function onThisDay(monthDay: string, { limit, before }: { limit: number; before?: string },
+export async function onThisDay(today: string, { limit }: { limit: number },
                                 q: Sql = sql): Promise<OnThisDayRollCall[]> {
   return q<OnThisDayRollCall[]>`
     select v.id, b.name as chamber, v.congress, v.date, coalesce(v.question, v.motion) as question, v.result,
            v.yea, v.nay, bl.identifier as bill, coalesce(bl.title, bl.short_title) as "billTitle", v.source_id as "sourceId"
     from public_record.vote_event v join public_record.body b on b.id = v.body_id
     left join public_record.bill bl on bl.id = v.bill_id
-    where substring(v.date from 6 for 5) = ${monthDay} ${before ? q`and v.date < ${before}` : q``}
+    where substring(v.date from 6 for 5) = ${today.slice(5)} and v.date < ${`${today.slice(0, 4)}-01-01`}
     order by v.date desc, v.time desc nulls last, v.id desc
     limit ${limit}`;
 }

@@ -32,7 +32,7 @@ export default async function Home() {
   const today = easternToday();
   const [votes, bills, record, slate, chambers, [lead, ...more], next, [past]] = await Promise.all([
     latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), latestArticles(1 + CAROUSEL), nextCongress(today),
-    onThisDay(today.slice(5), { limit: 1, before: `${today.slice(0, 4)}-01-01` }),
+    onThisDay(today, { limit: 1 }),
   ]);
   const read = [...votes, ...bills, ...chambers, ...(past ? [past] : [])].map((row) => row.sourceId);
 
