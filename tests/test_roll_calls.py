@@ -372,6 +372,18 @@ def test_a_500_on_a_vote_whose_page_shows_it_still_stops_the_run(people, site, r
     assert page_asked(people, "/Votes/20253") == 1
 
 
+def test_a_500_on_a_vote_whose_page_is_neither_a_vote_nor_not_found_still_stops_the_run(people, site, refuse, tmp_path):
+    refuse["/evs/2025/roll003.xml"] = 500
+    page = (VOTES / "Votes/20071000").read_text()
+    held = page[:page.index('<tbody id="member-votes"')]
+    assert "Roll Call 1000" in held and "member-votes" not in held and "Roll Call Vote not found." not in held
+    (site[0] / "Votes/20253").write_text(held)
+
+    with pytest.raises(urllib.error.HTTPError, match="500"):
+        load(people, site, tmp_path)
+    assert page_asked(people, "/Votes/20253") == 1
+
+
 def test_a_source_refusing_everything_for_longer_than_three_hours_stops_the_run_naming_it_and_how_long(people, site, refuse, tmp_path):
     refuse[MENU] = 403
     load(people, site, tmp_path)
