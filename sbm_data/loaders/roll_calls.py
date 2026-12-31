@@ -21,6 +21,9 @@ TOTALS = ("yea", "nay", "present", "not_voting")
 LAST_XML = 999  # the Clerk's XML files are numbered roll001 to roll999; a vote past that has only its page
 NOT_FOUND = "Roll Call Vote not found."  # the Clerk's page for a vote not held, the one page that may end the House list after a 500
 SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which refused about 1,600 an hour on Nov. 29, 2026
+# Seconds before asking once more for a vote page the Clerk failed: it answered 400 to 2 of 35 asks from Dec. 29 to 31, 2026,
+# and 200 to the same page asked again.
+PAGE_RETRY = 5.0
 # senate.gov redirects the file of a vote its menu lists but has not published yet to this page.
 UNPUBLISHED = "<title>U.S. Senate: Roll Call Vote Unavailable</title>"
 PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
@@ -105,6 +108,16 @@ def _bioguide(href):
     """Returns the id a member link ends with: .../biodisplay.pl?index=A000014 or /Members/A000055."""
     found = re.search(r"(?:index=|/Members/)(\w+)$", href or "")
     return found and found.group(1)
+
+
+def _house_page_text(con, url, archive_dir):
+    """Returns the text of a vote's page on the Clerk's site, asked for once more after PAGE_RETRY seconds when the first
+    request fails. Raises the second request's URLError when it fails too."""
+    try:
+        return fetch(con, HOUSE, url, archive_dir).path.read_text(encoding="utf-8")
+    except urllib.error.URLError:
+        time.sleep(PAGE_RETRY)
+        return fetch(con, HOUSE, url, archive_dir).path.read_text(encoding="utf-8")
 
 
 def _house_page(con, congress, session, url, html):
@@ -224,7 +237,7 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
                     raise
                 page = f"{house_url}/Votes/{year}{roll}"
                 try:
-                    html = fetch(con, HOUSE, page, archive_dir).path.read_text(encoding="utf-8")
+                    html = _house_page_text(con, page, archive_dir)
                 except urllib.error.URLError:
                     if past_xml:
                         raise
