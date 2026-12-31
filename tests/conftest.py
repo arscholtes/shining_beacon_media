@@ -15,6 +15,7 @@ SOURCES = FIXTURES / "sources"
 SOURCES_2027 = FIXTURES / "sources-2027"  # the day after the 120th Congress convenes
 ROSTER = FIXTURES / "members.json"
 SCHEMAS = ("public_record", "editorial")
+SERVE = object()  # _Served._refusal's answer for a request served as usual
 
 
 @pytest.fixture(autouse=True)
@@ -44,30 +45,42 @@ def con(database_url):
 
 
 class _Served(http.server.SimpleHTTPRequestHandler):
-    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None. Takes
-    any POST, keeping its path and body in `posted`, and answers 200 unless the path is refused."""
+    """Serves files from its folder, except a path in `refuse`: answered with that status, or not at all for None, or for
+    a list, with each of its statuses in turn and then as usual. Takes any POST, keeping its path and body in `posted`,
+    and answers 200 unless the path is refused."""
 
     def __init__(self, *args, refuse, posted, **kwargs):
         self.refuse = refuse  # set first: the base class handles the whole request inside its __init__
         self.posted = posted
         super().__init__(*args, **kwargs)
 
-    def do_GET(self):
+    def _refusal(self):
+        """Returns how this request is refused: a status, None for no answer, or SERVE when it is served as usual."""
         if self.path not in self.refuse:
+            return SERVE
+        refusal = self.refuse[self.path]
+        if not isinstance(refusal, list):
+            return refusal
+        return refusal.pop(0) if refusal else SERVE
+
+    def do_GET(self):
+        refusal = self._refusal()
+        if refusal is SERVE:
             return super().do_GET()
-        if self.refuse[self.path] is not None:
-            self.send_error(self.refuse[self.path])
+        if refusal is not None:
+            self.send_error(refusal)
         # None sends nothing: the connection closes unanswered, as a server that never replies looks to the client
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         self.posted.append((self.path, body))
-        if self.path not in self.refuse:
+        refusal = self._refusal()
+        if refusal is SERVE:
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"OK")
-        elif self.refuse[self.path] is not None:
-            self.send_error(self.refuse[self.path])
+        elif refusal is not None:
+            self.send_error(refusal)
 
 
 @pytest.fixture
@@ -79,7 +92,7 @@ def posted():
 @pytest.fixture
 def refuse():
     """Paths the `web` server refuses, as {path: status}: a status such as 403 or 429 answers with it; None closes the
-    connection with no answer."""
+    connection with no answer; a list such as [400] answers each in turn, then serves the file."""
     return {}
 
 
