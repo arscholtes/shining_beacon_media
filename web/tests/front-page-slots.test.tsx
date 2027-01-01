@@ -16,6 +16,7 @@ const card = (n: number, more = 0, byline: string | null = null): FrontCard => (
   key: `made-up-bill-${n}`, href: `/votes/made-up-vote-${n}`, kicker: "Vote on passage", at: "2026-12-17T15:00:00.000Z",
   headline: `Made-up headline ${n}`, summary: `Made-up summary ${n}.`, byline,
   more: Array.from({ length: more }, (_, i) => ({ href: `/votes/made-up-vote-${n}-${i}`, label: `Made-up link ${n}.${i}` })),
+  fold: null,
 });
 
 describe("the list under the lead", () => {
@@ -70,6 +71,25 @@ const senate: Chamber = {
   body: "us-senate", name: "U.S. Senate", inSession: true, convenedAt: "2026-12-11T10:00:00", adjournedAt: null,
   nextConveneAt: null, nextIsProForma: null, logAt: null, logSaid: null, sourceId: "senate-floor-log",
 };
+
+describe("a signing day in the list under the lead", () => {
+  const day = (n: number): FrontCard => ({
+    key: `laws:2026-12-${n}`, href: null, kicker: "Became law", at: `2026-12-${n}T05:00:00.000Z`, headline: `3 bills became law on Dec ${n}`,
+    summary: "H.R. 1, H.R. 2 and H.R. 3.", byline: null, more: [{ href: `/bills/us-119-hr-${n}1`, label: `H.R. ${n}1: Made-up act` }],
+    fold: { label: "All 3 bills", links: [2, 3].map((i) => ({ href: `/bills/us-119-hr-${n}${i}`, label: `H.R. ${n}${i}: Made-up act` })) },
+  });
+  const list = renderToStaticMarkup(<FrontList cards={[day(28)]} lines={[{ ...day(22), more: [], fold: { label: "All 3 bills", links: [...day(22).more, ...day(22).fold!.links] } }]} />);
+
+  test("gives a card its headline without a link, its first bills, and the rest folded", () => {
+    expect(list).toContain("<h3>3 bills became law on Dec 28</h3>");
+    expect(list).toContain('href="/bills/us-119-hr-281"');
+    expect(list).toMatch(/<details class="front-fold"><summary>All 3 bills<\/summary>.*href="\/bills\/us-119-hr-283"/);
+  });
+
+  test("gives a text line its headline without a link and every bill folded under it", () => {
+    expect(list).toMatch(/<li class="front-line">.*3 bills became law on Dec 22<.*<details class="front-fold"><summary>All 3 bills<\/summary>.*href="\/bills\/us-119-hr-223"/);
+  });
+});
 
 describe("the docket", () => {
   const docket = renderToStaticMarkup(<Docket chambers={[house, senate]} next={{ number: 120, startDate: "2027-01-03" }} />);

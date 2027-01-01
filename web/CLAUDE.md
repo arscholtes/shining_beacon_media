@@ -150,15 +150,17 @@ when each office last answered. These need no review, so the heading always says
 
 ## Articles
 
-An article is a writer agent's draft a named editor has published (`editorial.article`, written by `scripts/articles.py`).
-It has a page at `/articles/[id]`: the article under its label, what each line rests on, and the fact sheet it was
-published on with a link to the source of every fact. `ArticlesAbout` puts its card on the page of its roll call, its
-bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no page and no card. The
-front page's lead is chosen by `lib/front.ts` from what `lib/db/front.ts` reads: the last 30 days of roll calls, new laws and
-published articles, each with its step from `editorial.importance`. Items on one bill make one event. An event's score is its
-best item's step plus that item's time in days, so a step outweighs a day; only an event from the last three days with a step
-of 2 or more, and a bill or an article, may lead. The article about an event's latest roll call heads its card, or the
-record does when there is none. When nothing may lead, the docket leads (`quietLead`). Three cards and up to six text lines
-follow (`FrontList`), and nothing on the page moves until a reader reloads; the gavel there changes once a minute. The
-server logs each change of lead, so the window and decay can be set again from the site's own record.
+An article is a writer agent's draft a named editor has published (`editorial.article`, written by
+`scripts/articles.py`). It has a page at `/articles/[id]`: the article under its label, what each line rests on, and the
+fact sheet it was published on with a link to the source of every fact. `ArticlesAbout` puts its card on the page of its
+roll call, its bill and each member it names. `lib/db/article.ts` returns published articles only, so a draft has no
+page and no card. The front page's lead is chosen by `lib/front.ts` from what `lib/db/front.ts` reads: the last 30 days
+of roll calls, new laws and published articles, each with its step from `editorial.importance`. Items on one bill make
+one event. An event's score is its best item's step plus that item's time in days, so a step outweighs a day. Laws that
+became law on the same day with no article of their own make one event, a signing day: its card says how many, links
+every bill and folds all but the first few, and its headline opens no page. Only an event from the last three days with
+a step of 2 or more, and a bill or an article, may lead. The article about an event's latest roll call heads its card,
+or the record does when there is none. When nothing may lead, the docket leads (`quietLead`). Three cards and up to six
+text lines follow (`FrontList`), and nothing on the page moves until a reader reloads; the gavel there changes once a
+minute. The server logs each change of lead, so the window and decay can be set again from the site's own record.
 

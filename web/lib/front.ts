@@ -1,5 +1,6 @@
 // How the front page chooses its lead and orders the rest. Each item's importance step comes from editorial.importance; this
-// adds how recent it is, groups items into one card per event, and picks what heads each card. It reads no database and
+// adds how recent it is, groups items into one card per event (and the laws of a signing day into one), and picks what heads
+// each card. It reads no database and
 // no clock of its own, so a test can set both.
 import type { ArticleEntry } from "./db/article.ts";
 import type { Chamber } from "./db/home.ts";
@@ -38,10 +39,17 @@ export type FrontItem = VoteItem | LawItem | ArticleItem;
 
 export type FrontLink = { href: string; label: string };
 export type FrontCard = {
-  /** the event: its bill, or the roll call when it is on no bill */
-  key: string; href: string; kicker: string; headline: string; summary: string; byline: string | null; at: string; more: FrontLink[];
+  /** the event: its bill, the roll call when it is on no bill, or laws:<date> for a signing day */
+  key: string;
+  /** the page the headline opens; null for a signing day, whose laws no one page holds */
+  href: string | null;
+  kicker: string; headline: string; summary: string; byline: string | null; at: string; more: FrontLink[];
+  /** the links folded under a disclosure, for a signing day's bills past the first few; null on every other card */
+  fold: { label: string; links: FrontLink[] } | null;
 };
 export type FrontPage = { lead: FrontCard | null; cards: FrontCard[]; lines: FrontCard[] };
+
+const EASTERN_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 const KICKER: Record<VoteKind, string> = {
   passage: "Vote on passage", nomination: "Nomination", cloture: "Cloture vote", amendment: "Amendment vote", other: "Roll call",
@@ -79,7 +87,8 @@ function link(item: FrontItem): FrontLink {
   return { href: `/votes/${item.id}`, label: `${item.chamber} roll call${count ? `, ${count}` : ""}` };
 }
 
-type Event = { key: string; items: FrontItem[]; best: FrontItem; score: number };
+/** An event's items, best item and score; day holds a signing day's laws, in number order, and is null for any other event. */
+type Event = { key: string; items: FrontItem[]; best: FrontItem; score: number; day: LawItem[] | null };
 
 /** @return [Event[]] the items gathered into one event per bill, or per roll call on no bill, each with its best-scoring item */
 function events(items: FrontItem[]): Event[] {
@@ -88,8 +97,52 @@ function events(items: FrontItem[]): Event[] {
   return [...groups].map(([key, group]) => {
     const sorted = [...group].sort(newestFirst);
     const best = sorted.reduce((a, b) => (score(b.step, b.at) > score(a.step, a.at) ? b : a));
-    return { key, items: sorted, best, score: score(best.step, best.at) };
+    return { key, items: sorted, best, score: score(best.step, best.at), day: null };
   });
+}
+
+const lawOf = (event: Event) => event.items.find((i): i is LawItem => i.kind === "law");
+const byNumber = (a: LawItem, b: LawItem) => a.id.localeCompare(b.id, "en", { numeric: true });
+
+// A day the President signs a hundred bills would otherwise fill every slot with laws from that one day, tied.
+/**
+ * @return [Event[]] the events, with the laws of any day on which more than one bill became law gathered into one event. A
+ *   law with an article about it keeps its own event, headed by the article.
+ */
+function signingDays(all: Event[]): Event[] {
+  const days = new Map<string, Event[]>();
+  for (const event of all) {
+    const law = lawOf(event);
+    if (!law || event.items.some((i) => i.kind === "article")) continue;
+    const date = easternToday(new Date(law.at));
+    days.set(date, [...(days.get(date) ?? []), event]);
+  }
+  const gathered = [...days].filter(([, group]) => group.length > 1);
+  const folded = new Set(gathered.flatMap(([, group]) => group));
+  return [
+    ...all.filter((e) => !folded.has(e)),
+    ...gathered.map(([date, group]): Event => {
+      const top = group.reduce((a, b) => (b.score > a.score ? b : a));
+      return { key: `laws:${date}`, items: group.flatMap((e) => e.items).sort(newestFirst), best: top.best, score: top.score,
+        day: group.map((e) => lawOf(e)!).sort(byNumber) };
+    }),
+  ];
+}
+
+/**
+ * The card for a signing day: how many bills became law, the first three named, and every bill linked.
+ * @param shown [number] how many bills to link in view; the rest are folded
+ */
+function dayCard(key: string, laws: LawItem[], shown: number): FrontCard {
+  const ids = laws.map((l) => l.bill.identifier);
+  const named = ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more` : `${ids.slice(0, -1).join(", ")} and ${ids.at(-1)}`;
+  const links = laws.map((l) => ({ href: `/bills/${l.id}`, label: billName(l.bill) }));
+  const at = laws[0].at;
+  return {
+    key, href: null, kicker: "Became law", headline: `${laws.length} bills became law on ${EASTERN_DAY.format(new Date(at))}`,
+    summary: `${named}.`, byline: null, at, more: links.slice(0, shown),
+    fold: links.length > shown ? { label: `All ${laws.length} bills`, links: links.slice(shown) } : null,
+  };
 }
 
 /**
@@ -98,6 +151,7 @@ function events(items: FrontItem[]): Event[] {
  * @param links [number] how many of the event's other items to link under it
  */
 function card(event: Event, links: number): FrontCard {
+  if (event.day) return dayCard(event.key, event.day, links);
   const votes = event.items.filter((i): i is VoteItem => i.kind === "vote");
   const articles = event.items.filter((i): i is ArticleItem => i.kind === "article");
   const law = event.items.find((i): i is LawItem => i.kind === "law");
@@ -109,13 +163,13 @@ function card(event: Event, links: number): FrontCard {
   const at = event.items[0].at;
   if (head.kind === "article") {
     return { key: event.key, href: `/articles/${head.id}`, kicker, headline: head.headline, summary: head.summary,
-      byline: articleLabel(head.writer, head.editor), at, more };
+      byline: articleLabel(head.writer, head.editor), at, more, fold: null };
   }
   if (head.kind === "law") {
     const summary = head.lawNumber ? `Public Law ${head.lawNumber}.` : "Became law. Its public law number is not published yet.";
-    return { key: event.key, href: `/bills/${head.id}`, kicker, headline: billName(head.bill), summary, byline: null, at, more };
+    return { key: event.key, href: `/bills/${head.id}`, kicker, headline: billName(head.bill), summary, byline: null, at, more, fold: null };
   }
-  return { key: event.key, href: `/votes/${head.id}`, kicker, headline: voteHeadline(head), summary: voteSummary(head), byline: null, at, more };
+  return { key: event.key, href: `/votes/${head.id}`, kicker, headline: voteHeadline(head), summary: voteSummary(head), byline: null, at, more, fold: null };
 }
 
 /** @return [boolean] whether an event may lead: its best item is new enough and important enough, and it has a bill or an article */
@@ -132,8 +186,8 @@ function mayLead(event: Event, now: Date): boolean {
  *   three events as cards, and the rest as text lines, all by score
  */
 export function front(items: FrontItem[], now: Date): FrontPage {
-  // Events that tie (many laws signed the same day) fall back to their key, so the order is the same on every visit.
-  const ranked = events(items).sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  // Events that tie fall back to their key, so the order is the same on every visit.
+  const ranked = signingDays(events(items)).sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
   const leader = ranked.find((e) => mayLead(e, now)) ?? null;
   const rest = ranked.filter((e) => e !== leader);
   return {

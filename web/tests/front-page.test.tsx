@@ -18,10 +18,11 @@ const byArticle: FrontCard = {
     { href: "/articles/us-119-2-h-500-wells", label: "House votes 415 to 5 to override a made-up veto" },
     { href: "/votes/us-119-2-h-500", label: "U.S. House roll call, 415 to 5" },
   ],
+  fold: null,
 };
 const byRecord: FrontCard = {
   key: "us-119-hr-9001", href: "/votes/us-119-2-h-704", kicker: "Vote on passage", at: "2026-12-20T17:00:00.000Z",
-  headline: "H.R. 9001: A made-up bill", summary: "U.S. House, On Passage: Passed, 300 to 100.", byline: null, more: [],
+  headline: "H.R. 9001: A made-up bill", summary: "U.S. House, On Passage: Passed, 300 to 100.", byline: null, more: [], fold: null,
 };
 const quiet = { headline: "The 120th Congress begins Sunday", summary: "Made-up status lines." };
 
@@ -68,6 +69,28 @@ describe("the lead, when its headline is a long official title", () => {
 
   test("leaves a headline of a usual length at the usual size", () => {
     expect(renderToStaticMarkup(<TopStory lead={byArticle} quiet={quiet} />)).toContain("<h1>Made-up records bill");
+  });
+});
+
+const bills = (ns: number[]) => ns.map((n) => ({ href: `/bills/us-119-hr-${n}`, label: `H.R. ${n}: Made-up act ${n}` }));
+const signingDay: FrontCard = {
+  key: "laws:2026-12-30", href: null, kicker: "Became law", at: "2026-12-30T05:00:00.000Z", headline: "6 bills became law on Dec 30",
+  summary: "H.R. 31, H.R. 675, H.R. 990 and 3 more.", byline: null, more: bills([31, 675, 990, 1008]),
+  fold: { label: "All 6 bills", links: bills([2210, 4382]) },
+};
+
+describe("the lead, when many bills became law on one day", () => {
+  const story = renderToStaticMarkup(<TopStory lead={signingDay} quiet={quiet} />);
+
+  test("is the page's one headline, and not a link, since no one page holds the day's laws", () => {
+    expect(story).toContain("<h1>6 bills became law on Dec 30</h1>");
+    expect(story).toContain('<div class="top-story-main">');
+    expect(story).not.toMatch(/<a class="top-story-main"/);
+  });
+
+  test("links the first four bills and folds the rest under a plain disclosure", () => {
+    for (const m of signingDay.more) expect(story).toContain(`href="${m.href}"`);
+    expect(story).toMatch(/<details class="front-fold"><summary>All 6 bills<\/summary><ul class="front-more">.*href="\/bills\/us-119-hr-2210".*href="\/bills\/us-119-hr-4382".*<\/ul><\/details>/);
   });
 });
 

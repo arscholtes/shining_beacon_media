@@ -170,16 +170,82 @@ describe("the order below the lead", () => {
 });
 
 describe("events that tie", () => {
-  const signed = (n: number): LawItem => ({
-    kind: "law", id: `us-119-hr-${n}`, billId: `us-119-hr-${n}`, step: 4, at: "2026-12-30T05:00:00.000Z",
-    bill: { identifier: `H.R. ${n}`, title: `Made-up act ${n}` }, lawNumber: null,
-  });
-  const laws = [signed(4382), signed(1008), signed(675)];
+  const tied = (n: number) => passage(`us-119-2-h-${n}`, "2026-12-30T17:00:00.000Z", { billId: `us-119-hr-${n}` });
+  const votes = [tied(4382), tied(1008), tied(675)];
 
   test("come out in the same order whatever order the record gives them, so the lead holds still between visits", () => {
     const now = new Date("2027-01-01T18:00:00Z");
     const keys = (items: FrontItem[]) => { const page = front(items, now); return [page.lead?.key, ...page.cards.map((c) => c.key)]; };
-    expect(keys([...laws].reverse())).toEqual(keys(laws));
-    expect(keys(laws)).toEqual(["us-119-hr-1008", "us-119-hr-4382", "us-119-hr-675"]);
+    expect(keys([...votes].reverse())).toEqual(keys(votes));
+    expect(keys(votes)).toEqual(["us-119-hr-1008", "us-119-hr-4382", "us-119-hr-675"]);
+  });
+});
+
+describe("a signing day", () => {
+  const signedOn = (n: number, when = "2026-12-30T05:00:00.000Z"): LawItem => ({
+    kind: "law", id: `us-119-hr-${n}`, billId: `us-119-hr-${n}`, step: 4, at: when,
+    bill: { identifier: `H.R. ${n}`, title: `Made-up act ${n}` }, lawNumber: null,
+  });
+  const day = [4382, 1008, 675, 2210, 31, 990].map((n) => signedOn(n));
+  const now = new Date("2026-12-31T18:00:00Z");
+
+  test("makes the laws of one day one card, saying how many became law that day", () => {
+    const page = front(day, now);
+    expect(page.lead?.key).toBe("laws:2026-12-30");
+    expect(page.lead?.kicker).toBe("Became law");
+    expect(page.lead?.headline).toBe("6 bills became law on Dec 30");
+    expect(page.cards).toHaveLength(0);
+  });
+
+  test("names the first three bills in its summary and counts the rest", () => {
+    expect(front(day, now).lead?.summary).toBe("H.R. 31, H.R. 675, H.R. 990 and 3 more.");
+    expect(front(day.slice(0, 2), now).lead?.summary).toBe("H.R. 1008 and H.R. 4382.");
+    expect(front(day.slice(0, 3), now).lead?.summary).toBe("H.R. 675, H.R. 1008 and H.R. 4382.");
+  });
+
+  test("links every bill in number order, four under the lead and the rest folded, with no headline link of its own", () => {
+    const lead = front(day, now).lead;
+    expect(lead?.href).toBeNull();
+    expect(lead?.more.map((m) => m.href)).toEqual([31, 675, 990, 1008].map((n) => `/bills/us-119-hr-${n}`));
+    expect(lead?.more[0].label).toBe("H.R. 31: Made-up act 31");
+    expect(lead?.fold?.label).toBe("All 6 bills");
+    expect(lead?.fold?.links.map((m) => m.href)).toEqual([2210, 4382].map((n) => `/bills/us-119-hr-${n}`));
+  });
+
+  test("shows two bills on a card below the lead and folds the rest", () => {
+    const newer = passage("us-119-2-h-990", "2026-12-31T17:00:00.000Z", { step: 4 });
+    const [below] = front([...day, newer], now).cards;
+    expect(below.key).toBe("laws:2026-12-30");
+    expect(below.more).toHaveLength(2);
+    expect(below.fold?.links).toHaveLength(4);
+  });
+
+  test("folds a bill's roll calls into the day's card, so no bill shows twice", () => {
+    const vote = passage("us-119-2-h-991", "2026-12-17T15:00:00.000Z", { billId: "us-119-hr-675" });
+    const page = front([...day, vote], now);
+    expect(page.cards).toHaveLength(0);
+    expect([...(page.lead?.more ?? []), ...(page.lead?.fold?.links ?? [])].every((m) => m.href.startsWith("/bills/"))).toBe(true);
+  });
+
+  test("leaves a law with an article about it on its own card, headed by the article", () => {
+    const vote = passage("us-119-2-h-992", "2026-12-17T15:00:00.000Z", { billId: "us-119-hr-31" });
+    const story: ArticleItem = { kind: "article", id: "us-119-2-h-992-wells", billId: "us-119-hr-31", voteId: "us-119-2-h-992", step: 3,
+      at: "2026-12-17T20:00:00.000Z", headline: "A made-up act passes the House", summary: "Made-up.", writer: "wells", editor: null };
+    const page = front([...day, vote, story], now);
+    expect(page.lead?.headline).toBe("5 bills became law on Dec 30");
+    expect(page.cards.map((c) => c.href)).toEqual(["/articles/us-119-2-h-992-wells"]);
+  });
+
+  test("keeps a day with one law on that law's own card", () => {
+    const lead = front([signedOn(31)], now).lead;
+    expect(lead?.key).toBe("us-119-hr-31");
+    expect(lead?.href).toBe("/bills/us-119-hr-31");
+    expect(lead?.fold).toBeNull();
+  });
+
+  test("gives each day its own card", () => {
+    const page = front([...day.slice(0, 2), signedOn(7, "2026-12-28T05:00:00.000Z"), signedOn(8, "2026-12-28T05:00:00.000Z")], now);
+    expect([page.lead?.key, ...page.cards.map((c) => c.key)]).toEqual(["laws:2026-12-30", "laws:2026-12-28"]);
+    expect(page.cards[0].headline).toBe("2 bills became law on Dec 28");
   });
 });

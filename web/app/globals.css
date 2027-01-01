@@ -118,6 +118,10 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44p
 .front-lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .front-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .front-line a { color: var(--text); font-family: var(--font-serif), Georgia, serif; }
+.front-line-head { color: var(--text); font-family: var(--font-serif), Georgia, serif; }
+/* A signing day's bills past the first few, under a disclosure that needs no script. */
+.front-fold summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent-soft); font-size: 14px; }
+.front-line .front-fold { flex-basis: 100%; }
 @media (max-width: 800px) {
   .front { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "line" "list" "docket"; gap: 16px; }
   .front > .docket-line { grid-area: line; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 14px; }
