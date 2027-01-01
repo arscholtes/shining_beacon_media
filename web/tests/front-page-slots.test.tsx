@@ -103,7 +103,8 @@ describe("the docket", () => {
 });
 
 describe("the docket in one line, for phones", () => {
-  const line = renderToStaticMarkup(<DocketLine chambers={[house, senate]} />);
+  const SATURDAY = new Date("2026-12-12T17:00:00Z");
+  const line = renderToStaticMarkup(<DocketLine chambers={[house, senate]} now={SATURDAY} />);
 
   test("says in a few words whether each chamber is in or out, and when it is back", () => {
     expect(line).toContain("House out, back Mon, Dec 14");
@@ -115,7 +116,11 @@ describe("the docket in one line, for phones", () => {
   });
 
   test("says a chamber is out with no return when none is published", () => {
-    expect(renderToStaticMarkup(<DocketLine chambers={[{ ...house, nextConveneAt: null }]} />)).toContain("House out");
+    expect(renderToStaticMarkup(<DocketLine chambers={[{ ...house, nextConveneAt: null }]} now={SATURDAY} />)).toContain("House out");
+  });
+
+  test("says a chamber is due back once its return time has passed with no word that it sat", () => {
+    expect(renderToStaticMarkup(<DocketLine chambers={[house]} now={new Date("2026-12-14T18:00:00Z")} />)).toContain("House due back Mon, Dec 14");
   });
 });
 

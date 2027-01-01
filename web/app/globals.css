@@ -99,6 +99,28 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44p
 .date-chip { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 0; background: var(--panel); color: var(--muted); text-transform: uppercase; }
 .date-chip .day { font-family: var(--font-display), Georgia, serif; font-size: 26px; line-height: 1; color: var(--text); }
 .docket .more { border-top: 1px solid var(--line); }
+/* The front page's first screen: the lead beside the docket, then three cards and the text lines. A phone stacks the lead, the
+   docket in one line and the list, and puts the full docket after the list. */
+.front { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "lead docket" "list list"; gap: 24px; }
+.front > .top-story { grid-area: lead; }
+.front > .docket { grid-area: docket; }
+.front > .front-list { grid-area: list; }
+.top-story-main { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; color: var(--text); }
+.docket-line { display: none; }
+.front-more { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
+.front-more a { display: inline-flex; align-items: center; min-height: 44px; }
+.front-list { display: flex; flex-direction: column; gap: 18px; }
+.front-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.front-card { background: var(--block); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 4px; }
+.front-lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.front-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.front-line a { color: var(--text); font-family: var(--font-serif), Georgia, serif; }
+@media (max-width: 800px) {
+  .front { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "line" "list" "docket"; gap: 16px; }
+  .front > .docket-line { grid-area: line; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 14px; }
+  .front > .top-story { min-height: 0; padding: 22px; }
+  .front-cards { grid-template-columns: minmax(0, 1fr); }
+}
 /* The countdown to the next gavel. Its digits are one width each, so the line holds still as they change. */
 .next-gavel { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 12px 0; font-size: 15px; line-height: 1.4; }
 .next-gavel .clock { font-size: 26px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }

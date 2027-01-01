@@ -56,7 +56,7 @@ describe("the time left", () => {
 
 describe("the countdown on the page", () => {
   test("names the chamber and the time in words before any script runs, and hides the ticking digits from a screen reader", () => {
-    const html = renderToStaticMarkup(<NextGavel gavel={nextGavel([house], SUNDAY)!} />);
+    const html = renderToStaticMarkup(<NextGavel gavel={nextGavel([house], SUNDAY)!} seconds from={null} />);
     expect(html).toContain("Next gavel");
     expect(html).toContain("U.S. House of Representatives");
     expect(html).toContain("Mon, Dec 28 at 10:30 AM ET");

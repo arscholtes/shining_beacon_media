@@ -573,7 +573,9 @@ CREATE TABLE IF NOT EXISTS editorial.correction (
   published_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- What a roll call was a vote on, read from its question. Anything unrecognised is 'other'.
+-- What a roll call was a vote on, read from its question. Anything unrecognised is 'other'. override says whether it was a
+-- vote to pass a bill over the President's veto: the House asks it as passage with the President's objections notwithstanding,
+-- the Senate as overriding the veto. An override keeps the kind its question gives it, so the flip check is unchanged.
 CREATE OR REPLACE VIEW public_record.vote_event_kind AS
 SELECT id AS vote_event_id,
        CASE WHEN question ILIKE '%amendment%' THEN 'amendment'
@@ -584,7 +586,8 @@ SELECT id AS vote_event_id,
               OR question ILIKE 'On Motion to Suspend the Rules and Agree%'
               OR question ILIKE 'On Agreeing to the Resolution%'
               OR question IN ('On the Joint Resolution', 'On the Resolution', 'On the Concurrent Resolution') THEN 'passage'
-            ELSE 'other' END AS kind
+            ELSE 'other' END AS kind,
+       COALESCE(question ILIKE '%Objections of the President%' OR question ILIKE 'On Overriding the Veto%', false) AS override
 FROM public_record.vote_event;
 
 -- The only place "said one thing, voted another" is decided. A row appears when all of these hold:
@@ -848,6 +851,30 @@ CREATE TABLE IF NOT EXISTS editorial.episode_fact (
   PRIMARY KEY (media_id, position),
   FOREIGN KEY (media_id, source_position) REFERENCES editorial.episode_source(media_id, position)
 );
+-- How much each roll call, new law and article matters, on a step from 1 to 4, for the front page's lead and the shows' airtime.
+-- 4: a veto override, a vote to convict, passing a resolution of impeachment (its title begins "Impeaching"), or a bill that
+-- became law, as bill_status says, from the day it was signed. 3: passing any other bill or resolution. 2: a nomination or a
+-- treaty's resolution of ratification. 1: everything else, amendments, cloture and motions among them. An article matters as
+-- much as the roll call it was written from.
+CREATE OR REPLACE VIEW editorial.importance AS
+-- NOT MATERIALIZED lets a reader's filter on one roll call or article reach the rows below, instead of every roll call being
+-- stepped first.
+WITH vote AS NOT MATERIALIZED (
+  SELECT ve.id,
+         CASE WHEN k.override OR ve.question = 'Guilty or Not Guilty' OR (k.kind = 'passage' AND b.title ILIKE 'Impeaching%') THEN 4
+              WHEN k.kind = 'passage' THEN 3
+              WHEN k.kind = 'nomination' OR ve.question ILIKE '%Resolution of Ratification%' THEN 2
+              ELSE 1 END AS step
+  FROM public_record.vote_event ve
+  JOIN public_record.vote_event_kind k ON k.vote_event_id = ve.id
+  LEFT JOIN public_record.bill b ON b.id = ve.bill_id
+)
+SELECT 'vote_event' AS entity_type, id AS entity_id, step FROM vote
+UNION ALL
+SELECT 'bill', bill_id, 4 FROM public_record.bill_status WHERE step = 5
+UNION ALL
+SELECT 'article', a.media_id, v.step FROM editorial.article a JOIN vote v ON v.id = a.vote_event_id;
+
 -- The document each segment of an episode shows on air: the first of the segment's sources, in the order they were added,
 -- that we hold a saved copy of. The copy is the newest download of that address that kept a file; a refused or failed
 -- download is not one. OBS loads it from our own site, so nothing on air waits on the publisher's site.

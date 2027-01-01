@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
-import { ArticleCarousel } from "../components/ArticleCarousel.tsx";
-import { Docket } from "../components/Docket.tsx";
+import { Docket, DocketLine } from "../components/Docket.tsx";
+import { FrontList } from "../components/FrontList.tsx";
 import { ForYou } from "../components/ForYou.tsx";
 import { BillCard, VoteCard } from "../components/EntryCard.tsx";
 import { Epigraph } from "../components/Epigraph.tsx";
 import { Sources } from "../components/Sources.tsx";
 import { TopStory } from "../components/TopStory.tsx";
 import { WikiFeature } from "../components/WikiFeature.tsx";
-import { latestArticles } from "../lib/db/article.ts";
+import { frontItems } from "../lib/db/front.ts";
 import { chamberStatuses, counts, latestBills, latestVotes, nextCongress } from "../lib/db/home.ts";
 import { locationOf } from "../lib/db/reader.ts";
 import { shows } from "../lib/db/record.ts";
@@ -17,10 +17,11 @@ import { viewer } from "../lib/viewer.ts";
 import { easternToday } from "../lib/dates.ts";
 import { lineupTitle } from "../lib/shows.ts";
 import { ShowStatus } from "../components/ShowStatus.tsx";
+import { front, quietLead } from "../lib/front.ts";
 
 const number = (n: number) => n.toLocaleString("en-US");
-/** How many published articles the carousel under the top story holds. */
-const CAROUSEL = 9;
+/** The lead this server last drew, so the log says when it changes and how often the docket leads. */
+let lastLead: string | null = null;
 
 export default async function Home() {
   const reader = await viewer();
@@ -29,27 +30,47 @@ export default async function Home() {
     if (!divisions.length) redirect("/start");
     return <ForYou userId={reader.userId} divisions={divisions} />;
   }
-  const today = easternToday();
-  const [votes, bills, record, slate, chambers, [lead, ...more], next, [past]] = await Promise.all([
-    latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), latestArticles(1 + CAROUSEL), nextCongress(today),
+  const now = new Date();
+  const today = easternToday(now);
+  const [votes, bills, record, slate, chambers, items, next, [past]] = await Promise.all([
+    latestVotes(3), latestBills(3), counts(today), shows(), chamberStatuses(), frontItems(now), nextCongress(today),
     onThisDay(today, { limit: 1 }),
   ]);
+  const page = front(items, now);
+  const leading = page.lead?.key ?? "the docket";
+  if (leading !== lastLead) console.log(`front page: ${leading} leads, after ${lastLead ?? "a restart"}`);
+  lastLead = leading;
   const read = [...votes, ...bills, ...chambers, ...(past ? [past] : [])].map((row) => row.sourceId);
 
   return (
     <div className="wide home">
-      <section className="lead">
-        <TopStory article={lead ?? null} />
+      <div className="front">
+        <TopStory lead={page.lead} quiet={quietLead(chambers, next, votes[0]?.date ?? null, now)} />
+        <DocketLine chambers={chambers} now={now} />
+        <FrontList cards={page.cards} lines={page.lines} />
         <Docket chambers={chambers} next={next} />
+      </div>
+
+      <section className="panel">
+        <span className="eyebrow blue">Yours</span>
+        <h2>Who represents you?</h2>
+        <p>Enter your address once to see everyone who represents you in Congress and your statehouse. We keep your districts, never the address.</p>
+        <a className="button primary" href="/start">Find my representatives</a>
       </section>
 
-      <ArticleCarousel articles={more} />
-
-      <Epigraph
-        cite="U.S. Constitution · Article I, Section 5"
-        text="Each House shall keep a Journal of its Proceedings, and from time to time publish the same, excepting such Parts as may in their Judgment require Secrecy; and the Yeas and Nays of the Members of either House on any question shall, at the Desire of one fifth of those Present, be entered on the Journal."
-        gloss="The Constitution’s own transparency rule. Every vote we publish comes from that Journal."
-      />
+      <section>
+        <div className="section-head">
+          <div><span className="eyebrow blue">On air</span><h2>{lineupTitle(slate.length)}</h2></div>
+          <a href="/shows" className="more">The lineup</a>
+        </div>
+        <div className="shows">
+          {slate.map((s) => (
+            <a key={s.id} href={`/shows/${s.id}`} className="panel">
+              <span className="headline">{s.name}</span><span className="dek">{s.covers}</span><ShowStatus show={s} />
+            </a>
+          ))}
+        </div>
+      </section>
 
       <section>
         <div className="section-head">
@@ -84,29 +105,13 @@ export default async function Home() {
         </div>
       </section>
 
-      <section>
-        <div className="section-head">
-          <div><span className="eyebrow blue">On air</span><h2>{lineupTitle(slate.length)}</h2></div>
-          <a href="/shows" className="more">The lineup</a>
-        </div>
-        <div className="shows">
-          {slate.map((s) => (
-            <a key={s.id} href={`/shows/${s.id}`} className="panel">
-              <span className="headline">{s.name}</span><span className="dek">{s.covers}</span><ShowStatus show={s} />
-            </a>
-          ))}
-        </div>
-      </section>
+      <Epigraph
+        cite="U.S. Constitution · Article I, Section 5"
+        text="Each House shall keep a Journal of its Proceedings, and from time to time publish the same, excepting such Parts as may in their Judgment require Secrecy; and the Yeas and Nays of the Members of either House on any question shall, at the Desire of one fifth of those Present, be entered on the Journal."
+        gloss="The Constitution’s own transparency rule. Every vote we publish comes from that Journal."
+      />
 
-      <section className="pair">
-        <div className="panel">
-          <span className="eyebrow blue">Yours</span>
-          <h2>Who represents you?</h2>
-          <p>Enter your address once to see everyone who represents you in Congress and your statehouse. We keep your districts, never the address.</p>
-          <a className="button primary" href="/start">Find my representatives</a>
-        </div>
-        <WikiFeature vote={past ?? null} />
-      </section>
+      <WikiFeature vote={past ?? null} />
 
       <Sources ids={read} />
     </div>

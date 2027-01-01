@@ -124,6 +124,7 @@ Written by people at Shining Beacon Media. No build drops or rewrites these.
 | `event` | `key` (`vote_result:us-119-1-h-31`) | The site's feed: a bill introduced, a bill became law, a roll call decided, a member voted against a stated position. Each real-world event is one row, with the source's date and when we first saw it. Written by `sbm_data/events.py`. |
 | `correction` | `id` | The public corrections log: what we had wrong, what is right, who recorded it |
 | `said_not_voted` (view) | person, vote | The only place a "said one thing, voted another" claim is decided. See below. |
+| `importance` (view) | entity type, entity id | How much each roll call, new law and article matters, on a step from 1 to 4: 4 for a veto override, a vote to convict, passing a resolution of impeachment, or a bill that became law (from the day it was signed, as `bill_status` says); 3 for passing any other bill or resolution; 2 for a nomination or a treaty; 1 for everything else. An article takes the step of the roll call it was written from. The one place importance is decided. Read by the web app for the front page's lead; the shows' rundown builder is to read it for airtime. |
 | `media_item`, `media_link` | `id` | Our articles, episodes and clips, and what each one is about |
 | `wiki_entry`, `wiki_revision` | `id` | Reference entries and their edit history |
 | `event_type` | `id` | The kinds of alert the site can send. Read by the web app. |
@@ -248,7 +249,9 @@ All of these must hold. Each is a test in `tests/test_positions.py`.
 6. The member voted yea or nay, and the other way. Not voting and "present" are not flips.
 
 `public_record.vote_event_kind` (view) reads a roll call's kind from its question text.
-A question it does not recognise is "other" and can never produce a flip.
+A question it does not recognise is "other" and can never produce a flip. Its `override` column says
+whether the roll call was a vote to pass a bill over a veto, in either chamber's wording; an override keeps the kind its
+question gives it, usually "other".
 
 ## reader — not rebuildable
 
