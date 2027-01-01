@@ -132,7 +132,8 @@ function mayLead(event: Event, now: Date): boolean {
  *   three events as cards, and the rest as text lines, all by score
  */
 export function front(items: FrontItem[], now: Date): FrontPage {
-  const ranked = events(items).sort((a, b) => b.score - a.score);
+  // Events that tie (many laws signed the same day) fall back to their key, so the order is the same on every visit.
+  const ranked = events(items).sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
   const leader = ranked.find((e) => mayLead(e, now)) ?? null;
   const rest = ranked.filter((e) => e !== leader);
   return {
