@@ -384,6 +384,48 @@ def test_a_500_on_a_vote_whose_page_is_neither_a_vote_nor_not_found_still_stops_
     assert page_asked(people, "/Votes/20253") == 1
 
 
+def page_answers(con, path):
+    """Returns the status the Clerk's site gave each time a run asked for a vote's page, in order."""
+    return [r[0] for r in con.execute("SELECT status FROM fetch_log WHERE url LIKE %s ORDER BY id", (f"%{path}",))]
+
+
+@pytest.fixture
+def pauses(monkeypatch):
+    """The loader's waits, recorded instead of waited out."""
+    from sbm_data.loaders import roll_calls
+
+    waited = []
+    monkeypatch.setattr(roll_calls.time, "sleep", waited.append)
+    return waited
+
+
+def test_a_vote_page_the_clerk_refuses_once_is_asked_again_and_ends_the_house_list(people, site, refuse, tmp_path, pauses):
+    refuse["/evs/2025/roll003.xml"] = 500
+    shutil.copy(VOTES / "Votes/20071002", site[0] / "Votes/20253")
+    refuse["/Votes/20253"] = [400]
+
+    assert load(people, site, tmp_path) == {"house": 2, "senate": 1, "senate_waiting": [], "refused": {}}
+    assert page_answers(people, "/Votes/20253") == [400, 200]
+    assert pauses[:3] == [0, 0, 5.0]
+
+
+def test_a_vote_page_the_clerk_refuses_twice_still_stops_the_run(people, site, refuse, tmp_path, pauses):
+    refuse["/evs/2025/roll003.xml"] = 500
+    shutil.copy(VOTES / "Votes/20071002", site[0] / "Votes/20253")
+    refuse["/Votes/20253"] = [400, 400]
+
+    with pytest.raises(urllib.error.HTTPError, match="500"):
+        load(people, site, tmp_path)
+    assert page_answers(people, "/Votes/20253") == [400, 400]
+
+
+def test_a_vote_past_999_whose_page_is_refused_once_is_read_on_the_second_ask(past_999, site, refuse, tmp_path, pauses):
+    refuse["/Votes/20071000"] = [400]
+
+    assert load_2007(past_999, site, tmp_path)["house"] == 3
+    assert page_answers(past_999, "/Votes/20071000") == [400, 200]
+
+
 def test_a_source_refusing_everything_for_longer_than_three_hours_stops_the_run_naming_it_and_how_long(people, site, refuse, tmp_path):
     refuse[MENU] = 403
     load(people, site, tmp_path)
