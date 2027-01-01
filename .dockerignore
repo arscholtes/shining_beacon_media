@@ -6,6 +6,7 @@
 data
 web
 !web/lib/crew.json
+!web/lib/reactions.json
 __pycache__
 .pytest_cache
 docs/wiki/images

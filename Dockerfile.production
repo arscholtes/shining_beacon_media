@@ -25,8 +25,9 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY db db
 COPY sbm_data sbm_data
-# The studios' cast, which the Backstage check reads; the site draws from the same file.
+# The studios' cast and the reactions the studio can draw, which the Backstage check reads; the site draws from the same files.
 COPY web/lib/crew.json web/lib/crew.json
+COPY web/lib/reactions.json web/lib/reactions.json
 COPY scripts scripts
 COPY crontab crontab
 

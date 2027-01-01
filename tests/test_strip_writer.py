@@ -120,7 +120,7 @@ def test_what_someone_does_is_kept_without_brackets_round_it():
 TALKING = changed(lines=[
     {"who": "mags", "says": "Thursday, three p.m. That is tab twelve—", "to": "june", "cut": True},
     {"who": "june", "says": "What was tab eleven?", "to": "mags"},
-    {"who": "mags", "says": "Wednesday.", "to": "june", "reacts": [{"who": "dot", "how": "laughs"}]},
+    {"who": "mags", "says": "Wednesday.", "to": "june", "reacts": [{"who": "becs", "how": "looks at"}]},
     {"who": "june", "does": "June looks at the snack table."}, {"who": "becs", "says": "For the record, it is Tuesday.", "reacts": [{"who": "mags", "how": "freezes"}]}])
 
 
@@ -146,7 +146,7 @@ def test_the_second_reading_refuses_lines_that_would_make_as_much_sense_in_any_o
     read = model.asked[1]
     assert "in any order" in read
     assert "mags to june: Thursday, three p.m. That is tab twelve— (cut off)" in read
-    assert "[dot laughs]" in read
+    assert "[becs looks at]" in read
 
 
 # ── the command ────────────────────────────────────────────────────────────

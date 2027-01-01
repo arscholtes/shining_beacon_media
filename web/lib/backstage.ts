@@ -1,7 +1,12 @@
 // Backstage, the studio crew's daily story: a strip as the page draws it. The strips are editorial.backstage_strip's.
 
-/** One line of a strip: who, by their id in crew.json or "becs", and what they say or do. */
-export type Line = { who: string; says?: string; does?: string };
+/** How one of the others takes a line: who, and one of the reactions in reactions.json, which the studio draws. */
+export type Reaction = { who: string; how: string };
+/**
+ * One line of a strip: who, by their id in crew.json or "becs", and what they say or do. It may also say who it is said to,
+ * how up to two of the others take it, and that the next line cuts it off, when it ends on "—".
+ */
+export type Line = { who: string; says?: string; does?: string; to?: string; reacts?: Reaction[]; cut?: boolean };
 export type Strip = {
   date: string; showId: string;
   /** the time in the studio, "10:29 a.m." */
