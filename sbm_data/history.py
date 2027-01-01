@@ -6,7 +6,7 @@ import json
 import time
 import urllib.error
 import xml.etree.ElementTree as ET
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from .fetch import refusal
@@ -62,24 +62,36 @@ def _not_there(error):
 
 
 def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, govinfo_url=govinfo_bills.GOVINFO,
-        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, voteview_url=voteview.VOTEVIEW, delay=1.0, senate_delay=roll_calls.SENATE_DELAY):
+        house_url=roll_calls.HOUSE_URL, senate_url=roll_calls.SENATE_URL, voteview_url=voteview.VOTEVIEW, delay=1.0, senate_delay=roll_calls.SENATE_DELAY,
+        today=None):
     """Loads the parts of Congresses `newest` down to `oldest` until `clock()` reaches `until`.
 
     Returns {"stopped": "done" or "out of time", "loaded": parts finished in this run, "failed": every part failing now,
     "new": the parts in "failed" that were not already failing with the same error when the run began, leaving out parts
     whose source refused a request or did not answer it}.
     delay: seconds between requests to the Clerk; senate_delay: the same for the Senate.
+    today: the date whose sitting session is the newest a done House or Senate part may be asked again for; None is today.
     A part whose source refused a request or did not answer it fails with a fixed line, and the next run tries it again.
     Raises RuntimeError once a source has refused or not answered every request for longer than QUIET_LIMIT, and the
     error of a request the server could not serve.
     """
     record = _record(record_path)
+    # A held roll call does not change, so a done House or Senate session that has ended is not asked again, and a failure
+    # a later re-check of it found is dropped. GovInfo and Voteview do revise a past Congress's files, so those are asked.
+    sitting = roll_calls.sitting(today or date.today())
+    finished = {name for name, congress, session, kind in parts(newest, oldest)
+                if kind in ("house", "senate") and name in record["done"] and (congress, session) < sitting}
+    if finished & record["failed"].keys():
+        record["failed"] = {n: e for n, e in record["failed"].items() if n not in finished}
+        _save(record_path, record)
     before = dict(record["failed"])
     loaded = []
     refused_now = set()  # parts a source refused or did not answer this run: never new, since only QUIET_LIMIT fails the job
     ended = lambda stopped: {"stopped": stopped, "loaded": loaded, "failed": record["failed"],
                              "new": {n: e for n, e in record["failed"].items() if before.get(n) != e and n not in refused_now}}
     for name, congress, session, kind in parts(newest, oldest):
+        if name in finished:
+            continue
         if clock() >= until:
             return ended("out of time")
         refused = {}
