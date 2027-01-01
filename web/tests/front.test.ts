@@ -168,3 +168,18 @@ describe("the order below the lead", () => {
     expect(page.cards.map((c) => c.key)).toEqual(["bill-of-us-119-2-h-950", "bill-of-us-119-2-h-951"]);
   });
 });
+
+describe("events that tie", () => {
+  const signed = (n: number): LawItem => ({
+    kind: "law", id: `us-119-hr-${n}`, billId: `us-119-hr-${n}`, step: 4, at: "2026-12-30T05:00:00.000Z",
+    bill: { identifier: `H.R. ${n}`, title: `Made-up act ${n}` }, lawNumber: null,
+  });
+  const laws = [signed(4382), signed(1008), signed(675)];
+
+  test("come out in the same order whatever order the record gives them, so the lead holds still between visits", () => {
+    const now = new Date("2027-01-01T18:00:00Z");
+    const keys = (items: FrontItem[]) => { const page = front(items, now); return [page.lead?.key, ...page.cards.map((c) => c.key)]; };
+    expect(keys([...laws].reverse())).toEqual(keys(laws));
+    expect(keys(laws)).toEqual(["us-119-hr-1008", "us-119-hr-4382", "us-119-hr-675"]);
+  });
+});
