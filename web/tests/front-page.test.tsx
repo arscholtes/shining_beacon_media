@@ -58,6 +58,19 @@ describe("the lead, when the record heads the event", () => {
   });
 });
 
+describe("the lead, when its headline is a long official title", () => {
+  const title = "H.J.Res. 210: Providing for congressional disapproval under chapter 8 of title 5, United States Code, of a made-up rule";
+  const story = renderToStaticMarkup(<TopStory lead={{ ...byRecord, headline: title }} quiet={quiet} />);
+
+  test("is drawn smaller, whole, so the lead keeps to the first screen", () => {
+    expect(story).toContain(`<h1 class="long">${title}</h1>`);
+  });
+
+  test("leaves a headline of a usual length at the usual size", () => {
+    expect(renderToStaticMarkup(<TopStory lead={byArticle} quiet={quiet} />)).toContain("<h1>Made-up records bill");
+  });
+});
+
 describe("the lead on a quiet day", () => {
   const story = renderToStaticMarkup(<TopStory lead={null} quiet={quiet} />);
 
