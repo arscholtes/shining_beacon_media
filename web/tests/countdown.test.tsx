@@ -70,3 +70,22 @@ describe("the countdown on the page", () => {
     expect(renderToStaticMarkup(<Docket chambers={[{ ...house, nextConveneAt: null }]} next={null} />)).not.toContain("Next gavel");
   });
 });
+
+describe("the gavel on the front page", () => {
+  const gavel = { name: "U.S. House", at: Date.parse("2027-01-03T16:00:00Z"), when: "Sun, Jan 3 at 11:00 AM ET" };
+  const from = gavel.at - (46 * 3600 + 61) * 1000;
+
+  test("shows days, hours and minutes, with no seconds, from the moment the page was drawn", () => {
+    const html = renderToStaticMarkup(<NextGavel gavel={gavel} seconds={false} from={from} />);
+    expect(html).toContain('<span class="mono clock" aria-hidden="true">1d 22h 01m</span>');
+  });
+
+  test("is the one the docket draws", () => {
+    const html = renderToStaticMarkup(<Docket chambers={[chamber({ nextConveneAt: "2099-01-05T12:00:00" })]} next={null} />);
+    expect(html).toMatch(/<span class="mono clock" aria-hidden="true">\d+d \d\dh \d\dm<\/span>/);
+  });
+
+  test("keeps its seconds where a page asks for them", () => {
+    expect(renderToStaticMarkup(<NextGavel gavel={gavel} seconds from={from} />)).toContain("1d 22h 01m 01s");
+  });
+});

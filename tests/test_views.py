@@ -181,3 +181,81 @@ def test_bill_status_is_worked_out_from_action_codes(people, codes, step, name):
 def test_bill_keeps_no_second_copy_of_its_status(people):
     columns = {r[0] for r in people.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'bill'")}
     assert "status_step" not in columns
+
+
+def roll_call(con, vote_id, question, bill_id=None, body="us-house"):
+    con.execute("INSERT INTO vote_event (id, body_id, congress, session, date, question, bill_id) VALUES (%s, %s, 119, 2, '2026-12-17', %s, %s)",
+                (vote_id, body, question, bill_id))
+
+
+def bill(con, bill_id, title):
+    con.execute("INSERT INTO bill (id, body_id, identifier, title) VALUES (%s, 'us-house', %s, %s)", (bill_id, bill_id.upper(), title))
+
+
+OVERRIDES = (("h1", "Passage, Objections of the President To The Contrary Notwithstanding"),
+             ("h2", "On Passage, Objections of the President to the Contrary Notwithstanding"),
+             ("h3", "Passage, Objections of the President Not Withstanding"),
+             ("s1", "On Overriding the Veto"))
+
+
+def test_vote_event_kind_marks_a_veto_override_in_either_chamber_s_words(people):
+    for vote_id, question in OVERRIDES + (("o1", "On the Objection"), ("p1", "On Passage"),
+                                          ("m1", "On motion to postpone consideration of the veto message")):
+        roll_call(people, vote_id, question)
+    rows = people.execute("SELECT vote_event_id, override FROM vote_event_kind WHERE vote_event_id IN ('h1', 'h2', 'h3', 's1', 'o1', 'p1', 'm1') ORDER BY 1").fetchall()
+    assert rows == [("h1", True), ("h2", True), ("h3", True), ("m1", False), ("o1", False), ("p1", False), ("s1", True)]
+
+
+def test_vote_event_kind_keeps_the_kind_it_gave_an_override_before(people):
+    for vote_id, question in OVERRIDES + (("p1", "On Passage"),):
+        roll_call(people, vote_id, question)
+    rows = people.execute("SELECT vote_event_id, kind FROM vote_event_kind WHERE vote_event_id IN ('h1', 's1', 'p1') ORDER BY 1").fetchall()
+    assert rows == [("h1", "other"), ("p1", "passage"), ("s1", "other")]
+
+
+def importance_record(con):
+    bill(con, "us-119-hr-1", "A made-up bill")
+    bill(con, "us-119-hres-2", "Impeaching a made-up officer, for high crimes and misdemeanors.")
+    bill(con, "us-119-hr-3", "A made-up bill the President signed")
+    con.execute("""INSERT INTO bill_action (bill_id, date, description, action_code, source_system) VALUES
+                   ('us-119-hr-3', '2026-12-30', 'Signed by President.', '36000', 'Library of Congress'),
+                   ('us-119-hr-1', '2026-12-17', 'Passed House', '8000', 'Library of Congress')""")
+    for vote_id, question, bill_id, body in (
+            ("override", "Passage, Objections of the President To The Contrary Notwithstanding", "us-119-hr-1", "us-house"),
+            ("conviction", "Guilty or Not Guilty", None, "us-senate"),
+            ("impeachment", "On Agreeing to the Resolution", "us-119-hres-2", "us-house"),
+            ("table-impeachment", "On Motion to Table", "us-119-hres-2", "us-house"),
+            ("passage", "On Passage", "us-119-hr-1", "us-house"),
+            ("nomination", "On the Nomination", None, "us-senate"),
+            ("treaty", "On the Resolution of Ratification", None, "us-senate"),
+            ("cloture", "On the Cloture Motion", "us-119-hr-1", "us-senate"),
+            ("amendment", "On Agreeing to the Amendment", "us-119-hr-1", "us-house")):
+        roll_call(con, vote_id, question, bill_id, body)
+
+
+def article_about(con, media_id, vote_id):
+    con.execute("INSERT INTO editorial.media_item (id, kind, title, published) VALUES (%s, 'article', 'A made-up headline', '2026-12-18')", (media_id,))
+    con.execute("""INSERT INTO editorial.article (media_id, writer, vote_event_id, body, draft, sheet) VALUES (%s, 'wells', %s, 'Made-up.', '{}', '{}')""",
+                (media_id, vote_id))
+
+
+def test_importance_puts_each_roll_call_on_its_step_from_one_to_four(people):
+    importance_record(people)
+    rows = dict(people.execute("SELECT entity_id, step FROM editorial.importance WHERE entity_type = 'vote_event'").fetchall())
+    assert {k: rows[k] for k in ("override", "conviction", "impeachment", "passage", "nomination", "treaty", "cloture", "amendment", "table-impeachment")} == {
+        "override": 4, "conviction": 4, "impeachment": 4, "passage": 3, "nomination": 2, "treaty": 2,
+        "cloture": 1, "amendment": 1, "table-impeachment": 1}
+
+
+def test_importance_puts_a_bill_on_step_four_once_it_became_law_and_lists_no_other_bill(people):
+    importance_record(people)
+    rows = people.execute("SELECT entity_id, step FROM editorial.importance WHERE entity_type = 'bill' AND entity_id LIKE 'us-119-%' ORDER BY 1").fetchall()
+    assert rows == [("us-119-hr-3", 4)]
+
+
+def test_importance_gives_an_article_the_step_of_the_roll_call_it_was_written_from(people):
+    importance_record(people)
+    article_about(people, "override-wells", "override")
+    article_about(people, "cloture-wells", "cloture")
+    rows = people.execute("SELECT entity_id, step FROM editorial.importance WHERE entity_type = 'article' ORDER BY 1").fetchall()
+    assert rows == [("cloture-wells", 1), ("override-wells", 4)]

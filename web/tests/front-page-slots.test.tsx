@@ -1,57 +1,64 @@
-// The front page's slots under the top story: the carousel of published articles, the docket from the chambers' floor
-// status, and the Congressional Wiki's roll call on this day. All of it comes from the record; none of it is sample copy.
+// The front page's slots beside and under the top story: the list of events by score, the docket from the chambers' floor
+// status in full and in one line, and the Congressional Wiki's roll call on this day. All of it comes from the record; none of it is sample copy.
 import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { ArticleCarousel } from "../components/ArticleCarousel.tsx";
-import { Docket } from "../components/Docket.tsx";
+import { Docket, DocketLine } from "../components/Docket.tsx";
+import { FrontList } from "../components/FrontList.tsx";
 import { WikiFeature } from "../components/WikiFeature.tsx";
-import type { ArticleEntry } from "../lib/db/article.ts";
 import type { Chamber } from "../lib/db/home.ts";
 import type { OnThisDayRollCall } from "../lib/db/wiki.ts";
 import { statusLine } from "../lib/floor.ts";
+import type { FrontCard } from "../lib/front.ts";
 import { articleLabel } from "../lib/writers.ts";
 
-const article = (n: number, published: string): ArticleEntry => ({
-  id: `made-up-vote-${n}-franklin`, writer: "franklin", headline: `Made-up headline ${n}`,
-  summary: `Made-up summary ${n}.`, editor: null, published,
+const card = (n: number, more = 0, byline: string | null = null): FrontCard => ({
+  key: `made-up-bill-${n}`, href: `/votes/made-up-vote-${n}`, kicker: "Vote on passage", at: "2026-12-17T15:00:00.000Z",
+  headline: `Made-up headline ${n}`, summary: `Made-up summary ${n}.`, byline,
+  more: Array.from({ length: more }, (_, i) => ({ href: `/votes/made-up-vote-${n}-${i}`, label: `Made-up link ${n}.${i}` })),
 });
-const three = [article(2, "2026-09-02"), article(3, "2026-09-01"), article(4, "2026-08-31")];
 
-describe("the carousel of published articles", () => {
-  const row = renderToStaticMarkup(<ArticleCarousel articles={three} />);
+describe("the list under the lead", () => {
+  const list = renderToStaticMarkup(<FrontList cards={[card(1, 2, articleLabel("franklin", null)), card(2), card(3)]} lines={[card(4), card(5)]} />);
 
-  test("shows each article as a card linking to its page, with its headline, summary, date and the AI label", () => {
-    expect(row.match(/<article class="entry"/g)).toHaveLength(3);
-    expect(row).toContain('href="/articles/made-up-vote-2-franklin"');
-    expect(row).toContain("Made-up headline 2");
-    expect(row).toContain("Made-up summary 2.");
-    expect(row).toContain("Sep 2, 2026");
-    expect(row).toContain(articleLabel("franklin", null));
+  test("shows each card with its kicker, headline, summary and date, linking to what heads it", () => {
+    expect(list.match(/<article class="front-card"/g)).toHaveLength(3);
+    expect(list).toContain('href="/votes/made-up-vote-1"');
+    expect(list).toContain("Vote on passage");
+    expect(list).toContain("Made-up headline 1");
+    expect(list).toContain("Made-up summary 1.");
+    expect(list).toContain("Dec 17");
   });
 
-  test("has no arrows while three cards fit", () => {
-    expect(row).not.toContain("<button");
+  test("gives a card led by an article the label saying an AI drafted it", () => {
+    expect(list).toContain(articleLabel("franklin", null));
   });
 
-  test("pages through more than three with a newer and an older arrow", () => {
-    const more = renderToStaticMarkup(<ArticleCarousel articles={[...three, article(5, "2026-08-30")]} />);
-    expect(more.match(/<button/g)).toHaveLength(2);
-    expect(more).toContain('aria-label="Newer articles"');
-    expect(more).toContain('aria-label="Older articles"');
+  test("links a card's other items under it", () => {
+    expect(list).toContain('href="/votes/made-up-vote-1-0"');
+    expect(list).toContain("Made-up link 1.1");
   });
 
-  test("is left out when no article follows the top story", () => {
-    expect(renderToStaticMarkup(<ArticleCarousel articles={[]} />)).toBe("");
+  test("gives the rest as text lines: a headline and a date, with nothing linked under them", () => {
+    expect(list.match(/<li class="front-line"/g)).toHaveLength(2);
+    expect(list).toContain('href="/votes/made-up-vote-4"');
+    expect(list).toContain("Made-up headline 4");
+    expect(list).not.toContain("Made-up summary 4.");
   });
 
-  test("sets no timer, so it moves only when a reader moves it", () => {
-    expect(readFileSync("components/ArticleCarousel.tsx", "utf8")).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
+  test("is left out when the record has nothing for it", () => {
+    expect(renderToStaticMarkup(<FrontList cards={[]} lines={[]} />)).toBe("");
+  });
+
+  test("sets no timer, and the carousel it replaced is gone", () => {
+    expect(readFileSync("components/FrontList.tsx", "utf8")).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
+    expect(existsSync("components/ArticleCarousel.tsx")).toBe(false);
+    expect(readFileSync("app/page.tsx", "utf8")).not.toContain("ArticleCarousel");
   });
 
   test("is not sample copy", () => {
-    expect(row).not.toContain("sample-tag");
-    expect(row).not.toContain("Lorem");
+    expect(list).not.toContain("sample-tag");
+    expect(list).not.toContain("Lorem");
   });
 });
 
@@ -92,6 +99,23 @@ describe("the docket", () => {
   test("keeps its link to the full calendar and is not sample copy", () => {
     expect(docket).toContain('href="/calendar"');
     expect(docket).not.toContain("sample-tag");
+  });
+});
+
+describe("the docket in one line, for phones", () => {
+  const line = renderToStaticMarkup(<DocketLine chambers={[house, senate]} />);
+
+  test("says in a few words whether each chamber is in or out, and when it is back", () => {
+    expect(line).toContain("House out, back Mon, Dec 14");
+    expect(line).toContain("Senate in session");
+  });
+
+  test("links to the full calendar", () => {
+    expect(line).toMatch(/^<a class="docket-line" href="\/calendar">/);
+  });
+
+  test("says a chamber is out with no return when none is published", () => {
+    expect(renderToStaticMarkup(<DocketLine chambers={[{ ...house, nextConveneAt: null }]} />)).toContain("House out");
   });
 });
 
