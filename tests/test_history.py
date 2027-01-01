@@ -280,6 +280,22 @@ def test_a_done_part_of_the_sitting_session_is_asked_again(people, web, tmp_path
     assert [url for url, _ in asks if "/evs/2005/" in url] and [url for url, _ in asks if "/vote_menu_109_1.xml" in url]
 
 
+def test_a_session_ended_at_a_new_congress_is_still_asked_the_next_day_and_not_a_week_on(people, web, tmp_path):
+    from datetime import date
+
+    from sbm_data.loaders import roll_calls
+
+    publish(web[0], (109,))
+    assert roll_calls.sitting(date(2007, 1, 3)) == (110, 1)
+    assert "109-2 House" in run(people, web, tmp_path, 109, 109, today=date(2007, 1, 3))["loaded"]
+
+    _, next_day = run_again(people, web, tmp_path, 109, 109, today=date(2007, 1, 4))
+    _, week_on = run_again(people, web, tmp_path, 109, 109, today=date(2007, 1, 11))
+
+    assert [url for url, _ in next_day if "/evs/2006/" in url] and [url for url, _ in next_day if "/vote_menu_109_2.xml" in url]
+    assert not [url for url, _ in week_on if "/evs/2006/" in url or "/vote_menu_109_2.xml" in url]
+
+
 def test_a_done_part_a_later_check_found_refused_is_skipped_and_no_longer_failing(people, web, tmp_path):
     publish(web[0], (109,))
     run(people, web, tmp_path, 109, 109)
