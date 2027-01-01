@@ -17,6 +17,9 @@ HOUSE_FROM = 108  # the Clerk's vote files name voters by Bioguide id from 2003;
 SENATE_FROM = 101  # the Senate's vote files, which name each senator by Senate id, start with the 101st Congress (1989)
 OLDEST = 1  # Voteview covers both chambers back to the 1st Congress (1789)
 QUIET_LIMIT = timedelta(days=1)  # how long a source may refuse or ignore every request before this job fails
+# How long a House or Senate session is still asked again after it ends: the outgoing Congress sits until noon on Jan. 3,
+# after that night's run first loads its last session, and a vote file can be published days after the vote.
+RECHECK = timedelta(days=7)
 SOURCES = {"bills": govinfo_bills.SOURCE, "house": roll_calls.HOUSE, "senate": roll_calls.SENATE,
            "voteview house": voteview.SOURCE, "voteview senate": voteview.SOURCE}
 # A file the loaders cannot read fails only its own part: a voter or sponsor we hold no person for, totals that disagree
@@ -70,15 +73,15 @@ def run(con, archive, newest, oldest, until, record_path, clock=time.monotonic, 
     "new": the parts in "failed" that were not already failing with the same error when the run began, leaving out parts
     whose source refused a request or did not answer it}.
     delay: seconds between requests to the Clerk; senate_delay: the same for the Senate.
-    today: the date whose sitting session is the newest a done House or Senate part may be asked again for; None is today.
+    today: None is today. A done House or Senate part is not asked again once its session ended RECHECK before today.
     A part whose source refused a request or did not answer it fails with a fixed line, and the next run tries it again.
     Raises RuntimeError once a source has refused or not answered every request for longer than QUIET_LIMIT, and the
     error of a request the server could not serve.
     """
     record = _record(record_path)
-    # A held roll call does not change, so a done House or Senate session that has ended is not asked again, and a failure
+    # A held roll call does not change, so a done House or Senate session that ended over RECHECK ago is not asked again, and a failure
     # a later re-check of it found is dropped. GovInfo and Voteview do revise a past Congress's files, so those are asked.
-    sitting = roll_calls.sitting(today or date.today())
+    sitting = roll_calls.sitting((today or date.today()) - RECHECK)
     finished = {name for name, congress, session, kind in parts(newest, oldest)
                 if kind in ("house", "senate") and name in record["done"] and (congress, session) < sitting}
     if finished & record["failed"].keys():
