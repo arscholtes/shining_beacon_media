@@ -11,6 +11,8 @@ from sbm_data import strip_writer
 from sbm_data.strip_writer import NotWritten
 from test_backstage import STRIP
 
+ROOT = Path(__file__).resolve().parent.parent
+
 BRIEF = {"date": "2026-11-03", "about": "2026-11-02", "show": "the-whip-count",
          "facts": [{"says": "On Monday the House took 3 recorded votes.", "from": "/floor"}, {"says": "The House is back Thursday at 3 p.m.", "from": "/floor"}],
          "people": [{"id": who, "name": who.title(), "job": "Crew"} for who in ("dot", "mags", "june", "becs")],
@@ -115,9 +117,39 @@ def test_what_someone_does_is_kept_without_brackets_round_it():
     assert strip["lines"][-1] == {"who": "june", "does": "June's boom drifts toward the snack table."}
 
 
-# ── the command ────────────────────────────────────────────────────────────
+TALKING = changed(lines=[
+    {"who": "mags", "says": "Thursday, three p.m. That is tab twelve—", "to": "june", "cut": True},
+    {"who": "june", "says": "What was tab eleven?", "to": "mags"},
+    {"who": "mags", "says": "Wednesday.", "to": "june", "reacts": [{"who": "dot", "how": "laughs"}]},
+    {"who": "june", "does": "June looks at the snack table."}, {"who": "becs", "says": "For the record, it is Tuesday.", "reacts": [{"who": "mags", "how": "freezes"}]}])
 
-ROOT = Path(__file__).resolve().parent.parent
+
+def test_a_line_can_say_who_it_is_to_how_the_others_take_it_and_that_it_is_cut_off():
+    [strip] = strip_writer.write(BRIEF, Model(TALKING, KIND))["strips"]
+    assert strip["lines"] == TALKING["lines"]
+    line = strip_writer.STRIP["properties"]["lines"]["items"]["anyOf"][0]["properties"]
+    assert {"to", "reacts", "cut"} <= set(line)
+
+
+def test_the_writer_is_asked_for_a_conversation_and_given_the_reactions_the_player_can_draw():
+    model = Model(GOOD, KIND)
+    strip_writer.write(BRIEF, model)
+    asked = model.asked[0]
+    assert "answers or reacts to the line before it" in asked and "two exchanges" in asked
+    for how in json.loads((ROOT / "web" / "lib" / "reactions.json").read_text()):
+        assert f"“{how}”" in asked, how
+
+
+def test_the_second_reading_refuses_lines_that_would_make_as_much_sense_in_any_order():
+    model = Model(TALKING, KIND)
+    strip_writer.write(BRIEF, model)
+    read = model.asked[1]
+    assert "in any order" in read
+    assert "mags to june: Thursday, three p.m. That is tab twelve— (cut off)" in read
+    assert "[dot laughs]" in read
+
+
+# ── the command ────────────────────────────────────────────────────────────
 
 
 def run(*args, **env):
