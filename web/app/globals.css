@@ -105,6 +105,9 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 44p
 .front > .top-story { grid-area: lead; }
 .front > .docket { grid-area: docket; }
 .front > .front-list { grid-area: list; }
+.top-story h1.long { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; }
+/* A card's headline keeps to four lines; a long official title is whole on the bill's page. */
+.front-card h3 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .top-story-main { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; color: var(--text); }
 .docket-line { display: none; }
 .front-more { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }

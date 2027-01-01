@@ -1,6 +1,8 @@
 import type { FrontCard } from "../lib/front.ts";
 
 const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+/** Past this many characters a headline, usually a bill's official title, is drawn smaller so the lead keeps to the first screen. */
+const LONG = 90;
 
 /**
  * The front page's lead, holding the page's one headline. An event leads, headed by an article or by the record, with its
@@ -23,7 +25,7 @@ export function TopStory({ lead, quiet }: { lead: FrontCard | null; quiet: { hea
     <div className="top-story">
       <a className="top-story-main" href={lead.href}>
         <span className="eyebrow gold">{lead.kicker}</span>
-        <h1>{lead.headline}</h1>
+        <h1 className={lead.headline.length > LONG ? "long" : undefined}>{lead.headline}</h1>
         <span className="dek">{lead.summary}</span>
         <span className="small"><span className="mono">{DATE.format(new Date(lead.at))}</span>{lead.byline && <> · {lead.byline}</>}</span>
       </a>
