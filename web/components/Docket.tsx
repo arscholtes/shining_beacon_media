@@ -1,6 +1,6 @@
 import { ordinal } from "../lib/bill.ts";
 import type { Chamber } from "../lib/db/home.ts";
-import { nextGavel, statusLine, statusStamp } from "../lib/floor.ts";
+import { nextGavel, shortStatus, statusLine, statusStamp } from "../lib/floor.ts";
 import { congressSlug } from "../lib/wiki.ts";
 import { NextGavel } from "./NextGavel.tsx";
 
@@ -19,11 +19,12 @@ function DateChip({ stamp }: { stamp: string }) {
  * @param next [{ number, startDate } | null] the next Congress, or null when the record has none
  */
 export function Docket({ chambers, next }: { chambers: Chamber[]; next: { number: number; startDate: string } | null }) {
-  const gavel = nextGavel(chambers, new Date());
+  const now = new Date();
+  const gavel = nextGavel(chambers, now);
   return (
     <aside className="docket panel">
       <div className="panel-head"><span className="eyebrow blue">The docket</span></div>
-      {gavel && <NextGavel gavel={gavel} />}
+      {gavel && <NextGavel gavel={gavel} seconds={false} from={now.getTime()} />}
       {chambers.map((c) => {
         const stamp = statusStamp(c);
         return (
@@ -42,4 +43,13 @@ export function Docket({ chambers, next }: { chambers: Chamber[]; next: { number
       <a href="/calendar" className="more">Full calendar</a>
     </aside>
   );
+}
+
+/**
+ * The docket in one line, for a phone's first screen: each chamber in or out in a few words, linking to the full calendar.
+ * @param chambers [Chamber[]] each chamber's newest sitting, as chamberStatuses returns them
+ * @param now [Date] the moment the line is for
+ */
+export function DocketLine({ chambers, now = new Date() }: { chambers: Chamber[]; now?: Date }) {
+  return <a className="docket-line" href="/calendar">{chambers.map((c) => shortStatus(c, now)).join(" · ")}</a>;
 }

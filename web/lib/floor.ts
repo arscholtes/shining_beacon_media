@@ -38,6 +38,17 @@ export function statusLine(s: ChamberStatus, now: Date = new Date()): string {
   return s.nextConveneAt <= easternStamp(now) ? `Due back ${when}; not yet confirmed.` : `Not in session. Returns ${when}.`;
 }
 
+/** @return [string] a chamber's name in a word or two, "House" for "U.S. House of Representatives" */
+export const chamberShort = (name: string) => name.replace(/^U\.S\. /, "").replace(/ of Representatives$/, "");
+
+/** @return [string] a chamber's status in a few words for the one-line docket: "House in session", "Senate out, back Mon, Jan 4" */
+export function shortStatus(s: ChamberStatus & { name: string }, now: Date = new Date()): string {
+  const name = chamberShort(s.name);
+  if (s.inSession) return `${name} in session`;
+  if (!s.nextConveneAt || (s.logAt && s.logSaid)) return `${name} out`;
+  return s.nextConveneAt <= easternStamp(now) ? `${name} due back ${day(s.nextConveneAt)}` : `${name} out, back ${day(s.nextConveneAt)}`;
+}
+
 /** A chamber's next return: its name, the moment in milliseconds, and that moment in the status line's words. */
 export type Gavel = { name: string; at: number; when: string };
 

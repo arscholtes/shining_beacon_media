@@ -1,26 +1,37 @@
-import type { ArticleEntry } from "../lib/db/article.ts";
-import { articleLabel } from "../lib/writers.ts";
+import type { FrontCard } from "../lib/front.ts";
 
-const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+const DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+/** Past this many characters a headline, usually a bill's official title, is drawn smaller so the lead keeps to the first screen. */
+const LONG = 90;
 
-/** The front page's lead, built to the Main board's top story: the newest published article under its label, or a
- * plain line saying none is published yet. It holds the page's one headline either way. */
-export function TopStory({ article }: { article: ArticleEntry | null }) {
-  if (!article) {
+/**
+ * The front page's lead, holding the page's one headline. An event leads, headed by an article or by the record, with its
+ * other items linked under it; on a quiet day, when nothing from the last three days may lead, the docket leads.
+ * @param lead [FrontCard | null] the event that leads, as front() chose it; null on a quiet day
+ * @param quiet [{ headline, summary }] the docket's headline and summary, shown when lead is null
+ */
+export function TopStory({ lead, quiet }: { lead: FrontCard | null; quiet: { headline: string; summary: string } }) {
+  if (!lead) {
     return (
       <div className="top-story">
-        <span className="eyebrow gold">Our reporting</span>
-        <h1>No article is published yet</h1>
-        <span className="dek">Each article is drafted from the public record and appears only once a named editor publishes it. The newest one leads this page.</span>
+        <span className="eyebrow gold">The docket</span>
+        <h1>{quiet.headline}</h1>
+        <span className="dek">{quiet.summary}</span>
+        <a href="/calendar" className="more">Full calendar</a>
       </div>
     );
   }
   return (
-    <a className="top-story" href={`/articles/${article.id}`}>
-      <span className="eyebrow gold">Article</span>
-      <h1>{article.headline}</h1>
-      <span className="dek">{article.summary}</span>
-      <span className="small"><span className="mono">{DATE.format(new Date(article.published))}</span> · {articleLabel(article.writer, article.editor)}</span>
-    </a>
+    <div className="top-story">
+      <a className="top-story-main" href={lead.href}>
+        <span className="eyebrow gold">{lead.kicker}</span>
+        <h1 className={lead.headline.length > LONG ? "long" : undefined}>{lead.headline}</h1>
+        <span className="dek">{lead.summary}</span>
+        <span className="small"><span className="mono">{DATE.format(new Date(lead.at))}</span>{lead.byline && <> · {lead.byline}</>}</span>
+      </a>
+      {lead.more.length > 0 && (
+        <ul className="front-more">{lead.more.map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}</ul>
+      )}
+    </div>
   );
 }

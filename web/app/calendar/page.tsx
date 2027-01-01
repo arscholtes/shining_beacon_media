@@ -35,7 +35,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <a href="/calendar">This week</a>
           <a href={`/calendar?week=${shiftWeek(monday, 1)}`}>Next week ›</a>
         </nav>
-        {gavel && <NextGavel gavel={gavel} />}
+        {gavel && <NextGavel gavel={gavel} seconds from={null} />}
       </header>
       <section aria-label="The week" className={styles.week}>
         {days.map((d) => (
