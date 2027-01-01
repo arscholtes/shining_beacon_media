@@ -153,4 +153,26 @@
     background: radial-gradient(circle, rgba(255, 244, 214, 0.42) 0, rgba(232, 217, 168, 0.16) 38%, rgba(232, 217, 168, 0) 68%); }
   .label { font: 600 1.4vh/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.04em; color: #e8ecf7; background: rgba(7, 11, 22, 0.82);
     border: 1px solid rgba(157, 178, 255, 0.45); padding: 0.55vh 0.9vh; border-radius: 0.4vh; white-space: nowrap; }
+
+  /* A conversation: a balloon points down at its speaker, the speaker turns to whom they speak to, and the others react.
+     --toward is 1 when whoever they face is to their right, -1 to their left. */
+  .bubble[data-tail]::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% -1px; border: 1vh solid transparent;
+    border-bottom: 0; border-top-color: #f4f1e8; }
+  .bubble[data-tail][data-bubble="does"]::after { border-top-color: rgba(7, 11, 22, 0.88); }
+  .head { transform-box: fill-box; transform-origin: 50% 100%; }
+  .point { transition: rotate 0.35s ease; }
+  .who > svg { transform-origin: 50% 100%; transition: rotate 0.4s ease; }
+  .who[data-turn] > svg { rotate: calc(var(--toward) * 3deg); }
+  .who[data-react="looks at"] > svg { rotate: calc(var(--toward) * 4deg); }
+  .who[data-react="turns away"] > svg { rotate: calc(var(--toward) * 5deg); }
+  .who[data-react="nods"] .head { animation: nod 0.45s ease-in-out 2; }
+  .who[data-react="shakes head"] .head { animation: shake 0.5s ease-in-out 2; }
+  .who[data-react="freezes"] * { animation-play-state: paused; }
+  .who[data-react="laughs"] > svg { animation: laugh 0.22s ease-in-out 5; }
+  .who[data-react="sighs"] > svg { animation: sigh 1.1s ease-in-out 1; }
+  .who[data-react="points"] .point { rotate: calc(var(--toward) * -55deg); }
+  @keyframes nod { 50% { translate: 0 8%; } }
+  @keyframes shake { 25% { translate: -8% 0; } 75% { translate: 8% 0; } }
+  @keyframes laugh { 50% { translate: 0 -1.5%; } }
+  @keyframes sigh { 40% { translate: 0 1.5%; scale: 1 0.985; } }
 }
