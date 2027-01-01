@@ -270,6 +270,7 @@ def test_a_done_part_of_the_sitting_session_is_asked_again(people, web, tmp_path
 
     from sbm_data.loaders import roll_calls
 
+    publish(web[0], (109,))
     during = date(2005, 6, 1)
     assert roll_calls.sitting(during) == (109, 1)
     assert "109-1 House" in run(people, web, tmp_path, 109, 109, today=during)["loaded"]
