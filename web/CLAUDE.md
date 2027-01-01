@@ -36,10 +36,10 @@ move once from when it loads, then holds where the move leaves the lamp. The low
 up whenever the lamp is out of the lantern.
 
 A Backstage skit is filmed from `/broadcast/skit/<date>` with becs' `film` command: an opening card, the skit as the show pages
-play it, and a closing card with what is real in it. A skit plays by its beats (`beats` in `lib/backstage.ts`): the wide shot first
-and last, the camera in on two people when a line is said to someone, everyone's eyes on the speaker, the others' reactions
-from `lib/reactions.json`, and a line cut off giving way at once. It finds nothing before a strip's day, except on a Mac running with
-`SKITS_AHEAD=1` to film a week early. The live site never sets it.
+play it, and a closing card with what is real in it. It finds nothing before a strip's day, except on a Mac running with
+`SKITS_AHEAD=1` to film a week early. The live site never sets it. A skit plays by its beats (`beats` in `lib/backstage.ts`):
+the wide shot first and last, the camera in on two people when a line is said to someone, everyone's eyes on the speaker,
+the others' reactions from `lib/reactions.json`, and a line cut off giving way at once.
 
 A Desk scene's document is our saved copy of it, never the publisher's page. `/broadcast/yea-or-nay/document` shows it,
 and `/broadcast/saved/[fetchId]` sends the file, but only a download that `editorial.episode_document` puts on air.
