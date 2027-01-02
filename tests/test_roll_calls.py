@@ -556,6 +556,9 @@ def load_120(con, site, tmp_path, chambers=("senate",), today=date(2027, 1, 4)):
 def last_session_served_at(site, name):
     """Serves the fixture session's list under another session's name, as senate.gov answered for the 120th on Jan. 2, 2027."""
     shutil.copy(site[0] / SENATE_LISTS / "vote_menu_119_1.xml", site[0] / SENATE_LISTS / name)
+    # HTTP dates count whole seconds, so a list replaced in the second it was first served would be answered "unchanged".
+    later = time.time() + 5
+    os.utime(site[0] / SENATE_LISTS / name, (later, later))
 
 
 def test_a_senate_list_for_another_session_asks_for_no_vote_file(people, site, tmp_path):
@@ -642,6 +645,7 @@ def test_a_senate_list_for_another_session_fails_once_we_hold_a_vote_of_the_sess
 
     with pytest.raises(ValueError, match="119th Congress, session 1"):
         load_120(people, site, tmp_path)
+    assert [r[0] for r in people.execute("SELECT status FROM fetch_log WHERE url LIKE %s ORDER BY id", (f"%{NEW_MENU}",))] == [200, 200]
 
 
 def test_a_senate_list_for_another_session_fails_a_month_after_the_session_opened(people, site, tmp_path):
