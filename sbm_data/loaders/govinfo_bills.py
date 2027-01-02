@@ -1,12 +1,14 @@
 """Federal bills, their actions and cosponsors, from GovInfo's bulk bill-status files (public domain).
 Layout: https://www.govinfo.gov/bulkdata/BILLSTATUS  ·  fields: https://github.com/usgpo/bill-status"""
 import hashlib
+import urllib.error
 import xml.etree.ElementTree as ET
 import zipfile
 
 from .. import db
 from ..db import add_source, person_for, upsert
 from ..fetch import fetch, is_loaded, mark_loaded
+from .roll_calls import new_session
 
 SOURCE = "govinfo-billstatus"
 GOVINFO = "https://www.govinfo.gov"
@@ -86,16 +88,24 @@ def _bill(con, congress, name, xml, unknown):
     _replace_children(con, "bill_cosponsor", bill_id, "person_id", list(cosponsors.values()))
 
 
-def load(con, archive_dir, congress, base_url=GOVINFO):
+def load(con, archive_dir, congress, base_url=GOVINFO, today=None):
     """Fetch the eight bill-status zips for one Congress and load any not yet loaded.
 
-    Returns {"files": documents in the zips, "bills": bills stored for that Congress}.
+    Returns {"files": documents in the zips, "bills": bills stored for that Congress}, with "not_published": the kinds GovInfo
+    has no zip for, in the Congress's first 30 days only (roll_calls.NEW_SESSION; today, None for today, is the run's day); a 404
+    after that, or for a past Congress, is raised.
     Raises ValueError naming every sponsor or cosponsor id that matches no person.
     """
     add_source(con, SOURCE, "GovInfo bulk data: bill status", f"{GOVINFO}/bulkdata/BILLSTATUS", "public domain")
     # Every download first: fetch commits, and the load below must be one transaction.
-    zips = [fetch(con, SOURCE, f"{base_url}/bulkdata/BILLSTATUS/{congress}/{kind}/BILLSTATUS-{congress}-{kind}.zip", archive_dir)
-            for kind in TYPES]
+    zips, not_published = [], []
+    for kind in TYPES:
+        try:
+            zips.append(fetch(con, SOURCE, f"{base_url}/bulkdata/BILLSTATUS/{congress}/{kind}/BILLSTATUS-{congress}-{kind}.zip", archive_dir))
+        except urllib.error.HTTPError as error:
+            if error.code != 404 or not new_session(congress, 1, today):
+                raise
+            not_published.append(kind)
     files, unknown, loaded = 0, set(), []
     for got in zips:
         with zipfile.ZipFile(got.path) as z:
@@ -111,4 +121,7 @@ def load(con, archive_dir, congress, base_url=GOVINFO):
     for fetch_id in loaded:
         mark_loaded(con, fetch_id)
     bills = con.execute("SELECT count(*) FROM bill WHERE source_id = %s AND session = %s", (SOURCE, str(congress))).fetchone()[0]
-    return {"files": files, "bills": bills}
+    result = {"files": files, "bills": bills}
+    if not_published:
+        result["not_published"] = not_published
+    return result

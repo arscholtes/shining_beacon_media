@@ -31,7 +31,8 @@ def redact(text):
     return SECRET.sub(lambda m: f"{m.group(1)}=REDACTED", text)
 
 
-def _archive_path(archive_dir, source_id, url):
+def archive_path(archive_dir, source_id, url):
+    """Returns where the file at `url` from `source_id` is kept under `archive_dir`, whether or not it has been downloaded."""
     parts = urlsplit(url)
     name = parts.path.strip("/") or "index"
     if parts.query:
@@ -56,7 +57,7 @@ def fetch(con, source_id, url, archive_dir, fresh=False, agent=USER_AGENT):
     Commits the open transaction so the fetch_log row survives a later failure.
     Raises urllib.error.HTTPError, or URLError when no answer came, after recording the failure.
     """
-    path = _archive_path(archive_dir, source_id, url)
+    path = archive_path(archive_dir, source_id, url)
     last = con.execute("SELECT id, last_modified, etag, sha256 FROM fetch_log WHERE url = %s AND status = 200 AND loaded_from IS NULL ORDER BY id DESC LIMIT 1",
                        (redact(url),)).fetchone()
     asked = f"{url}{'&' if '?' in url else '?'}_={time.time_ns()}" if fresh else url

@@ -234,6 +234,10 @@ ALTER TABLE public_record.vote_event
 ALTER TABLE public_record.vote_event
   ADD COLUMN IF NOT EXISTS stated_totals JSONB,
   ADD COLUMN IF NOT EXISTS source_note TEXT;      -- the source's own words about the vote, e.g. that its data is unavailable
+-- The bill a vote's file names, as our bill id, whether or not the bill is stored. GovInfo publishes a bill days after it is
+-- introduced, so a vote can come first; the votes loader sets bill_id from this once the bill is stored.
+ALTER TABLE public_record.vote_event
+  ADD COLUMN IF NOT EXISTS named_bill TEXT;
 CREATE INDEX IF NOT EXISTS ix_vote_event_bill ON public_record.vote_event(bill_id);
 CREATE INDEX IF NOT EXISTS ix_vote_event_body_date ON public_record.vote_event(body_id, date);  -- a chamber's latest votes
 CREATE INDEX IF NOT EXISTS ix_vote_event_congress ON public_record.vote_event(congress, body_id, session);  -- a Congress's votes; what a loader holds
