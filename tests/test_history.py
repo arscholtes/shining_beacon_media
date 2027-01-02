@@ -31,13 +31,17 @@ def publish(served, congresses, house=lambda congress, session, xml: xml):
             evs = served / "evs" / str(year)
             evs.mkdir(parents=True)
             for roll in ("roll001.xml", "roll002.xml", "roll003.xml"):
-                (evs / roll).write_text(house(congress, session, (VOTES / "evs" / "2025" / roll).read_text()))
+                xml = (VOTES / "evs" / "2025" / roll).read_text().replace("<congress>119<", f"<congress>{congress}<")
+                if session == 2:
+                    xml = xml.replace("<session>1st<", "<session>2nd<")
+                (evs / roll).write_text(house(congress, session, xml))
             lists = served / "legislative" / "LIS" / "roll_call_lists"
             votes = served / "legislative" / "LIS" / "roll_call_votes" / f"vote{congress}{session}"
             lists.mkdir(parents=True, exist_ok=True)
             votes.mkdir(parents=True)
-            shutil.copy(VOTES / "legislative/LIS/roll_call_lists/vote_menu_119_1.xml", lists / f"vote_menu_{congress}_{session}.xml")
-            shutil.copy(VOTES / "legislative/LIS/roll_call_votes/vote1191/vote_119_1_00001.xml", votes / f"vote_{congress}_{session}_00001.xml")
+            own = lambda path: (VOTES / path).read_text().replace("<congress>119<", f"<congress>{congress}<").replace("<session>1<", f"<session>{session}<")
+            (lists / f"vote_menu_{congress}_{session}.xml").write_text(own("legislative/LIS/roll_call_lists/vote_menu_119_1.xml"))
+            (votes / f"vote_{congress}_{session}_00001.xml").write_text(own("legislative/LIS/roll_call_votes/vote1191/vote_119_1_00001.xml"))
 
 
 @pytest.fixture
