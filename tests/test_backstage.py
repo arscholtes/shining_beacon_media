@@ -102,6 +102,65 @@ def test_the_crews_own_names_rooms_and_days_are_not_real_names():
         assert backstage.check(saying(text)) == [], text
 
 
+# Who a line is said to, how the others take it, and a line cut off
+
+TALK = strip(lines=[
+    {"who": "dot", "says": "In ten, nine, eight—", "to": "mags", "cut": True},
+    {"who": "mags", "says": "Dot, the door is open. They can hear you.", "to": "dot", "reacts": [{"who": "walt", "how": "freezes"}]},
+    {"who": "walt", "does": "Walt crosses with a cable, very slowly."},
+    {"who": "becs", "says": "For the record, that is the third time today.", "reacts": [{"who": "dot", "how": "sighs"}, {"who": "mags", "how": "laughs"}]},
+    {"who": "dot", "says": "—two.", "to": "becs"},
+])
+
+
+def talk(n, **changes):
+    """TALK with line n's fields changed; a field set to None is taken out."""
+    changed = copy.deepcopy(TALK)
+    changed["lines"][n] = {key: value for key, value in {**changed["lines"][n], **changes}.items() if value is not None}
+    return changed
+
+
+def test_a_line_may_say_who_it_is_said_to_how_the_others_take_it_and_that_it_is_cut_off():
+    assert backstage.check(TALK) == []
+
+
+def test_every_reaction_the_check_takes_is_one_the_player_can_draw():
+    drawn = json.loads((ROOT / "web" / "lib" / "reactions.json").read_text())
+    assert drawn == ["looks at", "nods", "shakes head", "freezes", "turns away", "laughs", "sighs", "points"]
+    for how in drawn:
+        assert backstage.check(talk(1, reacts=[{"who": "walt", "how": how}])) == [], how
+
+
+@pytest.mark.parametrize("to, said", [("june", "june is not in this strip"), ("bob", "bob is not in this strip"), ("mags", "to themselves")])
+def test_a_line_is_said_to_someone_else_in_the_strip(to, said):
+    assert said in " ".join(backstage.check(talk(1, to=to)))
+
+
+@pytest.mark.parametrize("reacts, said", [
+    ([{"who": "walt", "how": "winks"}], "winks is not a reaction"),
+    ([{"who": "june", "how": "nods"}], "june is not in this strip"),
+    ([{"who": "mags", "how": "nods"}], "their own line"),
+    ([{"who": "walt", "how": "nods"}, {"who": "dot", "how": "sighs"}, {"who": "becs", "how": "points"}], "at most 2"),
+    ("nods", "a list of who reacts and how"),
+    ([{"who": "walt"}], "a list of who reacts and how"),
+])
+def test_a_reaction_is_one_on_the_list_by_someone_else_in_the_strip(reacts, said):
+    assert said in " ".join(backstage.check(talk(1, reacts=reacts)))
+
+
+def test_a_cut_line_is_said_ends_on_a_dash_and_has_a_line_after_it():
+    assert "ends on “—”" in " ".join(backstage.check(talk(0, says="In ten, nine, eight.")))
+    assert "the last line" in " ".join(backstage.check(talk(4, cut=True, says="—two—")))
+    assert "cut" in " ".join(backstage.check(talk(2, cut=True)))
+    assert backstage.check(talk(0, cut=None)) == []
+
+
+def test_the_collectors_image_carries_the_reactions_the_check_reads():
+    assert "web/lib/reactions.json" in (ROOT / "Dockerfile.production").read_text()
+    ignored = (ROOT / ".dockerignore").read_text().splitlines()
+    assert ignored.index("!web/lib/reactions.json") > ignored.index("web")
+
+
 # Storing, approving and withdrawing
 
 

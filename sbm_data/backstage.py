@@ -3,7 +3,10 @@
 A week file is {"writer", "strips": [...]}. A strip is {"date": "2026-11-02", "show": the show whose studio it is in, "time":
 "9:59 a.m." or left out, "today": the day's facts in a line, "facts": [{"says", "from": the page of the site it is on, or
 an official one off it}],
-"lines": [{"who": a cast id or "becs", "says" or "does"}]}. The cast is web/lib/crew.json, the site's own roster.
+"lines": [{"who": a cast id or "becs", "says" or "does"}]}. A line may also give "to": someone else in the strip it is said to;
+"reacts": [{"who", "how"}], how at most two of the others in it take it, each "how" one of web/lib/reactions.json, the reactions
+the studio can draw; and "cut": true, for a spoken line the next one cuts off, which ends on "—". The cast is web/lib/crew.json,
+the site's own roster.
 
 A file with a strip for every day of a week has one in every studio. A show may sit the week out, when it is covering a war or a
 death: "sits_out": {show: why}. A file with fewer days adds or replaces days and is not held to that. "so_far": {show: two or
@@ -22,6 +25,8 @@ from .writers import COMMON_NAMES, capitalised_runs
 
 CREW = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "crew.json").read_text())
 CAST = {person["id"] for person in CREW} | {"becs"}
+REACTIONS = json.loads((Path(__file__).resolve().parent.parent / "web" / "lib" / "reactions.json").read_text())
+MAX_REACTIONS = 2  # more than two people reacting to one line is a crowd the studio can't frame
 SHOWS = ("yea-or-nay", "the-whip-count", "faithfully-executed", "so-ordered", "the-several-states", "among-nations", "in-congress-assembled")
 YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 MAX_SO_FAR = 400  # the story so far, in its card
@@ -76,6 +81,38 @@ def _shape(strip):
             problems.append(f"Line {n} is one thing: someone says or does it.")
         elif len(line.get("says") or line["does"]) > MAX_CHARS:
             problems.append(f"Line {n} runs over {MAX_CHARS} characters, more than a bubble holds.")
+        problems += _talk(n, line, lines)
+    return problems
+
+
+def _talk(n, line, lines):
+    """Returns what is wrong with who line n is said to, how the others take it, and whether it is cut off, as sentences."""
+    problems, here, who = [], {other.get("who") for other in lines}, line.get("who")
+    if "to" in line:
+        if line["to"] == who:
+            problems.append(f"Line {n} is said to {who}, who is saying it: nobody talks to themselves.")
+        elif line["to"] not in here:
+            problems.append(f"Line {n} is said to {line['to']}, and {line['to']} is not in this strip.")
+    if "reacts" in line:
+        reacts = line["reacts"]
+        if not isinstance(reacts, list) or not all(isinstance(r, dict) and r.get("who") and r.get("how") for r in reacts):
+            return problems + [f'Line {n}: `reacts` is a list of who reacts and how, like [{{"who": "walt", "how": "nods"}}].']
+        if len(reacts) > MAX_REACTIONS:
+            problems.append(f"Line {n} has {len(reacts)} reactions; a line has at most {MAX_REACTIONS}.")
+        for r in reacts:
+            if r["how"] not in REACTIONS:
+                problems.append(f"Line {n}: {r['how']} is not a reaction the studio can draw, which are: {', '.join(REACTIONS)}.")
+            if r["who"] == who:
+                problems.append(f"Line {n}: {who} reacts to their own line.")
+            elif r["who"] not in here:
+                problems.append(f"Line {n}: {r['who']} reacts, and {r['who']} is not in this strip.")
+    if line.get("cut"):
+        if "says" not in line:
+            problems.append(f"Line {n} is cut off, and only a spoken line can be cut.")
+        elif not line["says"].endswith("—"):
+            problems.append(f"Line {n} is cut off, so it ends on “—”.")
+        if n == len(lines):
+            problems.append(f"Line {n} is cut off, and it is the last line, so nobody cuts in.")
     return problems
 
 
