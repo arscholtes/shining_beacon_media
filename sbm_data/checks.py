@@ -39,7 +39,8 @@ def votes(con, started, root, lag, asks_senate, today=None):
 
 def _senate(con, started, root, asks_senate, congress, session, today):
     """Returns what the run missed of the Senate's list for the sitting Congress and session, or None. A list at its address
-    that names another session is the Senate having none for it yet, which passes in the session's first month."""
+    that names another session is the Senate having none for it yet, which passes in the session's first month while we
+    hold no Senate vote of the session."""
     # The nightly history job asks for past sessions' lists and may run at the same time, so only this session's list counts.
     asked = con.execute("""SELECT status, archive_path FROM fetch_log WHERE source_id = 'senate-votes' AND url LIKE %s
                            AND requested_at >= %s ORDER BY id DESC LIMIT 1""", (f"%/vote_menu_{congress}_{session}.xml", started)).fetchone()
@@ -49,14 +50,14 @@ def _senate(con, started, root, asks_senate, congress, session, today):
     if status not in (200, 304):
         return None  # a refusal is the loader's to count, up to fetch.QUIET_LIMIT
     menu = ET.parse(root / path).getroot()
+    stored = {row[0] for row in con.execute("SELECT roll_number FROM vote_event WHERE body_id = 'us-senate' AND congress = %s AND session = %s",
+                                            (congress, session))}
     says = ((menu.findtext("congress") or "").strip(), (menu.findtext("session") or "").strip())
     if says != (str(congress), str(session)):
-        if roll_calls.new_session(congress, session, today):
+        if roll_calls.new_session(congress, session, today) and not stored:
             return None  # as the run said under no_senate_list: no vote of the session is listed yet
         return f"the Senate's list of votes for the {congress}th Congress, session {session} is still its list for the {says[0]}th Congress, session {says[1]}"
     listed = {int(vote.findtext("vote_number")) for vote in menu.findall("votes/vote")}
-    stored = {row[0] for row in con.execute("SELECT roll_number FROM vote_event WHERE body_id = 'us-senate' AND congress = %s AND session = %s",
-                                            (congress, session))}
     if not listed and stored:
         return f"the Senate's list of votes for the {congress}th Congress, session {session}, held no votes, and we hold {len(stored)}"
     never = [number for number in sorted(listed - stored)

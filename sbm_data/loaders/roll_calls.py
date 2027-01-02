@@ -153,12 +153,12 @@ def _senate_vote(con, congress, session, url, root):
     when = datetime.strptime(" ".join(_text(root, "vote_date").split()), "%B %d, %Y, %I:%M %p")
     expected = {"yea": _number(root, "count/yeas"), "nay": _number(root, "count/nays"),
                 "present": _number(root, "count/present"), "not_voting": _number(root, "count/absent")}
+    # The Senate's files of the 101st to 110th Congresses name a measure with no Congress; a vote is on its own Congress's bills.
+    measure = (_text(root, "document/document_congress") or congress, _text(root, "document/document_type"), _text(root, "document/document_number"))
     event = {
         "id": f"us-{congress}-{session}-s-{roll}", "body_id": "us-senate", "congress": congress, "session": session,
-        "bill_id": bill_for(con, _text(root, "document/document_congress"), _text(root, "document/document_type"),
-                            _text(root, "document/document_number")),
-        "named_bill": bill_named(_text(root, "document/document_congress"), _text(root, "document/document_type"),
-                                 _text(root, "document/document_number")),
+        "bill_id": bill_for(con, *measure),
+        "named_bill": bill_named(*measure),
         "roll_number": roll, "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
         "question": _text(root, "question"), "motion": _text(root, "vote_title"),
         "threshold": _text(root, "majority_requirement"), "result": _text(root, "vote_result"), "url": url,
@@ -273,10 +273,10 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     Returns {"house": votes stored for the session, "senate": the same, "senate_waiting": the numbers of votes the Senate
     lists but has not published yet, which the next run asks for again, "refused": {chamber: why its part ended early} for
     a chamber that refused or did not answer a request, which the next run tries again}, and "no_senate_list", saying why,
-    when the Senate has no list for the session yet: the list at its address is another session's, or, in a new session
-    we hold no Senate vote of, it is refused while the last session's list answers. Raises ValueError for a vote still
-    unpublished a day after we first asked for it or a file of another session, and RuntimeError for a chamber quiet past
-    `quiet_limit`.
+    when the Senate has no list yet for a new session we hold no Senate vote of: the list at its address is another
+    session's, or it is refused while the last session's list answers. Raises ValueError for a vote still unpublished a day
+    after we first asked for it, a vote file of another session, or another session's list at a time the Senate must have
+    this session's, and RuntimeError for a chamber quiet past `quiet_limit`.
     Every vote is kept as its file gives it; see _store for a voter we hold no person for and totals that disagree.
     A vote the Senate's list marks as having no data is kept with the Senate's note and no totals or rows.
     """
@@ -293,6 +293,7 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     roll = max(stored("us-house"), default=0) + 1
     refused = {}
     waiting = []
+    no_list_yet = lambda: new_session(congress, session, today) and not stored("us-senate")
     held = lambda **note: {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting,
                            "refused": refused, **note}
     try:
@@ -327,11 +328,12 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     if "senate" not in chambers or late():
         return held()
     lists = f"{senate_url}/legislative/LIS/roll_call_lists"
+    menu_url = f"{lists}/vote_menu_{congress}_{session}.xml"
     try:
         try:
-            menu = fetch(con, SENATE, f"{lists}/vote_menu_{congress}_{session}.xml", archive_dir)
+            menu = fetch(con, SENATE, menu_url, archive_dir)
         except urllib.error.HTTPError as error:
-            if not (error.code in REFUSED and new_session(congress, session, today) and not stored("us-senate")):
+            if not (error.code in REFUSED and no_list_yet()):
                 raise
             last = (congress, 1) if session == 2 else (congress - 1, 2)
             fetch(con, SENATE, f"{lists}/vote_menu_{last[0]}_{last[1]}.xml", archive_dir)  # refused too, the Senate is refusing us: the outer except counts it
@@ -340,6 +342,8 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
         root = ET.parse(menu.path).getroot()
         says = ((root.findtext("congress") or "").strip(), (root.findtext("session") or "").strip())
         if says != (str(congress), str(session)):
+            if not no_list_yet():  # a session we hold a vote of has a list, and by a month in it must have one
+                raise ValueError(f"{menu_url}: the Senate's list for the {says[0]}th Congress, session {says[1]}, at the address of the {congress}th's session {session}")
             return held(no_senate_list=f"the Senate's list at the address for the {congress}th Congress, session {session} is its list for the "
                                        f"{says[0]}th Congress, session {says[1]}: it has no list for this session yet")
         entries = root.findall("votes/vote")

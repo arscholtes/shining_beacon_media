@@ -92,7 +92,7 @@ def load(con, archive_dir, congress, base_url=GOVINFO, today=None):
     """Fetch the eight bill-status zips for one Congress and load any not yet loaded.
 
     Returns {"files": documents in the zips, "bills": bills stored for that Congress}, with "not_published": the kinds GovInfo
-    has no zip for, in the Congress's first 30 days only (roll_calls.NEW_SESSION; today, None for today, is the run's day); a 404
+    has never had a zip for, in the Congress's first 30 days only (roll_calls.NEW_SESSION; today, None for today, is the run's day); a 404
     after that, or for a past Congress, is raised.
     Raises ValueError naming every sponsor or cosponsor id that matches no person.
     """
@@ -100,10 +100,12 @@ def load(con, archive_dir, congress, base_url=GOVINFO, today=None):
     # Every download first: fetch commits, and the load below must be one transaction.
     zips, not_published = [], []
     for kind in TYPES:
+        url = f"{base_url}/bulkdata/BILLSTATUS/{congress}/{kind}/BILLSTATUS-{congress}-{kind}.zip"
         try:
-            zips.append(fetch(con, SOURCE, f"{base_url}/bulkdata/BILLSTATUS/{congress}/{kind}/BILLSTATUS-{congress}-{kind}.zip", archive_dir))
+            zips.append(fetch(con, SOURCE, url, archive_dir))
         except urllib.error.HTTPError as error:
-            if error.code != 404 or not new_session(congress, 1, today):
+            answered = con.execute("SELECT 1 FROM fetch_log WHERE url = %s AND status = 200", (url,)).fetchone()
+            if error.code != 404 or answered or not new_session(congress, 1, today):
                 raise
             not_published.append(kind)
     files, unknown, loaded = 0, set(), []
