@@ -75,14 +75,17 @@ before it kept; the run's `refused` says why, and the next run asks again. See "
 
 ## History: past Congresses
 ```bash
-python3 scripts/collect.py history --minutes 50     # one slice: the 118th Congress down to the 1st, stopping after 50 minutes
+python3 scripts/collect.py history --minutes 50     # one slice: the newest finished Congress down to the 1st, stopping after 50 minutes
 python3 scripts/collect.py history --status         # what is held per Congress, and any part that failed
 ```
 The same bill and roll-call loaders the daily and hourly jobs use, run over past Congresses, then
-Voteview's files for the roll calls before the chambers' own files name their voters. A
-scheduler runs a slice every hour, with no model involved, until every part is loaded: each
-slice starts again from the newest Congress, passes quickly over what is already held (the
-servers answer "unchanged"), and goes on where the last one stopped.
+Voteview's files for the roll calls before the chambers' own files name their voters. The
+scheduler runs a slice once a night at 1:10 a.m. Eastern, with a second try at 2:10 when that run
+failed, and no model involved (`crontab`). Each slice starts again from the newest finished Congress, passes
+quickly over what is already held (the servers answer "unchanged"), and goes on where the last one
+stopped. A House or Senate session already loaded is not asked again once a week has passed since
+it ended (`RECHECK` in `sbm_data/history.py`): a held roll call does not change. GovInfo's and
+Voteview's files are still asked, because they revise past Congresses.
 
 ```mermaid
 flowchart LR
@@ -184,8 +187,7 @@ rest: the 110th (2007–2008) and the 101st's Senate (1989–1990).
 | Failed on the first pass | "110-1 House": the 404 at roll call 1000 above. "110-1 Senate": one 403 at vote 408, after 407 good requests; the Senate served all 856 requests after it, the same file loaded when asked again 34 minutes later, and the next slice loaded the 35 votes left |
 
 Estimated, not measured: the rest is about 23,000 roll calls (the plan's figures from published
-yearly counts, less the House years not loaded) at the same pace, about 9 hours, or ten hourly
-slices.
+yearly counts, less the House years not loaded) at the same pace, about 9 hours.
 
 **How a run fails.** A file the server says is not there (an HTTP 4xx other than 429), or that
 the loaders cannot read, fails only its part (a Congress's bills, or one chamber's votes for one
