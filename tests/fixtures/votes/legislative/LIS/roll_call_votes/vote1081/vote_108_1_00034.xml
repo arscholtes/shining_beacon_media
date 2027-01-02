@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roll_call_vote>
+  <congress>108</congress>
+  <session>1</session>
+  <congress_year>2003</congress_year>
+  <vote_number>34</vote_number>
+  <vote_date>February 13, 2003,  10:14 PM</vote_date>
+  <vote_question_text>On the Conference Report H.J.Res. 2</vote_question_text>
+  <vote_document_text>Joint Resolution making consolidated appropriations for the fiscal year ending September 30, 2003, and for other purposes.</vote_document_text>
+  <vote_result_text>Conference Report Agreed to (1-0)</vote_result_text>
+  <question>On the Conference Report</question>
+  <vote_title>Conference Report, H.J.Res.2</vote_title>
+  <majority_requirement>1/2</majority_requirement>
+  <vote_result>Conference Report Agreed to</vote_result>
+  <document>
+    <document_type>H.J.Res.</document_type>
+    <document_number>2</document_number>
+    <document_name>H.J.Res. 2</document_name>
+    <document_title>Joint Resolution making consolidated appropriations for the fiscal year ending September 30, 2003, and for other purposes.</document_title>
+  </document>
+  <count><yeas>1</yeas><nays>0</nays><present/><absent/></count>
+  <members>
+    <member>
+      <member_full>Senator (R-IN)</member_full>
+      <last_name>Senator</last_name>
+      <first_name>Sam</first_name>
+      <party>R</party>
+      <state>IN</state>
+      <vote_cast>Yea</vote_cast>
+      <lis_member_id>S900</lis_member_id>
+    </member>
+  </members>
+</roll_call_vote>

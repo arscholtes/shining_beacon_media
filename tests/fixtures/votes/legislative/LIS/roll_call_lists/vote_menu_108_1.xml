@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<vote_summary>
+  <congress>108</congress>
+  <session>1</session>
+  <congress_year>2003</congress_year>
+  <votes>
+    <vote>
+      <vote_number>00034</vote_number>
+      <vote_date>13-Feb</vote_date>
+      <issue>H.J.Res. 2</issue>
+      <question>On the Conference Report</question>
+      <result>Agreed to</result>
+      <vote_tally><yeas>1</yeas><nays>0</nays></vote_tally>
+      <title>Conference Report, H.J.Res.2; Joint Resolution making consolidated appropriations for the fiscal year ending September 30, 2003, and for other purposes.</title>
+    </vote>
+  </votes>
+</vote_summary>

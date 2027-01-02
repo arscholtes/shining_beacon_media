@@ -616,3 +616,105 @@ def test_a_new_sessions_list_refused_a_month_after_it_opened_is_a_refusal(people
 
     assert result["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"}
     assert not people.execute("SELECT 1 FROM fetch_log WHERE url LIKE %s", (f"%{LAST_MENU}",)).fetchone()
+
+
+def test_a_session_is_new_from_the_january_3_it_opens_for_30_days():
+    from sbm_data.loaders import roll_calls
+
+    assert roll_calls.opened(120, 1) == date(2027, 1, 3)
+    assert [roll_calls.new_session(120, 1, day) for day in (date(2027, 1, 2), date(2027, 1, 3), date(2027, 2, 1), date(2027, 2, 2))] == [
+        False, True, True, False]
+
+
+def a_senate_vote_of_the_new_session_stored(con, site, tmp_path):
+    """Serves and loads vote 1 of the 120th Congress's first session: the fixture vote and list, naming that session."""
+    lists, votes = site[0] / SENATE_LISTS, site[0] / "legislative/LIS/roll_call_votes/vote1201"
+    (lists / "vote_menu_120_1.xml").write_text((lists / "vote_menu_119_1.xml").read_text().replace("<congress>119<", "<congress>120<"))
+    votes.mkdir()
+    (votes / "vote_120_1_00001.xml").write_text((site[0] / SENATE_1191 / "vote_119_1_00001.xml").read_text().replace("<congress>119<", "<congress>120<"))
+    load_120(con, site, tmp_path)
+    assert con.execute("SELECT id FROM vote_event WHERE congress = 120").fetchall() == [("us-120-1-s-1",)]
+
+
+def test_a_senate_list_for_another_session_fails_once_we_hold_a_vote_of_the_session(people, site, tmp_path):
+    a_senate_vote_of_the_new_session_stored(people, site, tmp_path)
+    last_session_served_at(site, "vote_menu_120_1.xml")
+
+    with pytest.raises(ValueError, match="119th Congress, session 1"):
+        load_120(people, site, tmp_path)
+
+
+def test_a_senate_list_for_another_session_fails_a_month_after_the_session_opened(people, site, tmp_path):
+    last_session_served_at(site, "vote_menu_120_1.xml")
+
+    with pytest.raises(ValueError, match="119th Congress, session 1"):
+        load_120(people, site, tmp_path, today=date(2027, 2, 2))
+
+
+def test_a_new_sessions_list_refused_once_we_hold_a_vote_of_it_is_a_refusal(people, site, refuse, tmp_path):
+    a_senate_vote_of_the_new_session_stored(people, site, tmp_path)
+    last_session_served_at(site, "vote_menu_119_2.xml")
+    refuse[NEW_MENU] = 403
+
+    result = load_120(people, site, tmp_path)
+
+    assert result["refused"] == {"senate": f"refused by {host(site)} (403 Forbidden)"} and "no_senate_list" not in result
+    assert not people.execute("SELECT 1 FROM fetch_log WHERE url LIKE %s", (f"%{LAST_MENU}",)).fetchone()
+
+
+def load_119_2(con, site, tmp_path, chambers):
+    """Loads the 119th Congress's second session two days after it opened."""
+    from sbm_data.loaders import roll_calls
+
+    return roll_calls.load(con, tmp_path / "archive", 119, 2, house_url=site[1], senate_url=site[1], delay=0, senate_delay=0,
+                           chambers=chambers, today=date(2026, 1, 5))
+
+
+def test_a_house_vote_file_of_the_congresss_other_session_is_refused_and_not_stored(people, site, tmp_path):
+    (site[0] / "evs/2026").mkdir()
+    shutil.copy(VOTES / "evs/2025/roll001.xml", site[0] / "evs/2026/roll001.xml")
+
+    with pytest.raises(ValueError, match="roll001.xml"):
+        load_119_2(people, site, tmp_path, ("house",))
+    assert people.execute("SELECT count(*) FROM vote_event WHERE session = 2").fetchone()[0] == 0
+
+
+def test_a_senate_list_of_the_congresss_other_session_asks_for_no_vote_file(people, site, tmp_path):
+    last_session_served_at(site, "vote_menu_119_2.xml")
+
+    result = load_119_2(people, site, tmp_path, ("senate",))
+
+    assert "119th Congress, session 1" in result["no_senate_list"]
+    assert [r[0].rsplit("/", 1)[1] for r in people.execute("SELECT url FROM fetch_log ORDER BY id")] == ["vote_menu_119_2.xml"]
+
+
+def test_a_second_sessions_refused_list_is_checked_against_the_first_sessions(people, site, refuse, tmp_path):
+    refuse[LAST_MENU] = 403
+
+    result = load_119_2(people, site, tmp_path, ("senate",))
+
+    assert result["refused"] == {} and "119th Congress, session 2" in result["no_senate_list"]
+    assert [r[0].rsplit("/", 1)[1] for r in people.execute("SELECT url FROM fetch_log ORDER BY id")] == ["vote_menu_119_2.xml", "vote_menu_119_1.xml"]
+
+
+def test_the_bill_a_stored_vote_page_names_is_read_from_its_saved_page_and_linked(past_999, site, tmp_path):
+    from sbm_data.loaders import roll_calls
+
+    load_2007(past_999, site, tmp_path)
+    unname(past_999)
+
+    assert roll_calls.name_bills(past_999, tmp_path / "archive") == {"named": 2, "no_copy": 0}
+    assert past_999.execute("SELECT id, bill_id, named_bill FROM vote_event WHERE roll_number >= 1000 ORDER BY id").fetchall() == [
+        ("us-110-1-h-1000", "us-110-hr-1", "us-110-hr-1"), ("us-110-1-h-1001", None, "us-110-hres-1")]
+
+
+def test_a_senate_vote_whose_file_names_no_congress_for_its_bill_is_on_a_bill_of_its_own_congress(people, site, tmp_path):
+    from sbm_data.loaders import roll_calls
+
+    people.execute("INSERT INTO bill (id, body_id, session, identifier) VALUES ('us-108-hjres-2', 'us-house', '108', 'H.J.Res. 2')")
+    people.commit()
+    assert "document_congress" not in (site[0] / "legislative/LIS/roll_call_votes/vote1081/vote_108_1_00034.xml").read_text()
+
+    roll_calls.load(people, tmp_path / "archive", 108, 1, senate_url=site[1], senate_delay=0, chambers=("senate",))
+
+    assert people.execute("SELECT bill_id, named_bill FROM vote_event WHERE id = 'us-108-1-s-34'").fetchone() == ("us-108-hjres-2", "us-108-hjres-2")

@@ -178,3 +178,20 @@ def test_a_404_a_month_after_the_congress_convened_still_fails(people, web, tmp_
 def test_a_404_for_a_past_congress_still_fails(people, web, tmp_path):
     with pytest.raises(urllib.error.HTTPError):
         load(people, web, tmp_path, congress=119, today=date(2027, 1, 4))
+
+
+def test_another_error_in_a_congresss_first_month_still_fails(people, web, refuse, tmp_path):
+    refuse["/bulkdata/BILLSTATUS/120/hr/BILLSTATUS-120-hr.zip"] = 500
+
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        load(people, web, tmp_path, congress=120, today=date(2027, 1, 4))
+    assert raised.value.code == 500
+
+
+def test_a_kind_govinfo_published_that_then_answers_404_still_fails_in_the_first_month(people, web, tmp_path):
+    publish(web[0], congress=120)
+    assert load(people, web, tmp_path, congress=120, today=date(2027, 1, 5)) == {"files": 3, "bills": 3}
+    (web[0] / "bulkdata/BILLSTATUS/120/sconres/BILLSTATUS-120-sconres.zip").unlink()
+
+    with pytest.raises(urllib.error.HTTPError):
+        load(people, web, tmp_path, congress=120, today=date(2027, 1, 6))

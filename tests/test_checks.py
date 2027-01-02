@@ -256,3 +256,17 @@ def test_a_senate_list_for_another_session_passes_in_the_sessions_first_month_an
 
     assert check(date(2027, 1, 4)) is None
     assert "119th Congress, session 1" in check(date(2027, 2, 3))
+
+
+def test_a_senate_list_for_another_session_fails_the_check_once_we_hold_a_vote_of_the_session(people, site, tmp_path):
+    from sbm_data import checks
+    from sbm_data.loaders import roll_calls
+
+    lists = site[0] / "legislative/LIS/roll_call_lists"
+    shutil.copy(lists / "vote_menu_119_1.xml", lists / "vote_menu_120_1.xml")
+    since = started(people)
+    roll_calls.load(people, tmp_path / "archive", 120, 1, senate_url=site[1], senate_delay=0, chambers=("senate",), today=date(2027, 1, 4))
+    people.execute("INSERT INTO vote_event (id, body_id, congress, session, roll_number) VALUES ('us-120-1-s-1', 'us-senate', 120, 1, 1)")
+    people.commit()
+
+    assert "119th Congress, session 1" in checks.votes(people, since, tmp_path, lag="90 minutes", asks_senate=True, today=date(2027, 1, 4))
