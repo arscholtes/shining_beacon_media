@@ -1,4 +1,6 @@
+import urllib.error
 import zipfile
+from datetime import date
 
 import pytest
 
@@ -29,10 +31,10 @@ def people(con):
     return con
 
 
-def load(con, web, tmp_path, congress=119):
+def load(con, web, tmp_path, congress=119, **given):
     from sbm_data.loaders import govinfo_bills
 
-    return govinfo_bills.load(con, tmp_path / "archive", congress, base_url=web[1])
+    return govinfo_bills.load(con, tmp_path / "archive", congress, base_url=web[1], **given)
 
 
 def test_every_file_in_the_zips_becomes_a_bill(people, web, tmp_path):
@@ -152,3 +154,44 @@ def test_a_bill_with_no_origin_chamber_fails_the_run_naming_the_file(people, web
 
     with pytest.raises(ValueError, match="BILLSTATUS-117hconres1.xml"):
         load(people, web, tmp_path, congress=117)
+
+
+def test_a_congress_govinfo_has_not_published_loads_no_bills_and_passes_in_its_first_month(people, web, tmp_path):
+    assert load(people, web, tmp_path, congress=120, today=date(2027, 1, 3)) == {"files": 0, "bills": 0, "not_published": list(TYPES)}
+
+
+def test_a_kind_govinfo_has_not_published_is_left_out_while_the_others_load(people, web, tmp_path):
+    publish(web[0], congress=120)
+    (web[0] / "bulkdata/BILLSTATUS/120/sconres/BILLSTATUS-120-sconres.zip").unlink()
+    assert not (web[0] / "bulkdata/BILLSTATUS/120/sconres/BILLSTATUS-120-sconres.zip").exists()
+
+    result = load(people, web, tmp_path, congress=120, today=date(2027, 1, 10))
+
+    assert result == {"files": 3, "bills": 3, "not_published": ["sconres"]}
+
+
+def test_a_404_a_month_after_the_congress_convened_still_fails(people, web, tmp_path):
+    with pytest.raises(urllib.error.HTTPError):
+        load(people, web, tmp_path, congress=120, today=date(2027, 2, 3))
+
+
+def test_a_404_for_a_past_congress_still_fails(people, web, tmp_path):
+    with pytest.raises(urllib.error.HTTPError):
+        load(people, web, tmp_path, congress=119, today=date(2027, 1, 4))
+
+
+def test_another_error_in_a_congresss_first_month_still_fails(people, web, refuse, tmp_path):
+    refuse["/bulkdata/BILLSTATUS/120/hr/BILLSTATUS-120-hr.zip"] = 500
+
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        load(people, web, tmp_path, congress=120, today=date(2027, 1, 4))
+    assert raised.value.code == 500
+
+
+def test_a_kind_govinfo_published_that_then_answers_404_still_fails_in_the_first_month(people, web, tmp_path):
+    publish(web[0], congress=120)
+    assert load(people, web, tmp_path, congress=120, today=date(2027, 1, 5)) == {"files": 3, "bills": 3}
+    (web[0] / "bulkdata/BILLSTATUS/120/sconres/BILLSTATUS-120-sconres.zip").unlink()
+
+    with pytest.raises(urllib.error.HTTPError):
+        load(people, web, tmp_path, congress=120, today=date(2027, 1, 6))

@@ -5,13 +5,14 @@ import time
 import urllib.error
 import xml.etree.ElementTree as ET
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 
 from psycopg.types.json import Jsonb
 
-from ..db import add_source, bill_for, person_for, upsert
-from ..fetch import QUIET_LIMIT, fetch, refusal
+from .. import db
+from ..db import add_source, bill_for, bill_named, person_for, upsert
+from ..fetch import QUIET_LIMIT, REFUSED, archive_path, fetch, refusal
 
 HOUSE, SENATE = "house-clerk-votes", "senate-votes"
 HOUSE_URL, SENATE_URL = "https://clerk.house.gov", "https://www.senate.gov"
@@ -26,6 +27,9 @@ SENATE_DELAY = 5.0  # seconds between requests to the Senate's vote files, which
 PAGE_RETRY = 5.0
 # senate.gov redirects the file of a vote its menu lists but has not published yet to this page.
 UNPUBLISHED = "<title>U.S. Senate: Roll Call Vote Unavailable</title>"
+# How long after a session opens a source may still have nothing for it: on Jan. 2, 2027, the day before the 120th Congress
+# convened, GovInfo had no bill file of it and senate.gov's address for its list of votes gave the 119th's last list.
+NEW_SESSION = timedelta(days=30)
 PAGE_TOTALS = {"yea": "yea", "aye": "yea", "nay": "nay", "no": "nay", "present": "present", "not voting": "not_voting"}
 
 
@@ -40,6 +44,7 @@ def _number(node, path):
 
 def _house_vote(con, congress, session, url, root):
     m = root.find("vote-metadata")
+    _same_session(url, congress, session, _text(m, "congress"), (_text(m, "session") or "")[:1])
     roll = _number(m, "rollcall-num")
     legis = (_text(m, "legis-num") or "").rsplit(" ", 1)
     totals = m.find("vote-totals/totals-by-vote")
@@ -47,6 +52,7 @@ def _house_vote(con, congress, session, url, root):
     event = {
         "id": f"us-{congress}-{session}-h-{roll}", "body_id": "us-house", "congress": congress, "session": session,
         "bill_id": bill_for(con, congress, legis[0], legis[1]) if len(legis) == 2 else None, "roll_number": roll,
+        "named_bill": bill_named(congress, legis[0], legis[1]) if len(legis) == 2 else None,
         "date": datetime.strptime(_text(m, "action-date"), "%d-%b-%Y").date().isoformat(),
         "time": m.find("action-time").get("time-etz"), "question": _text(m, "vote-question"), "motion": _text(m, "vote-desc"),
         "vote_type": _text(m, "vote-type"), "result": _text(m, "vote-result"), "url": url, "source_id": HOUSE}
@@ -134,6 +140,7 @@ def _house_page(con, congress, session, url, html):
     event = {
         "id": f"us-{congress}-{session}-h-{roll}", "body_id": "us-house", "congress": congress, "session": session,
         "bill_id": bill_for(con, congress, legis[0], legis[1]) if len(legis) == 2 else None, "roll_number": roll,
+        "named_bill": bill_named(congress, legis[0], legis[1]) if len(legis) == 2 else None,
         "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
         "question": page.labels.get("vote question"), "motion": page.labels.get("bill title & description"),
         "vote_type": page.labels.get("vote type"), "result": page.labels.get("status"), "url": url, "source_id": HOUSE, **expected}
@@ -141,14 +148,17 @@ def _house_page(con, congress, session, url, html):
 
 
 def _senate_vote(con, congress, session, url, root):
+    _same_session(url, congress, session, _text(root, "congress"), _text(root, "session"))
     roll = _number(root, "vote_number")
     when = datetime.strptime(" ".join(_text(root, "vote_date").split()), "%B %d, %Y, %I:%M %p")
     expected = {"yea": _number(root, "count/yeas"), "nay": _number(root, "count/nays"),
                 "present": _number(root, "count/present"), "not_voting": _number(root, "count/absent")}
+    # The Senate's files of the 101st to 110th Congresses name a measure with no Congress; a vote is on its own Congress's bills.
+    measure = (_text(root, "document/document_congress") or congress, _text(root, "document/document_type"), _text(root, "document/document_number"))
     event = {
         "id": f"us-{congress}-{session}-s-{roll}", "body_id": "us-senate", "congress": congress, "session": session,
-        "bill_id": bill_for(con, _text(root, "document/document_congress"), _text(root, "document/document_type"),
-                            _text(root, "document/document_number")),
+        "bill_id": bill_for(con, *measure),
+        "named_bill": bill_named(*measure),
         "roll_number": roll, "date": when.date().isoformat(), "time": when.strftime("%H:%M"),
         "question": _text(root, "question"), "motion": _text(root, "vote_title"),
         "threshold": _text(root, "majority_requirement"), "result": _text(root, "vote_result"), "url": url,
@@ -156,6 +166,13 @@ def _senate_vote(con, congress, session, url, root):
     cast = [("lis", _text(v, "lis_member_id"), _text(v, "vote_cast"), (_text(v, "member_full"), _text(v, "party"), _text(v, "state")))
             for v in root.findall("members/member")]
     return event, cast, expected, True
+
+
+def _same_session(url, congress, session, says_congress, says_session):
+    """Raises ValueError unless a vote file names the Congress and session at its address: senate.gov has answered one
+    session's address with another session's list."""
+    if (says_congress, says_session) != (str(congress), str(session)):
+        raise ValueError(f"{url}: a vote of the {says_congress}th Congress, session {says_session}, at the address of the {congress}th's session {session}")
 
 
 def _senate_file(url, path):
@@ -199,24 +216,74 @@ def sitting(today):
     return (term_year - 1789) // 2 + 1, 2 - term_year % 2
 
 
+def opened(congress, session):
+    """Returns the day a session of Congress opens, January 3 of its year: Jan. 3, 2027 for (120, 1)."""
+    return date(2 * congress + 1786 + session, 1, 3)
+
+
+def new_session(congress, session, today=None):
+    """Returns whether `today` (None is today) falls in the first NEW_SESSION of a session, while a source may have published
+    nothing of it yet."""
+    return opened(congress, session) <= (today or date.today()) < opened(congress, session) + NEW_SESSION
+
+
+def link_named_bills(con):
+    """Links each stored vote to the bill its file names once that bill is stored. Returns how many it linked."""
+    linked = con.execute("UPDATE vote_event SET bill_id = named_bill WHERE bill_id IS NULL AND named_bill IN (SELECT id FROM bill)").rowcount
+    if linked:
+        db.changed["vote_event"] += linked
+    return linked
+
+
+def name_bills(con, archive_dir):
+    """Names the bill each stored House and Senate vote's saved file names, for a vote stored before votes kept that name,
+    then links the votes whose bill is stored. Downloads nothing. Returns {"named": votes given a bill's name, "no_copy":
+    votes whose saved file was not found}."""
+    named, no_copy = 0, 0
+    for vote_id, source_id, url, congress, session in con.execute(
+            "SELECT id, source_id, url, congress, session FROM vote_event WHERE named_bill IS NULL AND source_id IN (%s, %s) ORDER BY id",
+            (HOUSE, SENATE)).fetchall():
+        path = archive_path(archive_dir, source_id, url)
+        if not path.exists():
+            no_copy += 1
+            continue
+        if source_id == SENATE:
+            event = _senate_vote(con, congress, session, url, ET.parse(path).getroot())[0]
+        elif url.endswith(".xml"):
+            event = _house_vote(con, congress, session, url, ET.parse(path).getroot())[0]
+        else:
+            event = _house_page(con, congress, session, url, path.read_text(encoding="utf-8"))[0]
+        if event["named_bill"]:
+            con.execute("UPDATE vote_event SET named_bill = %s WHERE id = %s", (event["named_bill"], vote_id))
+            db.changed["vote_event"] += 1
+            named += 1
+    link_named_bills(con)
+    return {"named": named, "no_copy": no_copy}
+
+
 def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SENATE_URL, delay=1.0,
-         chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY, quiet_limit=QUIET_LIMIT):
+         chambers=("house", "senate"), until=None, clock=time.monotonic, senate_delay=SENATE_DELAY, quiet_limit=QUIET_LIMIT, today=None):
     """Fetch and load every roll call of one session that is not yet in the store.
 
     delay: seconds to wait between requests to the Clerk. senate_delay: the same for the Senate, which refuses a faster pace.
     chambers: which of "house" and "senate" to load.
     until: a time on `clock` after which no further vote is fetched; the votes stored so far are kept. None: no limit.
     quiet_limit: how long a chamber may refuse or ignore every request before the run fails.
+    today: the day the run is on, for whether the session is new (new_session); None is today.
     Returns {"house": votes stored for the session, "senate": the same, "senate_waiting": the numbers of votes the Senate
     lists but has not published yet, which the next run asks for again, "refused": {chamber: why its part ended early} for
-    a chamber that refused or did not answer a request, which the next run tries again}. Raises ValueError for a vote
-    still unpublished a day after we first asked for it, and RuntimeError for a chamber quiet past `quiet_limit`.
+    a chamber that refused or did not answer a request, which the next run tries again}, and "no_senate_list", saying why,
+    when the Senate has no list yet for a new session we hold no Senate vote of: the list at its address is another
+    session's, or it is refused while the last session's list answers. Raises ValueError for a vote still unpublished a day
+    after we first asked for it, a vote file of another session, or another session's list at a time the Senate must have
+    this session's, and RuntimeError for a chamber quiet past `quiet_limit`.
     Every vote is kept as its file gives it; see _store for a voter we hold no person for and totals that disagree.
     A vote the Senate's list marks as having no data is kept with the Senate's note and no totals or rows.
     """
     add_source(con, HOUSE, "Clerk of the House: roll call votes", f"{HOUSE_URL}/Votes", "public domain")
     add_source(con, SENATE, "U.S. Senate: roll call votes", f"{SENATE_URL}/legislative/votes_new.htm", "public domain")
-    year = 2 * congress + 1786 + session
+    link_named_bills(con)  # a bill stored since the last run may be one that a stored vote names
+    year = opened(congress, session).year
     stored = lambda body: {r[0] for r in con.execute(
         "SELECT roll_number FROM vote_event WHERE congress = %s AND session = %s AND body_id = %s", (congress, session, body))}
 
@@ -225,6 +292,10 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     # One vote at a time, each committed, so a run the server cuts short keeps what it has.
     roll = max(stored("us-house"), default=0) + 1
     refused = {}
+    waiting = []
+    no_list_yet = lambda: new_session(congress, session, today) and not stored("us-senate")
+    held = lambda **note: {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting,
+                           "refused": refused, **note}
     try:
         # The Clerk publishes no list. A missing vote comes back as a short error document, or as a 500 that its page explains.
         while "house" in chambers and not late():
@@ -255,11 +326,27 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
     except urllib.error.URLError as error:
         refused["house"] = refusal(con, HOUSE, error, quiet_limit)
     if "senate" not in chambers or late():
-        return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": [], "refused": refused}
-    waiting = []
+        return held()
+    lists = f"{senate_url}/legislative/LIS/roll_call_lists"
+    menu_url = f"{lists}/vote_menu_{congress}_{session}.xml"
     try:
-        menu = fetch(con, SENATE, f"{senate_url}/legislative/LIS/roll_call_lists/vote_menu_{congress}_{session}.xml", archive_dir)
-        entries = ET.parse(menu.path).getroot().findall("votes/vote")
+        try:
+            menu = fetch(con, SENATE, menu_url, archive_dir)
+        except urllib.error.HTTPError as error:
+            if not (error.code in REFUSED and no_list_yet()):
+                raise
+            last = (congress, 1) if session == 2 else (congress - 1, 2)
+            fetch(con, SENATE, f"{lists}/vote_menu_{last[0]}_{last[1]}.xml", archive_dir)  # refused too, the Senate is refusing us: the outer except counts it
+            return held(no_senate_list=f"the Senate refused its list for the {congress}th Congress, session {session}, and answered with the last session's: "
+                                       "it has not published the new one yet")
+        root = ET.parse(menu.path).getroot()
+        says = ((root.findtext("congress") or "").strip(), (root.findtext("session") or "").strip())
+        if says != (str(congress), str(session)):
+            if not no_list_yet():  # a session we hold a vote of has a list, and by a month in it must have one
+                raise ValueError(f"{menu_url}: the Senate's list for the {says[0]}th Congress, session {says[1]}, at the address of the {congress}th's session {session}")
+            return held(no_senate_list=f"the Senate's list at the address for the {congress}th Congress, session {session} is its list for the "
+                                       f"{says[0]}th Congress, session {says[1]}: it has no list for this session yet")
+        entries = root.findall("votes/vote")
         listed = {int(v.findtext("vote_number")) for v in entries}
         # The Senate marks a vote held in secret session data_available="no"; that vote's file has placeholder totals and rows.
         unavailable = {int(v.findtext("vote_number")): v.findtext("title").strip() for v in entries if v.get("data_available") == "no"}
@@ -284,4 +371,4 @@ def load(con, archive_dir, congress, session, house_url=HOUSE_URL, senate_url=SE
             time.sleep(senate_delay)
     except urllib.error.URLError as error:
         refused["senate"] = refusal(con, SENATE, error, quiet_limit)
-    return {"house": len(stored("us-house")), "senate": len(stored("us-senate")), "senate_waiting": waiting, "refused": refused}
+    return held()

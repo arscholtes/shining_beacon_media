@@ -7,7 +7,7 @@ commits and prints what happened. Logic belongs in `sbm_data`, where tests reach
 |---|---|
 | `fetch_sources.sh` | Clones or updates the open datasets into `data/raw` |
 | `build_db.py` | Loads those datasets into the store |
-| `collect.py` | Fetches and loads one online source: `bills`, `votes`, `floor` or `official`; or past Congresses, `history` |
+| `collect.py` | Fetches and loads one online source: `bills`, `votes`, `floor` or `official`; or past Congresses, `history`. `votes --name-bills` reads the saved vote files once, for the bill each names, and downloads nothing |
 | `run_job.py` | Runs one scheduled job by name through `sbm_data/jobs.py`: its lock, its row in `job_run`, its exit status kept, and for a job with a check (`sbm_data/checks.py`) a failure when it exited cleanly but missed its work. Tells healthchecks.io each run's start and end when `SBM_HEALTHCHECKS_URL` is set. With `--again`, the job's second try, run only when its last run failed. What the `crontab` file calls |
 | `check_store.py` | Opens the store as every job does and exits non-zero when it cannot. The collectors' image runs it before the scheduler starts |
 | `daily.sh` | The morning job: `fetch_sources.sh`, `build_db.py`, then `collect.py bills`. Quiet unless a step fails or a table loses more than 1% of its rows |

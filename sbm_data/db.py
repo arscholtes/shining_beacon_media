@@ -144,12 +144,19 @@ def person_for(con, scheme, value):
 BILL_KINDS = {"hr", "s", "hjres", "sjres", "hconres", "sconres", "hres", "sres"}
 
 
-def bill_for(con, congress, kind, number):
-    """Returns the id of the stored bill a source names (e.g. 'H.R.', '7254'), or None when it names something else."""
+def bill_named(congress, kind, number):
+    """Returns our id for the bill a source names (e.g. 119, 'H.R.', '7254' gives 'us-119-hr-7254'), stored or not, or None when
+    it names something else."""
     kind = "".join(c for c in (kind or "").lower() if c.isalpha())
     if kind not in BILL_KINDS or not number:
         return None
-    row = con.execute("SELECT id FROM bill WHERE id = %s", (f"us-{congress}-{kind}-{number}",)).fetchone()
+    return f"us-{congress}-{kind}-{number}"
+
+
+def bill_for(con, congress, kind, number):
+    """Returns the id of the stored bill a source names (e.g. 'H.R.', '7254'), or None when it names something else."""
+    named = bill_named(congress, kind, number)
+    row = named and con.execute("SELECT id FROM bill WHERE id = %s", (named,)).fetchone()
     return row and row[0]
 
 

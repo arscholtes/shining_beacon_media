@@ -3,6 +3,7 @@
 
 usage: python3 scripts/collect.py bills [--congress 119]
        python3 scripts/collect.py votes [--congress 119 --session 2] [--only-if-in-session]
+       python3 scripts/collect.py votes --name-bills  (once: the bill each stored vote's saved file names; downloads nothing)
        python3 scripts/collect.py floor [--today 2026-11-16]
        python3 scripts/collect.py portraits
        python3 scripts/collect.py official  (the titles of U.S. government notices, from each office's feed)
@@ -30,6 +31,8 @@ ap.add_argument("--status", action="store_true", help="history: print what is he
 ap.add_argument("--record", default="data/logs/history.json", help="history: the record of parts done and failed")
 ap.add_argument("--session", type=int, choices=[1, 2], default=sitting_session)
 ap.add_argument("--only-if-in-session", action="store_true", help="votes: do nothing unless a chamber is sitting")
+ap.add_argument("--name-bills", action="store_true", help="votes: name the bill each stored vote's saved file names, for votes stored before "
+                "that name was kept, and link those whose bill is stored; downloads nothing")
 ap.add_argument("--today", default=today.isoformat(), help="floor: any day in the House week to load")
 ap.add_argument("--again", action="append", default=[], metavar="SOURCE", help="official: ask a source that was dropped for refusing us, or set aside, such as official-state")
 ap.add_argument("--archive", default="data/archive")
@@ -55,6 +58,8 @@ elif a.source == "ucdp":
     result = ucdp.load(con, Path(a.archive))
 elif a.source == "portraits":
     result = {"official": congress_photos.load(con, Path(a.archive)), "commons": commons_portraits.load(con, Path(a.archive))}
+elif a.name_bills:
+    result = roll_calls.name_bills(con, Path(a.archive))
 elif a.only_if_in_session and not con.execute("SELECT 1 FROM chamber_status WHERE in_session").fetchone():
     sys.exit(0)
 else:
