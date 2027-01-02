@@ -241,3 +241,18 @@ def test_an_hourly_run_that_did_not_ask_the_senate_fails_even_when_the_history_j
     roll_calls.load(people, tmp_path / "archive", 119, 1, house_url=site[1], senate_url=site[1], delay=0, senate_delay=0, chambers=("house",))
     history_asked(people, tmp_path, 118, 2)
     assert "did not ask the Senate" in hourly(people, since, tmp_path)
+
+
+def test_a_senate_list_for_another_session_passes_in_the_sessions_first_month_and_fails_after(people, site, tmp_path):
+    from sbm_data import checks
+    from sbm_data.loaders import roll_calls
+
+    lists = site[0] / "legislative/LIS/roll_call_lists"
+    shutil.copy(lists / "vote_menu_119_1.xml", lists / "vote_menu_120_1.xml")
+    since = started(people)
+    roll_calls.load(people, tmp_path / "archive", 120, 1, senate_url=site[1], senate_delay=0, chambers=("senate",), today=date(2027, 1, 4))
+    people.commit()
+    check = lambda today: checks.votes(people, since, tmp_path, lag="90 minutes", asks_senate=True, today=today)
+
+    assert check(date(2027, 1, 4)) is None
+    assert "119th Congress, session 1" in check(date(2027, 2, 3))
