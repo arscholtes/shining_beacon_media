@@ -49,15 +49,31 @@ def people(con):
     return con
 
 
-def run(con, web, tmp_path, newest, oldest, until=float("inf"), clock=lambda: 0):
+def run(con, web, tmp_path, newest, oldest, until=float("inf"), clock=lambda: 0, **given):
     from sbm_data import history
 
     return history.run(con, tmp_path / "archive", newest, oldest, until, tmp_path / "history.json", clock=clock,
-                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1], delay=0, senate_delay=0)
+                       govinfo_url=web[1], house_url=web[1], senate_url=web[1], voteview_url=web[1], delay=0, senate_delay=0, **given)
 
 
 def requested(con):
     return [r[0] for r in con.execute("SELECT url FROM fetch_log ORDER BY id")]
+
+
+def run_again(con, web, tmp_path, newest, oldest, **given):
+    """Runs the history job once more and returns its result and the (URL, status) of each request it made."""
+    last = con.execute("SELECT max(id) FROM fetch_log").fetchone()[0]
+    result = run(con, web, tmp_path, newest, oldest, **given)
+    return result, con.execute("SELECT url, status FROM fetch_log WHERE id > %s ORDER BY id", (last,)).fetchall()
+
+
+def mark_failing(tmp_path, name, line):
+    """Writes `line` into the history record as the failure of part `name`, as a run does when its source refuses it."""
+    record = tmp_path / "history.json"
+    saved = json.loads(record.read_text())
+    saved["failed"][name] = line
+    record.write_text(json.dumps(saved))
+    return saved
 
 
 def first(urls, part):
@@ -216,6 +232,91 @@ def test_a_second_run_fetches_nothing_new_and_writes_nothing(people, web, tmp_pa
     statuses = {r[0] for r in people.execute("SELECT status FROM fetch_log WHERE id > %s", (last,))}
     assert statuses == {304}
     assert dict(db.changed) == {}
+
+
+SENATE_REFUSED = "refused by www.senate.gov (403 Forbidden)"  # the line the live record carried for the 111th and 112th
+
+
+def test_a_done_house_part_of_a_past_session_is_not_asked_again(people, web, tmp_path):
+    publish(web[0], (109,))
+    assert {"109-1 House", "109-2 House"} <= set(run(people, web, tmp_path, 109, 109)["loaded"])
+
+    _, asks = run_again(people, web, tmp_path, 109, 109)
+
+    assert asks and not [url for url, _ in asks if "/evs/" in url or "/Votes/" in url]
+
+
+def test_a_done_senate_part_of_a_past_session_is_not_asked_again(people, web, tmp_path):
+    publish(web[0], (109,))
+    assert {"109-1 Senate", "109-2 Senate"} <= set(run(people, web, tmp_path, 109, 109)["loaded"])
+
+    _, asks = run_again(people, web, tmp_path, 109, 109)
+
+    assert asks and not [url for url, _ in asks if "/legislative/LIS/" in url]
+
+
+def test_done_bills_are_still_asked_again(people, web, tmp_path):
+    publish(web[0], (109,))
+    assert "109 bills" in run(people, web, tmp_path, 109, 109)["loaded"]
+
+    _, asks = run_again(people, web, tmp_path, 109, 109)
+
+    bills = [status for url, status in asks if "/BILLSTATUS/109/" in url]
+    assert len(bills) == len(TYPES) and set(bills) == {304}
+
+
+def test_a_done_part_of_the_sitting_session_is_asked_again(people, web, tmp_path):
+    from datetime import date
+
+    from sbm_data.loaders import roll_calls
+
+    publish(web[0], (109,))
+    during = date(2005, 6, 1)
+    assert roll_calls.sitting(during) == (109, 1)
+    assert "109-1 House" in run(people, web, tmp_path, 109, 109, today=during)["loaded"]
+
+    _, asks = run_again(people, web, tmp_path, 109, 109, today=during)
+
+    assert [url for url, _ in asks if "/evs/2005/" in url] and [url for url, _ in asks if "/vote_menu_109_1.xml" in url]
+
+
+def test_a_session_ended_at_a_new_congress_is_still_asked_the_next_day_and_not_a_week_on(people, web, tmp_path):
+    from datetime import date
+
+    from sbm_data.loaders import roll_calls
+
+    publish(web[0], (109,))
+    assert roll_calls.sitting(date(2007, 1, 3)) == (110, 1)
+    assert "109-2 House" in run(people, web, tmp_path, 109, 109, today=date(2007, 1, 3))["loaded"]
+
+    _, next_day = run_again(people, web, tmp_path, 109, 109, today=date(2007, 1, 4))
+    _, week_on = run_again(people, web, tmp_path, 109, 109, today=date(2007, 1, 11))
+
+    assert [url for url, _ in next_day if "/evs/2006/" in url] and [url for url, _ in next_day if "/vote_menu_109_2.xml" in url]
+    assert not [url for url, _ in week_on if "/evs/2006/" in url or "/vote_menu_109_2.xml" in url]
+
+
+def test_a_done_part_a_later_check_found_refused_is_skipped_and_no_longer_failing(people, web, tmp_path):
+    publish(web[0], (109,))
+    run(people, web, tmp_path, 109, 109)
+    saved = mark_failing(tmp_path, "109-1 Senate", SENATE_REFUSED)
+    assert "109-1 Senate" in saved["done"] and saved["failed"] == {"109-1 Senate": SENATE_REFUSED}
+
+    result, asks = run_again(people, web, tmp_path, 109, 109)
+
+    assert not [url for url, _ in asks if "/vote_menu_109_1.xml" in url or "/vote1091/" in url]
+    assert result["failed"] == {} and json.loads((tmp_path / "history.json").read_text())["failed"] == {}
+
+
+def test_a_done_past_part_loses_its_failure_line_even_in_a_run_out_of_time_before_it(people, web, tmp_path):
+    publish(web[0], (109,))
+    run(people, web, tmp_path, 109, 109)
+    assert "109-2 Senate" in mark_failing(tmp_path, "109-2 Senate", SENATE_REFUSED)["done"]
+
+    result, asks = run_again(people, web, tmp_path, 109, 109, until=0)
+
+    assert result["stopped"] == "out of time" and asks == []
+    assert result["failed"] == {} and json.loads((tmp_path / "history.json").read_text())["failed"] == {}
 
 
 def test_status_gives_counts_per_congress_and_the_failures(people, web, tmp_path):
